@@ -826,7 +826,7 @@ export default function DashboardView({
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
             {tDashboard("balance")}
           </p>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:-mr-2">
             {balanceKinds.length > 1 &&
               (balanceKinds.length > 3 ? (
                 <Dropdown
