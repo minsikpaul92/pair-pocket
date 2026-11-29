@@ -21,6 +21,7 @@ import {
   saveSpendingExclusions,
 } from "@/lib/api";
 import {
+  BALANCE_OPTIONAL_KINDS,
   BudgetCurrency,
   ResolvedLayout,
   resolveLayout,
@@ -35,6 +36,7 @@ interface Props {
 export default function DashboardSettings({ accountType, scope }: Props) {
   const t = useTranslations("settingsPage");
   const tDashboard = useTranslations("dashboard");
+  const tKinds = useTranslations("accountKinds");
 
   const [settings, setSettings] = useState<UserSettings | null>(null);
   const [layouts, setLayouts] = useState<
@@ -135,6 +137,18 @@ export default function DashboardSettings({ accountType, scope }: Props) {
     persistLayout(country, { ...layout, hidden });
   }
 
+  function toggleBalanceKind(
+    country: BudgetCurrency,
+    kind: (typeof BALANCE_OPTIONAL_KINDS)[number]
+  ) {
+    const layout = layouts[country];
+    if (!layout) return;
+    const balance_hidden_kinds = layout.balance_hidden_kinds.includes(kind)
+      ? layout.balance_hidden_kinds.filter((k) => k !== kind)
+      : [...layout.balance_hidden_kinds, kind];
+    persistLayout(country, { ...layout, balance_hidden_kinds });
+  }
+
   return (
     <div className="space-y-4">
       {error && (
@@ -225,6 +239,45 @@ export default function DashboardSettings({ accountType, scope }: Props) {
                 </li>
               ))}
             </ul>
+            <div className="border-t border-gray-100 pt-3 dark:border-gray-800">
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                {t("balanceKindsTitle")}
+              </h3>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {t("balanceKindsHelp")}
+              </p>
+              <ul className="mt-1 divide-y divide-gray-100 dark:divide-gray-800">
+                <li>
+                  <label className="flex items-center justify-between gap-3 py-2.5 opacity-60">
+                    <span className="text-sm text-gray-800 dark:text-gray-100">
+                      {tKinds("checking")}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked
+                      disabled
+                      className="h-4 w-4 accent-blue-600"
+                    />
+                  </label>
+                </li>
+                {BALANCE_OPTIONAL_KINDS.map((kind) => (
+                  <li key={kind}>
+                    <label className="flex cursor-pointer items-center justify-between gap-3 py-2.5">
+                      <span className="text-sm text-gray-800 dark:text-gray-100">
+                        {tKinds(kind)}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={!layout?.balance_hidden_kinds.includes(kind)}
+                        disabled={!layout}
+                        onChange={() => toggleBalanceKind(country, kind)}
+                        className="h-4 w-4 accent-blue-600"
+                      />
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <button
               type="button"
               onClick={() => persistLayout(country, resolveLayout(null))}

@@ -24,6 +24,8 @@ import BudgetQuickModal from "@/components/BudgetQuickModal";
 import { DefaultRoleBadges, DefaultRoleMenu } from "@/components/DefaultRoleControls";
 import DashboardAnalytics from "@/components/DashboardAnalytics";
 import SortableCardGrid from "@/components/SortableCardGrid";
+import Dropdown from "@/components/ui/dropdown";
+import Segmented from "@/components/ui/segmented";
 import {
   ACCOUNT_KIND_KEYS,
   AccountBalance,
@@ -64,6 +66,8 @@ import {
   ResolvedLayout,
   isHalfWidth,
   resolveLayout,
+  BALANCE_OPTIONAL_KINDS,
+  type BalanceKind,
   scopeCurrencies,
 } from "@/lib/dashboard-layout";
 import type { ChartPeriod } from "@/lib/chart-transactions";
@@ -149,6 +153,8 @@ export default function DashboardView({
   const [usdWorth, setUsdWorth] = useState<NetWorthSummary | null>(null);
   const [rate, setRate] = useState<ExchangeRate | null>(null);
   const [display, setDisplay] = useState<Currency>("CAD");
+  // Not saved: the balance card starts on checking each time the dashboard opens.
+  const [balanceKind, setBalanceKind] = useState<BalanceKind>("checking");
   const [stockTotalMode, setStockTotalMode] = useState<StockTotalMode>("all");
   const [loading, setLoading] = useState(true);
   const [accounts, setAccounts] = useState<FinancialAccount[]>([]);
@@ -615,9 +621,36 @@ export default function DashboardView({
 
   const budgetCurrencies = scopeCurrencies(scope);
 
-  // Balance of the default expense account for each ledger currency.
+  // Kinds the balance card offers: checking always, the rest only when the user
+  // has not hidden them in Settings and the scope has an account of that kind.
+  const balanceKinds: BalanceKind[] = [
+    "checking",
+    ...BALANCE_OPTIONAL_KINDS.filter(
+      (k) =>
+        !layout.balance_hidden_kinds.includes(k) &&
+        scopedBalances.some((a) => a.kind === k)
+    ),
+  ];
+  const activeBalanceKind = balanceKinds.includes(balanceKind)
+    ? balanceKind
+    : "checking";
+
+  // Checking: the default expense account for each ledger currency.
+  // Other kinds: the sum of that kind's account balances (investment is cash only).
   const balance = useMemo(() => {
     const target: Currency = scope === "ALL" ? display : budgetCurrencies[0];
+    if (activeBalanceKind !== "checking") {
+      const list = scopedBalances.filter((a) => a.kind === activeBalanceKind);
+      if (list.length === 0) return null;
+      return {
+        amount: list.reduce(
+          (sum, a) => sum + convertNative(a.balance, a.currency, target),
+          0
+        ),
+        currency: target,
+        label: list.map((a) => a.nickname || a.name).join(" · "),
+      };
+    }
     let total = 0;
     let found = false;
     const labels: string[] = [];
@@ -634,7 +667,7 @@ export default function DashboardView({
     return found
       ? { amount: total, currency: target, label: labels.join(" · ") }
       : null;
-  }, [accounts, accountById, defaults, cadWorth, krwWorth, scope, display, convertNative]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [accounts, accountById, defaults, cadWorth, krwWorth, scopedBalances, activeBalanceKind, scope, display, convertNative]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Monthly budget; last month's overspend is deducted from this month.
   const budget = useMemo(() => {
@@ -812,8 +845,36 @@ export default function DashboardView({
             </div>
           )}
         </div>
+        {balanceKinds.length > 1 &&
+          (() => {
+            const options = balanceKinds.map((k) => ({
+              value: k,
+              label: tAccountKinds(k),
+            }));
+            return (
+              <div className="mt-3">
+                {balanceKinds.length > 3 ? (
+                  <Dropdown
+                    size="sm"
+                    value={activeBalanceKind}
+                    options={options}
+                    onChange={(v) => setBalanceKind(v as BalanceKind)}
+                    ariaLabel={tDashboard("balanceKindLabel")}
+                  />
+                ) : (
+                  <Segmented
+                    size="sm"
+                    value={activeBalanceKind}
+                    options={options}
+                    onChange={setBalanceKind}
+                    ariaLabel={tDashboard("balanceKindLabel")}
+                  />
+                )}
+              </div>
+            );
+          })()}
         <p
-          className={`mt-1 text-3xl font-bold tracking-tight ${
+          className={`${balanceKinds.length > 1 ? "mt-3" : "mt-1"} text-3xl font-bold tracking-tight ${
             (balance?.amount ?? 0) < 0
               ? "text-red-500"
               : "text-gray-900 dark:text-white"
@@ -824,7 +885,7 @@ export default function DashboardView({
         {balance?.label && (
           <p className="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">{balance.label}</p>
         )}
-        {!balance && (
+        {!balance && activeBalanceKind === "checking" && (
           <button
             type="button"
             onClick={onOpenSettings}
