@@ -172,7 +172,7 @@
     "shared": "Shared"
   },
   "calendar": {
-    "entryCount": "×{count}",
+    "entryCount": "{count}",
     "weekdays": {
       "sun": "Sun",
       "mon": "Mon",
@@ -1425,6 +1425,10 @@
   },
   "whatsNew": {
     "items": {
+      "calendarTypeCounts": {
+        "title": "Counts by type on the calendar",
+        "description": "Each calendar day now shows how many expenses (red), incomes (blue) and settlements (grey) it has. Transfers between accounts are not counted."
+      },
       "installApp": {
         "title": "Add PairPocket to your home screen",
         "description": "Settings, App tab, has a new card that shows how to add PairPocket to your phone's home screen or your computer, so it opens like an app."
