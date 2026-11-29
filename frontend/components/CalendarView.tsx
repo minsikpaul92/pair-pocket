@@ -10,8 +10,9 @@ import {
   Transaction,
   effectiveExpenseAmount,
   formatPendingDayLabels,
-  isNonCashflowTransaction,
+  isSettlementTransaction,
   isSubscriptionDueOrPast,
+  isTransferTransaction,
 } from "@/lib/api";
 import {
   buildCalendarGrid,
@@ -45,18 +46,26 @@ interface Props {
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
-interface SingleDayTotals {
-  income: number;
-  expense: number;
-  count: number;
+interface DayCounts {
+  expenseCount: number;
+  incomeCount: number;
+  settlementCount: number;
 }
 
-interface AllDayTotals {
+interface SingleDayTotals extends DayCounts {
+  income: number;
+  expense: number;
+}
+
+interface AllDayTotals extends DayCounts {
   cadIncome: number;
   krwIncome: number;
   cadExpense: number;
   krwExpense: number;
-  count: number;
+}
+
+function dayEntryCount(totals: DayCounts): number {
+  return totals.expenseCount + totals.incomeCount + totals.settlementCount;
 }
 
 function accumulate(
@@ -65,61 +74,35 @@ function accumulate(
   tx: Transaction,
   scope: LedgerScope
 ) {
-  if (isNonCashflowTransaction(tx)) {
-    const existing = map.get(key);
-    if (scope === "ALL") {
-      const entry = (existing as AllDayTotals | undefined) ?? {
-        cadIncome: 0,
-        krwIncome: 0,
-        cadExpense: 0,
-        krwExpense: 0,
-        count: 0,
-      };
-      entry.count += 1;
-      map.set(key, entry);
-    } else {
-      const entry = (existing as SingleDayTotals | undefined) ?? {
-        income: 0,
-        expense: 0,
-        count: 0,
-      };
-      entry.count += 1;
-      map.set(key, entry);
-    }
+  // Internal transfers are not counted anywhere on the calendar.
+  if (isTransferTransaction(tx)) return;
+
+  const existing = map.get(key);
+  const counts = { expenseCount: 0, incomeCount: 0, settlementCount: 0 };
+  const entry: SingleDayTotals | AllDayTotals =
+    existing ??
+    (scope === "ALL"
+      ? { ...counts, cadIncome: 0, krwIncome: 0, cadExpense: 0, krwExpense: 0 }
+      : { ...counts, income: 0, expense: 0 });
+  map.set(key, entry);
+
+  if (isSettlementTransaction(tx)) {
+    entry.settlementCount += 1;
     return;
   }
 
-  if (scope === "ALL") {
-    const entry = (map.get(key) as AllDayTotals | undefined) ?? {
-      cadIncome: 0,
-      krwIncome: 0,
-      cadExpense: 0,
-      krwExpense: 0,
-      count: 0,
-    };
-    const amt =
-      tx.type === "expense" ? effectiveExpenseAmount(tx) : tx.amount;
+  const amt = tx.type === "expense" ? effectiveExpenseAmount(tx) : tx.amount;
+  if (tx.type === "income") entry.incomeCount += 1;
+  else entry.expenseCount += 1;
+
+  if ("cadIncome" in entry) {
     if (tx.type === "income") {
       if (tx.currency === "CAD") entry.cadIncome += amt;
       else entry.krwIncome += amt;
-    } else {
-      if (tx.currency === "CAD") entry.cadExpense += amt;
-      else entry.krwExpense += amt;
-    }
-    entry.count += 1;
-    map.set(key, entry);
-    return;
-  }
-
-  const entry = (map.get(key) as SingleDayTotals | undefined) ?? {
-    income: 0,
-    expense: 0,
-    count: 0,
-  };
-  if (tx.type === "income") entry.income += tx.amount;
-  else entry.expense += effectiveExpenseAmount(tx);
-  entry.count += 1;
-  map.set(key, entry);
+    } else if (tx.currency === "CAD") entry.cadExpense += amt;
+    else entry.krwExpense += amt;
+  } else if (tx.type === "income") entry.income += amt;
+  else entry.expense += amt;
 }
 
 export default function CalendarView({
@@ -186,7 +169,7 @@ export default function CalendarView({
           const inMonth = isSameMonth(cell, month);
           const isToday = isSameDay(cell, today);
           const totals = perDay.get(key);
-          const hasTx = totals !== undefined && totals.count > 0;
+          const hasTx = totals !== undefined && dayEntryCount(totals) > 0;
           const dayPending = pendingByDay.get(key) ?? [];
           const pendingItems = dayPending.map((occ) => ({
             currency: occ.currency,
@@ -228,7 +211,24 @@ export default function CalendarView({
                   <span className="mt-0.5 w-full min-w-0 overflow-hidden px-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">
                     {hasTx ? (
                       <span className="block w-full min-w-0 truncate whitespace-nowrap text-center text-[11px] leading-[14px] sm:leading-normal">
-                        {t("entryCount", { count: totals!.count })}
+                        {[
+                          [totals!.expenseCount, "text-red-500"],
+                          [totals!.incomeCount, "text-blue-500"],
+                          [totals!.settlementCount, "text-gray-500 dark:text-gray-400"],
+                        ]
+                          .filter(([n]) => (n as number) > 0)
+                          .map(([n, color], i) => (
+                            <span key={color as string}>
+                              {i > 0 && <span className="px-px sm:px-0.5">/</span>}
+                              <span className={color as string}>
+                                {/* Narrow cells show the bare number; the colour tells the type. */}
+                                <span className="sm:hidden">{n}</span>
+                                <span className="hidden sm:inline">
+                                  {t("entryCount", { count: n as number })}
+                                </span>
+                              </span>
+                            </span>
+                          ))}
                       </span>
                     ) : null}
                     {hasPending ? (

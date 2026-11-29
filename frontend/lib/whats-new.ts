@@ -9,7 +9,8 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
-  { id: "balanceKinds", version: "0.39.0", date: "2026-11-28" },
+  { id: "balanceKinds", version: "0.40.0", date: "2026-11-28" },
+  { id: "calendarTypeCounts", version: "0.39.0", date: "2026-11-28" },
   { id: "installApp", version: "0.38.0", date: "2026-11-28" },
   { id: "settleFromExpense", version: "0.37.0", date: "2026-11-23" },
   { id: "saveToast", version: "0.36.0", date: "2026-11-23" },

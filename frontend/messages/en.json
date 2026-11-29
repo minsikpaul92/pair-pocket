@@ -172,7 +172,7 @@
     "shared": "Shared"
   },
   "calendar": {
-    "entryCount": "×{count}",
+    "entryCount": "{count}",
     "weekdays": {
       "sun": "Sun",
       "mon": "Mon",
@@ -1431,6 +1431,10 @@
       "balanceKinds": {
         "title": "See more balances on the dashboard",
         "description": "The Balance card can now switch between checking, savings, investment and cash. Pick which ones to offer in Settings, Dashboard. Investment shows only the cash in your brokerage accounts."
+      },
+      "calendarTypeCounts": {
+        "title": "Counts by type on the calendar",
+        "description": "Each calendar day now shows how many expenses (red), incomes (blue) and settlements (grey) it has. Transfers between accounts are not counted."
       },
       "installApp": {
         "title": "Add PairPocket to your home screen",
