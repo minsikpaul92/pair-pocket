@@ -1406,6 +1406,10 @@
   },
   "whatsNew": {
     "items": {
+      "calendarTypeCounts": {
+        "title": "Counts by type on the calendar",
+        "description": "Each calendar day now shows how many expenses (red), incomes (blue) and settlements (grey) it has. Transfers between accounts are not counted."
+      },
       "settleFromExpense": {
         "title": "Settle right from an expense",
         "description": "Open an expense and tap Settle this to start a settlement with that expense already picked. The list now stamps settled expenses, so you can see at a glance if one is fully or partly settled."
