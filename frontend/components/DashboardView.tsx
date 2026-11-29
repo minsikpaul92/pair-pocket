@@ -852,10 +852,11 @@ export default function DashboardView({
               label: tAccountKinds(k),
             }));
             return (
-              <div className="mt-3">
+              <div className="mt-2">
                 {balanceKinds.length > 3 ? (
                   <Dropdown
                     size="sm"
+                    className="h-7 w-auto rounded-lg"
                     value={activeBalanceKind}
                     options={options}
                     onChange={(v) => setBalanceKind(v as BalanceKind)}
@@ -874,7 +875,7 @@ export default function DashboardView({
             );
           })()}
         <p
-          className={`${balanceKinds.length > 1 ? "mt-3" : "mt-1"} text-3xl font-bold tracking-tight ${
+          className={`${balanceKinds.length > 1 ? "mt-2" : "mt-1"} text-3xl font-bold tracking-tight ${
             (balance?.amount ?? 0) < 0
               ? "text-red-500"
               : "text-gray-900 dark:text-white"
