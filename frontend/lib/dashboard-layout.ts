@@ -1,4 +1,4 @@
-import type { DashboardLayout, LedgerScope } from "@/lib/api";
+import type { BalanceHiddenKind, DashboardLayout, LedgerScope } from "@/lib/api";
 
 export type BudgetCurrency = "CAD" | "KRW";
 
@@ -45,10 +45,21 @@ const DEFAULT_HIDDEN: readonly DashboardCardId[] = [
 
 export type CardSize = "half" | "full";
 
+/** Balance card kinds a user can turn off. Checking is always offered, so it is not listed. */
+export const BALANCE_OPTIONAL_KINDS: readonly BalanceHiddenKind[] = [
+  "savings",
+  "investment",
+  "cash",
+];
+
+/** Kinds the balance card can show: checking first, then the optional ones. */
+export type BalanceKind = "checking" | BalanceHiddenKind;
+
 export interface ResolvedLayout {
   order: DashboardCardId[];
   hidden: DashboardCardId[];
   sizes: Partial<Record<DashboardCardId, CardSize>>;
+  balance_hidden_kinds: BalanceHiddenKind[];
 }
 
 /** Whether a card is shown at half width, honoring the user's override. */
@@ -63,7 +74,12 @@ const isCardId = (id: string): id is DashboardCardId =>
 /** Merge a saved layout with the known cards (unknown ids dropped, new ones appended). */
 export function resolveLayout(saved?: DashboardLayout | null): ResolvedLayout {
   if (!saved || (saved.order.length === 0 && saved.hidden.length === 0)) {
-    return { order: [...DASHBOARD_CARD_IDS], hidden: [...DEFAULT_HIDDEN], sizes: {} };
+    return {
+      order: [...DASHBOARD_CARD_IDS],
+      hidden: [...DEFAULT_HIDDEN],
+      sizes: {},
+      balance_hidden_kinds: [],
+    };
   }
   const order = saved.order.filter(isCardId);
   const hidden = saved.hidden.filter(isCardId);
@@ -76,7 +92,10 @@ export function resolveLayout(saved?: DashboardLayout | null): ResolvedLayout {
     order.push(id);
     if (DEFAULT_HIDDEN.includes(id) && !hidden.includes(id)) hidden.push(id);
   }
-  return { order, hidden, sizes };
+  const balance_hidden_kinds = BALANCE_OPTIONAL_KINDS.filter((k) =>
+    saved.balance_hidden_kinds?.includes(k)
+  );
+  return { order, hidden, sizes, balance_hidden_kinds };
 }
 
 export function defaultLayout(): ResolvedLayout {

@@ -6,6 +6,8 @@ interface SegmentedProps<T extends string> {
   onChange: (value: T) => void;
   ariaLabel: string;
   disabled?: boolean;
+  /** "sm" for dense spots such as inside a card. */
+  size?: "md" | "sm";
 }
 
 /** A few short choices as separate buttons. Use Dropdown for longer lists. */
@@ -15,9 +17,10 @@ export default function Segmented<T extends string>({
   onChange,
   ariaLabel,
   disabled = false,
+  size = "md",
 }: SegmentedProps<T>) {
   return (
-    <div role="group" aria-label={ariaLabel} className="flex gap-2">
+    <div role="group" aria-label={ariaLabel} className={size === "sm" ? "inline-flex gap-1" : "flex gap-2"}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -25,7 +28,7 @@ export default function Segmented<T extends string>({
           disabled={disabled}
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`flex-1 whitespace-nowrap rounded-xl border px-2 h-12 text-sm font-semibold shadow-sm transition-all duration-100 enabled:active:translate-y-px enabled:active:scale-95 enabled:active:shadow-none disabled:cursor-not-allowed ${
+          className={`whitespace-nowrap border font-semibold transition-all ${size === "sm" ? "h-7 rounded-lg px-2 text-xs" : "h-12 flex-1 rounded-xl px-2 text-sm shadow-sm"} duration-100 enabled:active:translate-y-px enabled:active:scale-95 enabled:active:shadow-none disabled:cursor-not-allowed ${
             value === o.value
               ? "border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-500"
               : "border-gray-200 bg-white text-gray-600 enabled:hover:bg-gray-50 dark:border-transparent dark:bg-gray-800 dark:text-gray-300 dark:enabled:hover:bg-gray-700"

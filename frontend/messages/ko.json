@@ -204,6 +204,7 @@
     "emptyCards": "등록된 카드가 없습니다",
     "emptyBrokers": "등록된 증권계좌가 없습니다",
     "balance": "잔액",
+    "balanceKindLabel": "잔액에 보여줄 계좌 종류",
     "balanceNoDefault": "기본 지출 통장을 설정해 주세요",
     "budget": "예산",
     "budgetSet": "예산 설정하기",
@@ -1059,6 +1060,8 @@
     "excludeHelp": "눌러서 제외한 카테고리나 중분류는 대시보드의 지출, 예산 계산, 차트, 지출 내역에서 빠져요. 카드값 결제 같은 자산 이동은 항상 제외돼서 고르지 않아도 돼요.",
     "layoutTitle": "대시보드 카드",
     "layoutHelp": "보일 카드를 고르세요. 순서는 대시보드에서 손잡이를 끌어 바꾸고, 모바일에서는 카드를 꾹 누른 채 옮기세요.",
+    "balanceKindsTitle": "잔액 카드 계좌",
+    "balanceKindsHelp": "잔액 카드에서 전환해 볼 계좌 종류를 고르세요. 입출금은 항상 보여요.",
     "layoutReset": "기본값으로 되돌리기",
     "geminiTitle": "Gemini AI 설정",
     "connected": "연동됨",
@@ -1425,6 +1428,10 @@
   },
   "whatsNew": {
     "items": {
+      "balanceKinds": {
+        "title": "대시보드에서 더 많은 잔액을 봐요",
+        "description": "잔액 카드에서 입출금, 저축, 투자, 현금 잔액을 바꿔 볼 수 있어요. 어떤 종류를 보여줄지는 설정의 대시보드에서 고를 수 있어요. 투자는 증권 계좌에 있는 현금만 보여줘요."
+      },
       "calendarTypeCounts": {
         "title": "달력에서 종류별 건수를 봐요",
         "description": "달력의 날짜마다 지출은 빨강, 수입은 파랑, 정산은 회색으로 건수를 나눠 보여줘요. 계좌 간 이체는 건수에 넣지 않아요."

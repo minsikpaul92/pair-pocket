@@ -204,6 +204,7 @@
     "emptyCards": "No cards yet",
     "emptyBrokers": "No brokerage accounts yet",
     "balance": "Balance",
+    "balanceKindLabel": "Account type shown in the balance",
     "balanceNoDefault": "Set a default spending account",
     "budget": "Budget",
     "budgetSet": "Set a budget",
@@ -1059,6 +1060,8 @@
     "excludeHelp": "Tap a category or sub-category to leave it out of dashboard spending, the budget, the spending chart and the spending list. Transfers such as card payments are always excluded, so there is nothing to pick.",
     "layoutTitle": "Dashboard cards",
     "layoutHelp": "Choose which cards to show. Reorder them on the dashboard by dragging the handle, or press and hold a card on mobile.",
+    "balanceKindsTitle": "Balance card accounts",
+    "balanceKindsHelp": "Choose which account types the balance card can switch between. Checking is always shown.",
     "layoutReset": "Reset to default",
     "geminiTitle": "Gemini AI settings",
     "connected": "Connected",
@@ -1425,6 +1428,10 @@
   },
   "whatsNew": {
     "items": {
+      "balanceKinds": {
+        "title": "See more balances on the dashboard",
+        "description": "The Balance card can now switch between checking, savings, investment and cash. Pick which ones to offer in Settings, Dashboard. Investment shows only the cash in your brokerage accounts."
+      },
       "calendarTypeCounts": {
         "title": "Counts by type on the calendar",
         "description": "Each calendar day now shows how many expenses (red), incomes (blue) and settlements (grey) it has. Transfers between accounts are not counted."

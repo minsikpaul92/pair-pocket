@@ -12,6 +12,9 @@ class CustomCategoryMap(BaseModel):
     income: dict[str, list[str]] = Field(default_factory=dict)
 
 
+BalanceHiddenKind = Literal["savings", "investment", "cash"]
+
+
 class DashboardLayout(BaseModel):
     """Dashboard card order and which cards are hidden (card ids)."""
 
@@ -19,6 +22,9 @@ class DashboardLayout(BaseModel):
     hidden: list[str] = Field(default_factory=list)
     # Width override per card id; cards not listed keep their default width.
     sizes: dict[str, Literal["half", "full"]] = Field(default_factory=dict)
+    # Account kinds left out of the balance card's switcher. Checking is always
+    # offered, so it cannot be listed; empty means every kind is offered.
+    balance_hidden_kinds: list[BalanceHiddenKind] = Field(default_factory=list)
 
 
 CanadaProvince = Literal[
@@ -218,6 +224,7 @@ class DashboardLayoutBody(BaseModel):
     order: list[str] = Field(default_factory=list, max_length=30)
     hidden: list[str] = Field(default_factory=list, max_length=30)
     sizes: dict[str, Literal["half", "full"]] = Field(default_factory=dict, max_length=30)
+    balance_hidden_kinds: list[BalanceHiddenKind] = Field(default_factory=list, max_length=3)
 
 
 class SpendingExclusionsBody(BaseModel):

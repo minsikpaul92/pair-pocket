@@ -760,7 +760,11 @@ export interface DashboardLayout {
   order: string[];
   hidden: string[];
   sizes?: Record<string, "half" | "full">;
+  /** Account kinds the balance card does not offer; absent or empty = all. */
+  balance_hidden_kinds?: BalanceHiddenKind[];
 }
+
+export type BalanceHiddenKind = "savings" | "investment" | "cash";
 
 /** Preferred UI languages from settings (primary first). */
 export function preferredLocalesList(
