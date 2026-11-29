@@ -1127,6 +1127,25 @@
     "updateTitle": "앱 업데이트",
     "updateHelp": "Dock이나 홈 화면에 추가한 앱은 처음 열린 버전을 계속 사용해요. 새로고침하면 최신 버전으로 바뀝니다.",
     "updateCta": "앱 새로고침",
+    "installTitle": "홈 화면에 추가",
+    "installHelp": "PairPocket을 앱처럼 전체 화면으로, 한 번에 열 수 있어요.",
+    "installHelpDone": "이 기기에 PairPocket을 추가했어요. 다시 추가하려면 아래 방법을 볼 수 있어요.",
+    "installHelpStandalone": "지금 설치된 앱으로 PairPocket을 쓰고 있어요.",
+    "installHelpInApp": "이 앱 안의 브라우저에서는 추가할 수 없어요. 먼저 Safari나 Chrome에서 이 페이지를 열어 주세요.",
+    "installHelpOther": "이 브라우저에서는 추가할 수 없어요. Safari, Chrome, Edge에서 이 페이지를 열어 주세요.",
+    "installCta": "앱 설치",
+    "installStepsCta": "방법 보기",
+    "installAlready": "이미 추가했어요",
+    "installGotIt": "확인",
+    "installIos1": "Safari 하단의 공유 버튼을 누르세요.",
+    "installIos2": "아래로 스크롤해서 홈 화면에 추가를 누르세요.",
+    "installIos3": "오른쪽 위의 추가를 누르세요.",
+    "installMac1": "Safari 도구 막대의 공유 버튼을 누르세요.",
+    "installMac2": "Dock에 추가를 선택하세요.",
+    "installMac3": "원하면 이름을 입력한 뒤 추가를 누르세요.",
+    "installBrowser1": "브라우저 메뉴(점 세 개 또는 주소창의 설치 아이콘)를 여세요.",
+    "installBrowser2": "앱 설치 또는 홈 화면에 추가를 선택하세요.",
+    "installBrowser3": "확인을 눌러 추가하세요.",
     "countriesTitle": "국가",
     "countriesHelp": "돈을 관리하는 국가를 켜 주세요. 두 국가 이상 켜면 위쪽 막대에서 국가별 또는 전체로 바꿔 볼 수 있어요. 앱 언어는 바뀌지 않아요.",
     "countriesKeepData": "국가를 끄면 그 국가의 가계부가 숨겨질 뿐이에요. 계좌와 내역은 그대로 남고, 다시 켜면 돌아와요.",
@@ -1409,6 +1428,10 @@
       "calendarTypeCounts": {
         "title": "달력에서 종류별 건수를 봐요",
         "description": "달력의 날짜마다 지출은 빨강, 수입은 파랑, 정산은 회색으로 건수를 나눠 보여줘요. 계좌 간 이체는 건수에 넣지 않아요."
+      },
+      "installApp": {
+        "title": "PairPocket을 홈 화면에 추가하세요",
+        "description": "설정의 앱 탭에 새 카드가 생겼어요. 휴대폰 홈 화면이나 컴퓨터에 PairPocket을 추가하는 방법을 알려주고, 추가하면 앱처럼 바로 열 수 있어요."
       },
       "settleFromExpense": {
         "title": "지출에서 바로 정산해요",

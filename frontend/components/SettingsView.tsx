@@ -2,6 +2,7 @@
 
 import { WHATS_NEW } from "@/lib/whats-new";
 import { useEscapeKey } from "@/lib/useEscapeKey";
+import { useInstallPrompt } from "@/lib/useInstallPrompt";
 import React, { useState, useEffect } from "react";
 import {
   Key,
@@ -32,6 +33,7 @@ import LanguageSelect from "@/components/LanguageSelect";
 import ThemeToggle from "@/components/ThemeToggle";
 import DayPicker from "@/components/DayPicker";
 import GeminiKeyGuide from "@/components/GeminiKeyGuide";
+import InstallAppCard from "@/components/InstallAppCard";
 import ExpenseRatioHiddenSettings from "@/components/ExpenseRatioHiddenSettings";
 import InfoTip from "@/components/InfoTip";
 import Dropdown from "@/components/ui/dropdown";
@@ -167,6 +169,7 @@ export default function SettingsView({
   onTabChange,
 }: Props) {
   const t = useTranslations("settingsPage");
+  const install = useInstallPrompt();
   const tCommon = useTranslations("common");
   const tNav = useTranslations("nav");
   const tProvinces = useTranslations("provinces");
@@ -793,6 +796,7 @@ export default function SettingsView({
 
       {tab === "app" && (
         <>
+                {install.ready && !install.done && <InstallAppCard install={install} />}
                 <section className="card-inset p-5 space-y-3">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <RefreshCw className="h-5 w-5 text-blue-500" />
@@ -952,6 +956,7 @@ export default function SettingsView({
                     disabled={savingStartDate}
                   />
                 </section>
+                {install.ready && install.done && <InstallAppCard install={install} />}
                 <section className="card-inset p-5 space-y-4 border border-red-200/50 dark:border-red-950/30">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <RotateCcw className="h-5 w-5 text-red-500" />
