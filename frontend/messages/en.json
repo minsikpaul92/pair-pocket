@@ -1127,6 +1127,25 @@
     "updateTitle": "App update",
     "updateHelp": "An app added to your Dock or home screen keeps running the version it opened with. Refresh to load the latest version.",
     "updateCta": "Refresh app",
+    "installTitle": "Add to home screen",
+    "installHelp": "Open PairPocket like an app, full screen and one tap away.",
+    "installHelpDone": "You added PairPocket to this device. The steps are still here if you add it again.",
+    "installHelpStandalone": "You are using PairPocket as an installed app.",
+    "installHelpInApp": "This in-app browser cannot add apps. Open this page in Safari or Chrome first.",
+    "installHelpOther": "This browser cannot add apps. Open this page in Safari, Chrome or Edge.",
+    "installCta": "Install app",
+    "installStepsCta": "Show steps",
+    "installAlready": "Already added",
+    "installGotIt": "Got it",
+    "installIos1": "Tap the Share button in the Safari toolbar.",
+    "installIos2": "Scroll down and tap Add to Home Screen.",
+    "installIos3": "Tap Add in the top right corner.",
+    "installMac1": "Open the File menu in the Safari menu bar.",
+    "installMac2": "Choose Add to Dock.",
+    "installMac3": "Click Add.",
+    "installBrowser1": "Open the browser menu (the three dots or the install icon in the address bar).",
+    "installBrowser2": "Choose Install app or Add to Home screen.",
+    "installBrowser3": "Confirm to add it.",
     "countriesTitle": "Countries",
     "countriesHelp": "Turn on the countries you keep money in. With more than one on, the top bar lets you switch between each country and All. This does not change the app language.",
     "countriesKeepData": "Turning a country off only hides its ledger. Its accounts and entries are kept and come back when you turn it on again.",
@@ -1406,6 +1425,10 @@
   },
   "whatsNew": {
     "items": {
+      "installApp": {
+        "title": "Add PairPocket to your home screen",
+        "description": "Settings, App tab, has a new card that shows how to add PairPocket to your phone's home screen or your computer, so it opens like an app."
+      },
       "settleFromExpense": {
         "title": "Settle right from an expense",
         "description": "Open an expense and tap Settle this to start a settlement with that expense already picked. The list now stamps settled expenses, so you can see at a glance if one is fully or partly settled."
