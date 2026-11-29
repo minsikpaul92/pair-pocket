@@ -822,60 +822,52 @@ export default function DashboardView({
   const cardNodes: Partial<Record<DashboardCardId, ReactNode>> = {
     balance: (
       <section className="card-inset p-5">
-        <div className="flex items-center justify-between gap-2 pr-4">
+        <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
             {tDashboard("balance")}
           </p>
-          {showCombinedToggle && (
-            <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
-              {(["CAD", "KRW"] as Currency[]).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setDisplay(c)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                    display === c
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400"
-                  }`}
-                >
-                  {c}
-                </button>
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+            {balanceKinds.length > 1 &&
+              (balanceKinds.length > 3 ? (
+                <Dropdown
+                  size="sm"
+                  className="h-7 w-auto rounded-lg"
+                  value={activeBalanceKind}
+                  options={balanceKinds.map((k) => ({ value: k, label: tAccountKinds(k) }))}
+                  onChange={(v) => setBalanceKind(v as BalanceKind)}
+                  ariaLabel={tDashboard("balanceKindLabel")}
+                />
+              ) : (
+                <Segmented
+                  size="sm"
+                  value={activeBalanceKind}
+                  options={balanceKinds.map((k) => ({ value: k, label: tAccountKinds(k) }))}
+                  onChange={setBalanceKind}
+                  ariaLabel={tDashboard("balanceKindLabel")}
+                />
               ))}
-            </div>
-          )}
-        </div>
-        {balanceKinds.length > 1 &&
-          (() => {
-            const options = balanceKinds.map((k) => ({
-              value: k,
-              label: tAccountKinds(k),
-            }));
-            return (
-              <div className="mt-2">
-                {balanceKinds.length > 3 ? (
-                  <Dropdown
-                    size="sm"
-                    className="h-7 w-auto rounded-lg"
-                    value={activeBalanceKind}
-                    options={options}
-                    onChange={(v) => setBalanceKind(v as BalanceKind)}
-                    ariaLabel={tDashboard("balanceKindLabel")}
-                  />
-                ) : (
-                  <Segmented
-                    size="sm"
-                    value={activeBalanceKind}
-                    options={options}
-                    onChange={setBalanceKind}
-                    ariaLabel={tDashboard("balanceKindLabel")}
-                  />
-                )}
+            {showCombinedToggle && (
+              <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+                {(["CAD", "KRW"] as Currency[]).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setDisplay(c)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                      display === c
+                        ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
+                        : "text-gray-500 dark:text-gray-400"
+                    }`}
+                  >
+                    {c}
+                  </button>
+                ))}
               </div>
-            );
-          })()}
+            )}
+          </div>
+        </div>
         <p
-          className={`${balanceKinds.length > 1 ? "mt-2" : "mt-1"} text-3xl font-bold tracking-tight ${
+          className={`mt-1 text-3xl font-bold tracking-tight ${
             (balance?.amount ?? 0) < 0
               ? "text-red-500"
               : "text-gray-900 dark:text-white"
