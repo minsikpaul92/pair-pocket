@@ -445,6 +445,7 @@ export default function AppShell({ user, onLogout }: Props) {
             flat.push({
               ...tx,
               file_name: r.file_name,
+              log_id: r.log_id,
               items: tx.items || [],
             });
           }
@@ -454,7 +455,7 @@ export default function AppShell({ user, onLogout }: Props) {
       }
       if (flat.length > 0) {
         const parsed = flat[0];
-        setParsedData(parsed);
+        setParsedData(flat);
         setModalDate(scanDate(parsed.date).date);
         setModalCurrency(parsed.currency || "CAD");
         setScanQueueOpen(false);
@@ -1381,6 +1382,7 @@ export default function AppShell({ user, onLogout }: Props) {
               month={month}
               onChanged={bumpVersion}
               onSubscriptions={(drafts) => void offerSubscriptions(drafts)}
+              onOpenTransaction={openEdit}
             />
           ) : view === "settings" ? (
             <SettingsView
@@ -1690,7 +1692,7 @@ export default function AppShell({ user, onLogout }: Props) {
           ledgerScope={scope}
           accountType={accountType}
           hasPartner={Boolean(partner)}
-          parsedTransaction={parsedData}
+          parsedTransactions={parsedData}
           allowCurrencyPick={scope === "ALL" && !editingTransaction}
           onCurrencyChange={setModalCurrency}
           presets={presets}

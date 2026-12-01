@@ -2265,6 +2265,8 @@ export async function fetchStockSummary(
 }
 
 export interface ParsedTransaction {
+  /** The scan history entry this came from, to link the saved transaction to it. */
+  log_id?: string;
   date: string;
   amount: number;
   currency: "CAD" | "KRW" | "USD";
@@ -2321,14 +2323,14 @@ async function parseOneReceiptOrStatement(
     for (const message of messages) {
       const line = message.split("\n").find((l) => l.startsWith("data:"));
       if (!line) continue;
-      let payload: { event?: string; reason?: string; result?: ParsedTransaction };
+      let payload: { event?: string; reason?: string; result?: ParsedTransaction; log_id?: string };
       try {
         payload = JSON.parse(line.slice(5).trim());
       } catch {
         continue;
       }
       if (payload.event === "success" && payload.result) {
-        return { ...payload.result, file_name: file.name };
+        return { ...payload.result, file_name: file.name, log_id: payload.log_id };
       }
       if (payload.event === "error") {
         throw new ApiError(SCAN_ERROR_CODES[payload.reason ?? ""] ?? "aiFailed");
@@ -2859,6 +2861,8 @@ export interface OCRLog {
   status: "success" | "failed";
   error_message: string | null;
   owner_id: string;
+  /** The transaction saved from this scan, if it still exists. */
+  transaction_id: string | null;
 }
 
 export async function fetchOCRLogs(): Promise<OCRLog[]> {
@@ -2871,6 +2875,15 @@ export async function fetchOCRLogs(): Promise<OCRLog[]> {
     throw new Error(err?.detail || "OCR 로그 조회에 실패했습니다.");
   }
   return (await res.json()) as OCRLog[];
+}
+
+export async function linkOCRLogTransaction(logId: string, transactionId: string): Promise<void> {
+  const res = await apiFetch(`${API_BASE_URL}/api/ai/logs/${logId}/transaction`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ transaction_id: transactionId }),
+  });
+  if (!res.ok) throw await readApiError(res, "aiFailed");
 }
 
 export async function updateOCRLogFeedback(logId: string, feedback: "thumbs_up" | "thumbs_down" | null): Promise<void> {

@@ -47,6 +47,7 @@ import {
   categoriesForType,
   createCrossSettlement,
   createTransaction,
+  linkOCRLogTransaction,
   deleteTransaction,
   fetchAccounts,
   fetchInstitutionSuggestions,
@@ -113,7 +114,8 @@ interface Props {
   accountType?: AccountType;
   /** Personal ↔ shared transfers need a linked partner. */
   hasPartner?: boolean;
-  parsedTransaction?: ParsedTransaction | null;
+  /** Receipts scanned from the queue sheet; more than one opens as tabs. */
+  parsedTransactions?: ParsedTransaction[] | null;
   /** Open on the Settle tab with this expense already picked. */
   settleExpense?: Transaction | null;
   /** Editing an expense: close this and start settling it. */
@@ -179,7 +181,7 @@ export default function TransactionModal({
   ledgerScope = "ALL",
   accountType = "personal",
   hasPartner = false,
-  parsedTransaction = null,
+  parsedTransactions = null,
   settleExpense = null,
   onStartSettle,
   allowCurrencyPick = false,
@@ -363,7 +365,7 @@ export default function TransactionModal({
   // Manual entry opens with the cursor in the amount. Opening with scanned data (or editing) does
   // not, so a filled form is reviewed first. On phones the amount's onFocus scrolls it into view.
   useEffect(() => {
-    if (editingTransaction || parsedTransaction || settleExpense) return;
+    if (editingTransaction || parsedTransactions || settleExpense) return;
     amountInputRef.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -499,7 +501,7 @@ export default function TransactionModal({
       for (const r of results as Array<ParsedTransaction & { transactions?: ParsedTransaction[] }>) {
         if (Array.isArray((r as { transactions?: ParsedTransaction[] }).transactions)) {
           for (const tx of (r as { transactions: ParsedTransaction[] }).transactions) {
-            flat.push({ ...tx, file_name: r.file_name, items: tx.items || [] });
+            flat.push({ ...tx, file_name: r.file_name, log_id: r.log_id, items: tx.items || [] });
           }
         } else if (r?.date != null) {
           flat.push(r);
@@ -1117,10 +1119,16 @@ export default function TransactionModal({
     [transactionCurrency, currency, onDateChange, HST_RATE]
   );
 
+  // Load each scan result list once, so a later re-render does not reset the tabs.
+  const loadedScanRef = useRef<ParsedTransaction[] | null>(null);
   useEffect(() => {
-    if (!parsedTransaction) return;
-    applyParsedTransaction(parsedTransaction);
-  }, [parsedTransaction, applyParsedTransaction]);
+    if (!parsedTransactions?.length || loadedScanRef.current === parsedTransactions) return;
+    loadedScanRef.current = parsedTransactions;
+    setParsedQueue(parsedTransactions);
+    setQueueIndex(0);
+    setQueueStatus([]);
+    applyParsedTransaction(parsedTransactions[0]);
+  }, [parsedTransactions, applyParsedTransaction]);
 
   // Several scanned receipts: each tab is saved or skipped on its own, and the modal stays open
   // until every tab is handled (the parent closes it on onSaved).
@@ -1208,7 +1216,7 @@ export default function TransactionModal({
       for (const r of results as Array<ParsedTransaction & { transactions?: ParsedTransaction[] }>) {
         if (Array.isArray((r as { transactions?: ParsedTransaction[] }).transactions)) {
           for (const tx of (r as { transactions: ParsedTransaction[] }).transactions) {
-            flat.push({ ...tx, file_name: r.file_name, items: tx.items || [] });
+            flat.push({ ...tx, file_name: r.file_name, log_id: r.log_id, items: tx.items || [] });
           }
         } else if (r?.date != null) {
           flat.push(r);
@@ -1219,6 +1227,8 @@ export default function TransactionModal({
         setError(tTx("scanEmpty"));
         return;
       }
+      setParsedQueue([parsed]);
+      setQueueIndex(0);
       applyParsedTransaction(parsed);
       setScanHint(tTx("scanFilled"));
     } catch (err: unknown) {
@@ -1696,7 +1706,10 @@ export default function TransactionModal({
           note: payload.note ?? undefined,
         });
       } else {
-        await createTransaction(payload);
+        const saved = await createTransaction(payload);
+        const scanLogId = parsedQueue[queueIndex]?.log_id;
+        // Marks the scan as saved in scan history; the transaction is already saved if this fails.
+        if (scanLogId) linkOCRLogTransaction(scanLogId, saved.id).catch(() => {});
         if (
           type === "expense" &&
           !isStock &&

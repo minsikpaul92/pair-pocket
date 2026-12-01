@@ -1,4 +1,5 @@
 import json
+from datetime import timezone
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 from motor.motor_asyncio import AsyncIOMotorDatabase
@@ -7,7 +8,7 @@ from bson import ObjectId
 from app.core.security import get_current_user
 from app.database import get_database
 from app.models.user import UserOut
-from app.models.ocr_log import OCRLogOut, FeedbackUpdateBody
+from app.models.ocr_log import OCRLogOut, FeedbackUpdateBody, LinkTransactionBody
 from app.services.ai import (
     ONBOARDING_MAX_IMAGES,
     ONBOARDING_STEPS,
@@ -237,10 +238,11 @@ async def parse_onboarding_step_screenshots_stream(
     return StreamingResponse(sse_generator(), media_type="text/event-stream")
 
 
-def _serialize_log(doc: dict) -> dict:
+def _serialize_log(doc: dict, transaction_id: str | None = None) -> dict:
     return {
         "id": str(doc["_id"]),
-        "timestamp": doc["timestamp"],
+        # Mongo returns naive UTC; mark it so the browser converts to local time.
+        "timestamp": doc["timestamp"].replace(tzinfo=timezone.utc),
         "file_name": doc["file_name"],
         "model_used": doc.get("model_used"),
         "parsed_data": doc.get("parsed_data"),
@@ -248,6 +250,7 @@ def _serialize_log(doc: dict) -> dict:
         "status": doc.get("status"),
         "error_message": doc.get("error_message"),
         "owner_id": doc["owner_id"],
+        "transaction_id": transaction_id,
     }
 
 
@@ -263,7 +266,39 @@ async def list_ocr_logs(
         .limit(50)
     )
     logs = await cursor.to_list(length=50)
-    return [_serialize_log(log) for log in logs]
+    # Only point at transactions that still exist, so a deleted one shows as not saved.
+    linked = {tid for log in logs for tid in log.get("transaction_ids", []) if ObjectId.is_valid(tid)}
+    existing = {
+        str(d["_id"])
+        async for d in db["transactions"].find(
+            {"_id": {"$in": [ObjectId(t) for t in linked]}}, {"_id": 1}
+        )
+    } if linked else set()
+    return [
+        _serialize_log(
+            log, next((t for t in log.get("transaction_ids", []) if t in existing), None)
+        )
+        for log in logs
+    ]
+
+
+@router.patch("/logs/{log_id}/transaction")
+async def link_ocr_log_transaction(
+    log_id: str,
+    body: LinkTransactionBody,
+    current_user: UserOut = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_database),
+):
+    """Record which transaction was saved from this scan."""
+    if not ObjectId.is_valid(log_id) or not ObjectId.is_valid(body.transaction_id):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid ID")
+    result = await db["ocr_logs"].update_one(
+        {"_id": ObjectId(log_id), "owner_id": current_user.id},
+        {"$addToSet": {"transaction_ids": body.transaction_id}},
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Log not found")
+    return {"status": "success"}
 
 
 @router.patch("/logs/{log_id}/feedback")
