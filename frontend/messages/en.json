@@ -997,7 +997,8 @@
     "colResult": "Result",
     "colRating": "Rating",
     "unknownModel": "Unknown",
-    "success": "Success",
+    "saved": "Saved",
+    "notSaved": "Not saved",
     "failed": "Failed",
     "ratingGood": "Good",
     "ratingBad": "Bad",
@@ -1428,6 +1429,10 @@
   },
   "whatsNew": {
     "items": {
+      "scanHistorySaved": {
+        "title": "Open saved transactions from scan history",
+        "description": "AI scan history now shows whether each receipt was saved. Tap Saved to open that transaction. Scanning several photos from the queue now lets you save every receipt, and scan times show in your own time zone."
+      },
       "balanceKinds": {
         "title": "See more balances on the dashboard",
         "description": "The Balance card can now switch between checking, savings, investment and cash. Pick which ones to offer in Settings, Dashboard. Investment shows only the cash in your brokerage accounts."

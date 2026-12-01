@@ -13,6 +13,11 @@ class OCRLogBase(BaseModel):
 class OCRLogOut(OCRLogBase):
     id: str
     owner_id: str
+    # The transaction saved from this scan, if it still exists.
+    transaction_id: str | None = None
 
 class FeedbackUpdateBody(BaseModel):
     feedback: str | None = None  # "thumbs_up" or "thumbs_down" or None
+
+class LinkTransactionBody(BaseModel):
+    transaction_id: str

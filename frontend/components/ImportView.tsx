@@ -27,6 +27,7 @@ import {
   accountPickerLabel,
   fetchAccounts,
   fetchTransactions,
+  fetchTransaction,
   fetchOCRLogs,
   updateOCRLogFeedback,
   OCRLog,
@@ -86,6 +87,8 @@ interface Props {
   onChanged: () => void;
   /** Saved rows that repeat, offered for registration as subscriptions. */
   onSubscriptions?: (drafts: SubscriptionDraft[]) => void;
+  /** Open a saved transaction from scan history. */
+  onOpenTransaction?: (tx: Transaction) => void;
 }
 
 interface EditableTransaction {
@@ -117,6 +120,7 @@ export default function ImportView({
   month,
   onChanged,
   onSubscriptions,
+  onOpenTransaction,
 }: Props) {
   const t = useTranslations("importPage");
   const tCommon = useTranslations("common");
@@ -753,9 +757,21 @@ export default function ImportView({
                         </span>
                       </td>
                       <td className="p-3">
-                        {log.status === "success" ? (
-                          <span className="text-green-600 dark:text-green-400 font-semibold flex items-center gap-0.5">
-                            <CheckCircle2 className="h-3.5 w-3.5" /> {t("success")}
+                        {log.transaction_id ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              fetchTransaction(log.transaction_id!)
+                                .then((tx) => onOpenTransaction?.(tx))
+                                .catch(() => loadLogs());
+                            }}
+                            className="text-green-600 dark:text-green-400 font-semibold flex items-center gap-0.5 whitespace-nowrap underline underline-offset-2 hover:text-green-700 dark:hover:text-green-300"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" /> {t("saved")}
+                          </button>
+                        ) : log.status === "success" ? (
+                          <span className="text-gray-500 dark:text-gray-400 font-semibold flex items-center gap-0.5 whitespace-nowrap">
+                            <AlertCircle className="h-3.5 w-3.5" /> {t("notSaved")}
                           </span>
                         ) : (
                           <span className="text-red-500 font-semibold flex items-center gap-0.5" title={log.error_message || ""}>
