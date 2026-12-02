@@ -3124,3 +3124,56 @@ export async function deletePendingImport(id: string): Promise<void> {
   );
   if (!res.ok) throw await readApiError(res, "undoBank");
 }
+
+export type AccountExportFormat = "json" | "csv";
+
+function filenameFromDisposition(
+  header: string | null,
+  fallback: string
+): string {
+  if (!header) return fallback;
+  const match = /filename="([^"]+)"/i.exec(header);
+  return match?.[1] || fallback;
+}
+
+/** Download everything the signed-in user owns (JSON) or transactions (CSV). */
+export async function downloadMyData(
+  format: AccountExportFormat = "json"
+): Promise<void> {
+  const res = await apiFetch(
+    `${API_BASE_URL}/api/me/export?format=${encodeURIComponent(format)}`,
+    {
+      method: "GET",
+      headers: authHeaders(),
+    }
+  );
+  if (!res.ok) throw new ApiError("exportMyData");
+  const blob = await res.blob();
+  const today = dayKey(new Date());
+  const fallback =
+    format === "csv"
+      ? `pairpocket-transactions-${today}.csv`
+      : `pairpocket-export-${today}.json`;
+  const filename = filenameFromDisposition(
+    res.headers.get("Content-Disposition"),
+    fallback
+  );
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Permanently delete the signed-in user's account and clear local auth state. */
+export async function deleteMyAccount(): Promise<void> {
+  const res = await apiFetch(`${API_BASE_URL}/api/me`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new ApiError("deleteMyAccount");
+  await signOut();
+}

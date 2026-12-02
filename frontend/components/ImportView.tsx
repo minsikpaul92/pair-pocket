@@ -21,6 +21,7 @@ import {
   AccountType,
   NewTransaction,
   createTransaction,
+  downloadMyData,
   Transaction,
   FinancialAccount,
   accountLabel,
@@ -33,6 +34,7 @@ import {
   OCRLog,
   SubscriptionDraft,
 } from "@/lib/api";
+import { translateError } from "@/lib/errors";
 import {
   YearMonth,
   addYearMonths,
@@ -44,6 +46,7 @@ import {
   parseImportCsv,
 } from "@/lib/csv-export";
 import Dropdown from "@/components/ui/dropdown";
+import Segmented from "@/components/ui/segmented";
 import BankImportPanel from "@/components/BankImportPanel";
 import InfoTip from "@/components/InfoTip";
 import MonthPicker from "@/components/MonthPicker";
@@ -127,10 +130,13 @@ export default function ImportView({
   const tAccountType = useTranslations("accountType");
   const tCategories = useTranslations("categories");
   const tSubCategories = useTranslations("subCategories");
+  const tErrors = useTranslations("errors");
   const locale = useLocale();
 
   const [activeSubTab, setActiveSubTab] = useState<"csv" | "bank" | "logs">("bank");
+  const [exportFormat, setExportFormat] = useState<"csv" | "json">("csv");
   const [loading, setLoading] = useState(false);
+  const [exportingJson, setExportingJson] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -404,6 +410,21 @@ export default function ImportView({
     }
   }
 
+  async function handleJsonBackupExport() {
+    if (exportingJson) return;
+    try {
+      setExportingJson(true);
+      setErrorMsg(null);
+      setSuccessMsg(null);
+      await downloadMyData("json");
+      setSuccessMsg(t("jsonExportSuccess"));
+    } catch (err: unknown) {
+      setErrorMsg(translateError(err, tErrors, "exportMyData"));
+    } finally {
+      setExportingJson(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-20">
       {/* Title & Tabs */}
@@ -469,7 +490,7 @@ export default function ImportView({
         </div>
       )}
 
-      {/* SUB TAB 2: CSV SYNC */}
+      {/* SUB TAB 2: CSV & EXPORT */}
       {activeSubTab === "csv" && (
         <div className="grid gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
           {/* CSV Import */}
@@ -583,117 +604,152 @@ export default function ImportView({
             )}
           </div>
 
-          {/* CSV Export */}
-          <div className="rounded-2xl border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 space-y-5">
-            <div>
-              <h2 className="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
-                <Download className="h-5 w-5 shrink-0 text-blue-500" />
-                <span className="min-w-0">{t("csvExportTitle")}</span>
-                <InfoTip label={t("csvExportTipLabel")}>{t("csvExportHint")}</InfoTip>
-              </h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                {t("csvExportSummary")}
-              </p>
-              <p className="mt-2 inline-block max-w-full rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200 break-words">
-                {t("exportTarget", {
-                  ledger: tAccountType(accountType),
-                  scope: scope === "ALL" ? t("exportAll") : scope,
-                })}
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <span className="block text-xs font-semibold text-gray-600 dark:text-gray-300">
-                  {t("exportAccount")}
-                </span>
-                <Dropdown
-                  value={exportAccountId}
-                  onChange={setExportAccountId}
-                  ariaLabel={t("exportAccount")}
+          {/* Unified Export Card */}
+          <div className="rounded-2xl border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 space-y-5 flex flex-col">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2 min-w-0">
+                  <Download className="h-5 w-5 shrink-0 text-blue-500" />
+                  <span className="min-w-0 truncate">{t("exportTitle")}</span>
+                  <InfoTip label={t("csvExportTipLabel")}>
+                    {exportFormat === "csv" ? t("csvExportHint") : t("jsonExportHint")}
+                  </InfoTip>
+                </h2>
+                <Segmented
                   size="sm"
+                  value={exportFormat}
+                  onChange={setExportFormat}
+                  ariaLabel={t("exportFormatLabel")}
                   options={[
-                    { value: "all", label: t("exportAllAccounts") },
-                    ...exportAccounts.map((a) => ({
-                      value: a.id,
-                      label:
-                        scope === "ALL"
-                          ? `${accountPickerLabel(a)} (${a.currency})`
-                          : accountPickerLabel(a),
-                    })),
+                    { value: "csv", label: t("exportFormatCsv") },
+                    { value: "json", label: t("exportFormatJson") },
                   ]}
                 />
               </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">
-                    {t("exportPeriod")}
-                  </span>
-                  <label className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300">
-                    <input
-                      type="checkbox"
-                      checked={exportAllTime}
-                      onChange={(e) => setExportAllTime(e.target.checked)}
-                      className="rounded text-blue-600"
-                    />
-                    <span className="whitespace-nowrap">{t("exportAllTime")}</span>
-                  </label>
-                </div>
-                {!exportAllTime && (
-                  <div className="space-y-2" role="group" aria-label={t("exportRange")}>
-                    {(["from", "to"] as const).map((which) => {
-                      const value = which === "from" ? exportFrom : exportTo;
-                      return (
-                        <div key={which} className="flex items-center gap-2">
-                          <span className="w-12 shrink-0 text-xs text-gray-500 dark:text-gray-400">
-                            {which === "from" ? t("exportFrom") : t("exportTo")}
-                          </span>
-                          <div className="flex min-w-0 flex-1 items-center justify-between rounded-xl border border-gray-250 bg-white px-1 dark:border-gray-700 dark:bg-gray-800">
-                            <button
-                              type="button"
-                              aria-label={tCommon("previousMonth")}
-                              onClick={() => shiftExport(which, -1)}
-                              className="shrink-0 rounded-lg p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                            >
-                              <ChevronLeft className="h-4 w-4" />
-                            </button>
-                            <MonthPicker
-                              value={fromYearMonth(value)}
-                              onChange={(d) => pickExport(which, d)}
-                              locale={locale}
-                              triggerClassName="mx-0 min-w-0 truncate px-2 py-1 text-center"
-                              titleClassName="text-xs font-semibold tracking-normal whitespace-nowrap"
-                            />
-                            <button
-                              type="button"
-                              aria-label={tCommon("nextMonth")}
-                              onClick={() => shiftExport(which, 1)}
-                              className="shrink-0 rounded-lg p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                            >
-                              <ChevronRight className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {exportFormat === "csv" ? t("csvExportSummary") : t("jsonExportSummary")}
+              </p>
+              {exportFormat === "csv" && (
+                <p className="inline-block max-w-full rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200 break-words">
+                  {t("exportTarget", {
+                    ledger: tAccountType(accountType),
+                    scope: scope === "ALL" ? t("exportAll") : scope,
+                  })}
+                </p>
+              )}
             </div>
 
-            <button
-              onClick={exportToCSV}
-              className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-3 transition flex items-center justify-center gap-1 shadow-sm"
-              disabled={loading}
-            >
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )}
-              {t("csvDownload")}
-            </button>
+            {exportFormat === "csv" ? (
+              <>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                      {t("exportAccount")}
+                    </span>
+                    <Dropdown
+                      value={exportAccountId}
+                      onChange={setExportAccountId}
+                      ariaLabel={t("exportAccount")}
+                      size="sm"
+                      options={[
+                        { value: "all", label: t("exportAllAccounts") },
+                        ...exportAccounts.map((a) => ({
+                          value: a.id,
+                          label:
+                            scope === "ALL"
+                              ? `${accountPickerLabel(a)} (${a.currency})`
+                              : accountPickerLabel(a),
+                        })),
+                      ]}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                        {t("exportPeriod")}
+                      </span>
+                      <label className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300">
+                        <input
+                          type="checkbox"
+                          checked={exportAllTime}
+                          onChange={(e) => setExportAllTime(e.target.checked)}
+                          className="rounded text-blue-600"
+                        />
+                        <span className="whitespace-nowrap">{t("exportAllTime")}</span>
+                      </label>
+                    </div>
+                    {!exportAllTime && (
+                      <div className="space-y-2" role="group" aria-label={t("exportRange")}>
+                        {(["from", "to"] as const).map((which) => {
+                          const value = which === "from" ? exportFrom : exportTo;
+                          return (
+                            <div key={which} className="flex items-center gap-2">
+                              <span className="w-12 shrink-0 text-xs text-gray-500 dark:text-gray-400">
+                                {which === "from" ? t("exportFrom") : t("exportTo")}
+                              </span>
+                              <div className="flex min-w-0 flex-1 items-center justify-between rounded-xl border border-gray-250 bg-white px-1 dark:border-gray-700 dark:bg-gray-800">
+                                <button
+                                  type="button"
+                                  aria-label={tCommon("previousMonth")}
+                                  onClick={() => shiftExport(which, -1)}
+                                  className="shrink-0 rounded-lg p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                >
+                                  <ChevronLeft className="h-4 w-4" />
+                                </button>
+                                <MonthPicker
+                                  value={fromYearMonth(value)}
+                                  onChange={(d) => pickExport(which, d)}
+                                  locale={locale}
+                                  triggerClassName="mx-0 min-w-0 truncate px-2 py-1 text-center"
+                                  titleClassName="text-xs font-semibold tracking-normal whitespace-nowrap"
+                                />
+                                <button
+                                  type="button"
+                                  aria-label={tCommon("nextMonth")}
+                                  onClick={() => shiftExport(which, 1)}
+                                  className="shrink-0 rounded-lg p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                >
+                                  <ChevronRight className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={exportToCSV}
+                  className="mt-auto w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-3 transition flex items-center justify-center gap-1.5 shadow-sm"
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Download className="h-4 w-4" />
+                  )}
+                  <span className="whitespace-nowrap">{t("csvDownload")}</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={handleJsonBackupExport}
+                disabled={exportingJson}
+                className="mt-auto w-full rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold py-3 transition flex items-center justify-center gap-1.5 shadow-sm"
+              >
+                {exportingJson ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="h-4 w-4" />
+                )}
+                <span className="whitespace-nowrap">{t("jsonDownload")}</span>
+              </button>
+            )}
           </div>
         </div>
       )}

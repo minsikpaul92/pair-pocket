@@ -729,6 +729,8 @@
     "signupExpired": "Your sign-in expired. Please sign in again.",
     "revokePendingInvitation": "Could not cancel invite.",
     "unlinkPartnership": "Could not disconnect partner.",
+    "exportMyData": "Could not download your data. Please try again.",
+    "deleteMyAccount": "Could not delete your account. Please try again.",
     "invalidAmount": "Enter a valid amount.",
     "categoryRequired": "Select a category.",
     "subCategoryRequired": "Select a sub-category.",
@@ -936,7 +938,7 @@
     "title": "Import & export",
     "subtitle": "Import a bank statement or CSV, export your ledger, and review past AI scans.",
     "tabAi": "AI scanner",
-    "tabCsv": "Template CSV",
+    "tabCsv": "CSV & export",
     "tabLogs": "Scan history",
     "tabBank": "Bank statement",
     "uploadTitle": "Upload receipts & statement PDFs",
@@ -988,9 +990,17 @@
     "cancel": "Cancel",
     "csvBulkSave": "Save all to ledger",
     "csvExportTitle": "Export CSV",
+    "exportTitle": "Export data",
+    "exportFormatLabel": "Export format",
+    "exportFormatCsv": "CSV",
+    "exportFormatJson": "JSON",
     "csvExportHint": "Exports the ledger and currency selected at the top of the app. Pick one account or all of them, and a month range. Category names follow the current app language and can be imported again. Amounts keep their own currency.",
+    "jsonExportHint": "Downloads one JSON file containing your profile, settings, accounts, transactions, subscriptions, holdings, notifications and scan logs. Secrets such as API keys and login tokens are left out.",
+    "jsonExportSummary": "Full backup of everything you own across all ledgers and currencies.",
     "exportAll": "All",
     "csvDownload": "Download CSV",
+    "jsonDownload": "Download JSON",
+    "jsonExportSuccess": "JSON backup download started.",
     "logsTitle": "AI scan history & feedback",
     "refresh": "Refresh",
     "logsEmpty": "No AI scan logs yet.",
@@ -1226,9 +1236,19 @@
     "partnerUnlinkInfoLabel": "About disconnecting",
     "partnerUnlinkInfo": "Disconnecting does not delete your shared ledger. Its records are kept. If you connect again, you start a new shared ledger.",
     "partnerUnlinked": "You are no longer connected to your partner.",
+    "backupDownloadButton": "Download JSON backup",
+    "backupSaved": "Backup saved",
     "deleteAccountTitle": "Delete account",
-    "deleteAccountHelp": "Permanently deletes your account and all of your data. Not available yet.",
-    "deleteAccountSoon": "Coming soon"
+    "deleteAccountHelp": "Permanently deletes your account, personal ledger data, settings and active sessions. This cannot be undone.",
+    "deleteAccountHelpPartner": "Permanently deletes your account, personal ledger data, settings and active sessions. You will be disconnected first and your shared ledger will stay for your partner.",
+    "deleteAccountButton": "Delete account",
+    "deleteAccountModalTitle": "Delete your account permanently?",
+    "deleteAccountModalBody": "Your account, personal transactions, accounts, subscriptions, stock holdings, settings and active sessions will be deleted immediately and cannot be recovered.",
+    "deleteAccountModalBodyPartner": "Your account and all personal data will be deleted immediately and all sessions will end. You will be disconnected from your partner first, and the shared ledger will stay intact for them.",
+    "deleteAccountPhrase": "DELETE",
+    "deleteAccountTypePrompt": "Type {phrase} below to confirm permanent account deletion.",
+    "deleteAccountConfirmButton": "Delete my account",
+    "deletingAccount": "Deleting..."
   },
   "onboarding": {
     "title": "Get started",
@@ -1646,14 +1666,14 @@
   },
   "legal": {
     "back": "Back to PairPocket",
-    "updated": "Last updated: November 12, 2026",
+    "updated": "Last updated: December 2, 2026",
     "privacy": {
       "title": "Privacy Policy",
       "intro": "PairPocket is a household budgeting app for individuals and couples. This policy explains what information we handle and why.",
       "sections": {
         "collect": {
           "title": "Information we collect",
-          "body": "When you sign in with Google we receive your Google account ID, email address, name and profile picture. We also store what you enter in the app, such as transactions, accounts, budgets, categories and notes, and the Google sign-in tokens needed to keep you signed in. We request no other Google permissions."
+          "body": "When you sign in with Google we receive your Google account ID, email address, name and profile picture. We also store what you enter or configure in the app (including transactions, accounts, account defaults, budgets, categories, notes, subscriptions, stock holdings, pending imports, receipt scan logs, in-app notifications, partner invitations and preferences), along with sign-in session credentials needed to keep you signed in. We request no other Google permissions."
         },
         "use": {
           "title": "How we use it",
@@ -1664,12 +1684,16 @@
           "body": "A shared ledger is visible to the partner you invite. If you use receipt scanning or AI features, the content you submit is sent to Google Gemini with your own API key. Apart from the hosting and database services that run the app, we share nothing else with third parties."
         },
         "storage": {
-          "title": "Storage and security",
-          "body": "Data is stored in a managed database. Your Gemini API key is encrypted before it is stored, and sign-in sessions use short-lived tokens. No system is perfectly secure, so we cannot promise absolute protection."
+          "title": "Storage, backups and security",
+          "body": "Data is stored in MongoDB Atlas. Your Gemini API key is encrypted at rest, and sign-in sessions use short-lived access tokens paired with revocable refresh cookies. MongoDB Atlas keeps automated database backups for disaster recovery; deleted data is removed immediately from the live database and rolls off backup snapshots automatically within up to 35 days. No system is perfectly secure, so we cannot promise absolute protection."
+        },
+        "deletion": {
+          "title": "Exporting and deleting your data",
+          "body": "You can download a full JSON backup of everything you own at any time from Settings → App or Import & export → CSV & export (which also exports filtered transactions as CSV). To delete your account, go to Settings → App → Delete account and confirm (you can download a JSON backup right inside the confirmation dialog). Deletion runs immediately: all active sessions are revoked, pending invitations are removed, and your profile, settings and personal ledger records are permanently deleted. If you are linked with a partner, you are disconnected first and the shared ledger remains intact for your partner."
         },
         "rights": {
           "title": "Your choices",
-          "body": "You can edit or delete your entries in the app at any time. To have your account and all of its data deleted, or to ask for a copy of your data, contact us using the support email shown on the Google sign-in screen."
+          "body": "You can edit or delete individual entries, export all of your data, or permanently delete your account directly in the app at any time. If you cannot sign in and still need help with deletion or a data request, contact us using the support email shown on the Google sign-in screen."
         },
         "contact": {
           "title": "Contact",
@@ -1703,7 +1727,7 @@
         },
         "changes": {
           "title": "Changes and ending",
-          "body": "We may change the service or these terms, and we may suspend access if these terms are broken. You may stop using the app at any time and ask us to delete your account."
+          "body": "We may change the service or these terms, and we may suspend access if these terms are broken. You may stop using the app at any time and delete your account from Settings."
         },
         "contact": {
           "title": "Contact",

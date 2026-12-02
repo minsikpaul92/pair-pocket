@@ -16,6 +16,7 @@ from app.routers import (
     exchange,
     internal,
     invitations,
+    me,
     notifications,
     settings as settings_router,
     staging_login,
@@ -47,7 +48,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["Retry-After"],
+    expose_headers=["Retry-After", "Content-Disposition"],
 )
 
 app.include_router(accounts.router)
@@ -57,6 +58,7 @@ app.include_router(invitations.router)
 app.include_router(internal.router)
 app.include_router(email_router.router)
 app.include_router(auth.router)
+app.include_router(me.router)
 app.include_router(staging_login.router)
 app.include_router(categories.router)
 app.include_router(transactions.router)

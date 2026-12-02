@@ -29,6 +29,7 @@ You do not need a partner or a second currency to use it. A solo user gets a ful
 - **Subscriptions and fixed bills.** Schedules with promo pricing, skipped payments, installments, reminder emails, and moving an item between personal and shared.
 - **Stocks.** Holdings per brokerage account with Yahoo Finance quotes and currency conversion.
 - **Smart import.** Receipt photos, card-statement PDFs and CSV files become reviewable entries. CSV export has account and month filters.
+- **Data export and account deletion.** Download a full JSON backup from Import & export (alongside CSV export) or directly from Settings, and permanently delete your account from Settings. Deleting a partnered account unlinks first so the shared ledger stays intact for the remaining partner while all personal data and active sessions are removed.
 - **Partner invite.** Invite by email with a shared ledger start date so both sides line up from day one.
 - **Notifications and What's New.** A bell tells you when your partner adds a shared entry, and a list of release notes shows what changed.
 - **Mobile first.** Installable PWA, light, dark and system themes, safe-area aware layout.
@@ -157,7 +158,7 @@ Sign-in is backend-driven (authorization code flow through Authlib).
 3. Put the client ID and secret in `backend/.env` and set `OAUTH_REDIRECT_URI` and `FRONTEND_URL=http://localhost:3000`.
 4. Generate a secret: `python -c "import secrets; print(secrets.token_hex(32))"`.
 
-Auth endpoints: `GET /api/auth/login`, `GET /api/auth/callback`, `POST /api/auth/session` (redeem a one-time code, set the refresh cookie), `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me`.
+Auth endpoints: `GET /api/auth/login`, `GET /api/auth/callback`, `POST /api/auth/session` (redeem a one-time code, set the refresh cookie), `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me`. Account lifecycle endpoints: `GET /api/me/export` (`?format=json|csv`), `DELETE /api/me`.
 
 ## More documentation
 

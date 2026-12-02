@@ -49,7 +49,10 @@ import SubscriptionOffer from "@/components/SubscriptionOffer";
 import SubscriptionsView from "@/components/SubscriptionsView";
 import TransactionModal from "@/components/TransactionModal";
 import StocksView from "@/components/StocksView";
-import SettingsView, { type SettingsTab } from "@/components/SettingsView";
+import SettingsView, {
+  SETTINGS_TABS,
+  type SettingsTab,
+} from "@/components/SettingsView";
 import ImportView from "@/components/ImportView";
 import MonthPicker from "@/components/MonthPicker";
 import FloatingActionStack, { type FabCorner } from "@/components/FloatingActionStack";
@@ -167,6 +170,7 @@ const SCOPE_LABEL_KEY: Record<LedgerScope, "allLedger" | "canadaLedger" | "korea
 const NAV_COLLAPSED_KEY = "pairpocket_nav_collapsed";
 const ACCOUNT_TYPE_KEY = "pairpocket.accountType";
 const SCOPE_KEY = "pairpocket.scope";
+const SETTINGS_TAB_KEY = "pairpocket.settingsTab";
 
 const REMEMBERED_SCOPES: LedgerScope[] = ["ALL", "CAD", "KRW"];
 
@@ -556,6 +560,10 @@ export default function AppShell({ user, onLogout }: Props) {
     if (storedScope && REMEMBERED_SCOPES.includes(storedScope)) {
       setScope(storedScope);
     }
+    const storedSettingsTab = readStored(SETTINGS_TAB_KEY) as SettingsTab | null;
+    if (storedSettingsTab && SETTINGS_TABS.includes(storedSettingsTab)) {
+      setSettingsTab(storedSettingsTab);
+    }
     setTabsReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -569,6 +577,11 @@ export default function AppShell({ user, onLogout }: Props) {
     if (!tabsReady) return;
     writeStored(SCOPE_KEY, scope);
   }, [tabsReady, scope]);
+
+  useEffect(() => {
+    if (!tabsReady) return;
+    writeStored(SETTINGS_TAB_KEY, settingsTab);
+  }, [tabsReady, settingsTab]);
 
   useEffect(() => {
     fetchInvitationMe()
@@ -723,10 +736,6 @@ export default function AppShell({ user, onLogout }: Props) {
       /* storage unavailable: keep it in memory only */
     }
   }, [scope]);
-
-  useEffect(() => {
-    if (view !== "settings") setSettingsTab("accounts");
-  }, [view]);
 
   // Materialize due subscriptions when ledger type changes (not on every data bump).
   useEffect(() => {

@@ -118,34 +118,41 @@ async def accept_partner_invitation(db, user, token: str) -> tuple[str, dict]:
     return await _transaction(db, accept)
 
 
+async def archive_partnership_in_session(
+    db, user_id: str, group_id: str, *, session
+) -> None:
+    """Archive `group_id` and unlink all its members inside an active transaction."""
+    member = await db.users.find_one(
+        {"_id": ObjectId(user_id), "shared_group_id": group_id},
+        session=session,
+    )
+    if not member:
+        raise HTTPException(409, "Partnership changed. Refresh and try again.")
+    members = await db.users.find(
+        {"shared_group_id": group_id}, session=session
+    ).to_list(length=10)
+    await db.shared_groups.update_one(
+        {"_id": group_id},
+        {
+            "$set": {"status": "archived", "archived_at": datetime.utcnow()},
+            "$setOnInsert": {"members": [str(m["_id"]) for m in members]},
+        },
+        upsert=True,
+        session=session,
+    )
+    await db.users.update_many(
+        {"shared_group_id": group_id},
+        {"$set": {"shared_group_id": None}},
+        session=session,
+    )
+
+
 async def archive_partnership(db, user) -> None:
     group_id = user.shared_group_id
     if not group_id:
         raise HTTPException(400, "No active partnership.")
 
     async def archive(session):
-        member = await db.users.find_one(
-            {"_id": ObjectId(user.id), "shared_group_id": group_id},
-            session=session,
-        )
-        if not member:
-            raise HTTPException(409, "Partnership changed. Refresh and try again.")
-        members = await db.users.find(
-            {"shared_group_id": group_id}, session=session
-        ).to_list(length=10)
-        await db.shared_groups.update_one(
-            {"_id": group_id},
-            {
-                "$set": {"status": "archived", "archived_at": datetime.utcnow()},
-                "$setOnInsert": {"members": [str(m["_id"]) for m in members]},
-            },
-            upsert=True,
-            session=session,
-        )
-        await db.users.update_many(
-            {"shared_group_id": group_id},
-            {"$set": {"shared_group_id": None}},
-            session=session,
-        )
+        await archive_partnership_in_session(db, user.id, group_id, session=session)
 
     await _transaction(db, archive)
