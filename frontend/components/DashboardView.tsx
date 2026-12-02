@@ -53,9 +53,11 @@ import {
   StockHolding,
   accountLabel,
   convertCurrency,
+  isPromoActive,
   resolveDefaultAccountId,
   formatAmount,
   resolveAccountCountry,
+  subscriptionDisplayAmount,
 } from "@/lib/api";
 import type { BankCountry } from "@/lib/banks";
 import { translateCategory } from "@/lib/category-i18n";
@@ -1024,22 +1026,33 @@ export default function DashboardView({
         emptyLabel={tDashboard("emptyFixed")}
         isEmpty={fixedItems.length === 0}
       >
-        {fixedItems.map((s) => (
-          <li key={s.id} className="py-2">
-            <p className="truncate text-xs font-medium text-gray-800 dark:text-gray-100">
-              {scope === "ALL" ? `${currencyFlag(s.currency)} ` : ""}
-              {s.name}
-            </p>
-            <div className="mt-0.5 flex items-baseline justify-between gap-1 text-xs">
-              <span className="text-gray-500 dark:text-gray-400">
-                {s.next_due_date ? shortDate(s.next_due_date) : ""}
-              </span>
-              <span className="font-semibold tabular-nums text-gray-700 dark:text-gray-200">
-                {fmt(s.amount, s.currency)}
-              </span>
-            </div>
-          </li>
-        ))}
+        {fixedItems.map((s) => {
+          const displayAmount = subscriptionDisplayAmount(s, month);
+          const promoOn = isPromoActive(s, month);
+          return (
+            <li key={s.id} className="py-2">
+              <p className="truncate text-xs font-medium text-gray-800 dark:text-gray-100">
+                {scope === "ALL" ? `${currencyFlag(s.currency)} ` : ""}
+                {s.name}
+              </p>
+              <div className="mt-0.5 flex items-baseline justify-between gap-2 text-xs">
+                <span className="shrink-0 text-gray-500 dark:text-gray-400">
+                  {s.next_due_date ? shortDate(s.next_due_date) : ""}
+                </span>
+                <span className="flex items-baseline justify-end gap-1.5 min-w-0 tabular-nums whitespace-nowrap">
+                  {promoOn && displayAmount !== s.amount && (
+                    <span className="text-gray-500 dark:text-gray-400 line-through">
+                      {fmt(s.amount, s.currency)}
+                    </span>
+                  )}
+                  <span className="font-semibold text-gray-700 dark:text-gray-200">
+                    {fmt(displayAmount, s.currency)}
+                  </span>
+                </span>
+              </div>
+            </li>
+          );
+        })}
       </ListCard>
     ),
     expenseList: (

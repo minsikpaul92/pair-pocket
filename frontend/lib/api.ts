@@ -1906,24 +1906,12 @@ export function subscriptionSourceLabel(
   return cycle === "installment" ? "할부" : "구독";
 }
 
-export function subscriptionDisplayAmount(sub: Subscription): number {
-  const regular = sub.amount;
-  if (sub.promo_amount == null) return regular;
-  // No end date → promo stays on until the user sets one.
-  if (!sub.promo_end_date) return sub.promo_amount;
-  const today = localDateKey(new Date());
-  const end = String(sub.promo_end_date).slice(0, 10);
-  if (today <= end) return sub.promo_amount;
-  return regular;
-}
-
-export function isPromoActive(sub: Subscription): boolean {
-  if (sub.promo_amount == null) return false;
-  if (!sub.promo_end_date) return true;
-  const today = localDateKey(new Date());
-  const end = String(sub.promo_end_date).slice(0, 10);
-  return today <= end;
-}
+export {
+  isPromoActive,
+  subscriptionDisplayAmount,
+  subscriptionPromoReferenceDate,
+  type PromoSubscriptionLike,
+} from "./subscription-promo";
 
 /** Infer listing currency from Yahoo exchange suffix. */
 export function inferCurrencyFromTicker(ticker: string): Currency | null {
@@ -1938,13 +1926,6 @@ export function inferCurrencyFromTicker(ticker: string): Currency | null {
     return "CAD";
   }
   return null;
-}
-
-function localDateKey(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
 }
 
 /** Infer CA/KR tab for legacy accounts without country. */
