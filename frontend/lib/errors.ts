@@ -1,5 +1,8 @@
 export class ApiError extends Error {
-  constructor(public readonly code: string) {
+  constructor(
+    public readonly code: string,
+    public readonly retryAfterSeconds?: number
+  ) {
     super(code);
     this.name = "ApiError";
   }

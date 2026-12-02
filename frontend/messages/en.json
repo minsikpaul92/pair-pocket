@@ -765,7 +765,10 @@
     "testLoginFailed": "Wrong test account or password.",
     "aiQuota": "Too many AI requests right now. Try again in about a minute.",
     "aiNoKey": "No Gemini API key yet. Add one in Settings first.",
-    "aiFailed": "The AI couldn't read these photos. Please try again."
+    "aiFailed": "The AI couldn't read these photos. Please try again.",
+    "tooManyRequests": "Too many requests. Please try again later.",
+    "fileTooLarge": "The file is too large to upload.",
+    "tooManyFiles": "Too many files selected at once."
   },
   "stocks": {
     "tabName": "Stocks",
@@ -938,7 +941,7 @@
     "tabBank": "Bank statement",
     "uploadTitle": "Upload receipts & statement PDFs",
     "uploadHint": "HEIC, PNG, JPEG, and PDF supported",
-    "uploadHintQueue": "Queue files first, then start analysis. Up to 15.",
+    "uploadHintQueue": "Queue files first, then start analysis. Up to 30.",
     "selectFile": "Add files",
     "aiStart": "Start analysis",
     "aiQueueCount": "{count} / {max}",
@@ -1299,7 +1302,7 @@
     "stockName": "Name",
     "avgPrice": "Avg price",
     "aiTitle": "Fill from screenshots",
-    "aiHelp": "Analyze up to 15 photos and fill in the form.",
+    "aiHelp": "Analyze up to 30 photos and fill in the form.",
     "aiPick": "Add photos",
     "aiStart": "Start analysis",
     "aiQueueCount": "{count} / {max}",

@@ -221,20 +221,39 @@ async function sendWithToken(url: string, init: RequestInit): Promise<Response> 
   }
 }
 
+function parseRetryAfter(res: Response): number | undefined {
+  const raw = res.headers.get("Retry-After");
+  if (!raw) return undefined;
+  const seconds = Number.parseInt(raw, 10);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
+
 /**
  * fetch() with the access token. On 401 it renews the session once and
  * retries; if renewal fails the session is over. Network and server failures
  * throw ApiError("network" | "serverUnavailable") and keep the session.
+ * HTTP 429 throws ApiError("tooManyRequests") directly so callers show a
+ * translated rate-limit message.
  */
 async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
   let res: Response | null = null;
   if (getToken()) {
     res = await sendWithToken(url, init);
-    if (res.status !== 401) return res;
+    if (res.status !== 401) {
+      if (res.status === 429) {
+        throw new ApiError("tooManyRequests", parseRetryAfter(res));
+      }
+      return res;
+    }
   }
   if (await refreshSession()) {
     res = await sendWithToken(url, init);
-    if (res.status !== 401) return res;
+    if (res.status !== 401) {
+      if (res.status === 429) {
+        throw new ApiError("tooManyRequests", parseRetryAfter(res));
+      }
+      return res;
+    }
   }
   expireSession();
   return res ?? new Response(null, { status: 401 });
@@ -1083,8 +1102,17 @@ export async function fetchNetWorth(filters: {
 }
 
 async function readApiError(res: Response, fallbackCode: string): Promise<never> {
+  if (res.status === 429) {
+    throw new ApiError("tooManyRequests", parseRetryAfter(res));
+  }
+  if (res.status === 413) {
+    throw new ApiError("fileTooLarge");
+  }
   const body = await res.json().catch(() => null);
   if (body && typeof body.detail === "string") {
+    if (body.detail.startsWith("errors.")) {
+      throw new ApiError(body.detail.slice("errors.".length));
+    }
     throw new Error(body.detail);
   }
   throw new ApiError(fallbackCode);
@@ -2045,13 +2073,7 @@ export async function createInvitation(
       shared_ledger_start_date: sharedLedgerStartDate,
     }),
   });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    if (body && typeof body.detail === "string") {
-      throw new Error(body.detail);
-    }
-    throw new ApiError("createInvitation");
-  }
+  if (!res.ok) await readApiError(res, "createInvitation");
   return (await res.json()) as InvitationOut;
 }
 
@@ -2285,7 +2307,8 @@ async function parseOneReceiptOrStatement(
     headers: { ...authHeaders() },
     body: formData,
   });
-  if (!res.ok || !res.body) throw new ApiError("aiFailed");
+  if (!res.ok) await readApiError(res, "aiFailed");
+  if (!res.body) throw new ApiError("aiFailed");
 
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -2369,10 +2392,7 @@ export async function parseReceiptItems(
     headers: { ...authHeaders() },
     body: formData,
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => null);
-    throw new Error(err?.detail || "Line items extraction failed");
-  }
+  if (!res.ok) await readApiError(res, "aiFailed");
   const data = await res.json();
   return (data.items || []) as TransactionItem[];
 }
@@ -2698,12 +2718,9 @@ export async function parseOnboardingScreenshots(
       body: formData,
     }
   );
-  if (!res.ok) {
-    const err = await res.json().catch(() => null);
-    throw new Error(err?.detail || "Onboarding screenshot parse failed");
-  }
+  if (!res.ok) await readApiError(res, "aiFailed");
   if (!res.body) {
-    throw new Error("Onboarding screenshot parse failed");
+    throw new ApiError("aiFailed");
   }
 
   const reader = res.body.getReader();

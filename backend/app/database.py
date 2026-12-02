@@ -82,6 +82,10 @@ async def _ensure_indexes() -> None:
         await db.database[collection].create_index("expires_at", expireAfterSeconds=0)
     await db.database["auth_sessions"].create_index("family_id")
 
+    # Per-user fixed-window rate limit counters; Mongo drops expired windows.
+    await db.database["rate_limits"].create_index("key", unique=True)
+    await db.database["rate_limits"].create_index("expires_at", expireAfterSeconds=0)
+
     # Clean up legacy duplicate auto-generated expenses before unique index.
     await dedupe_subscription_transactions(db.database)
     try:

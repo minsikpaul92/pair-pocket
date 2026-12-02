@@ -44,7 +44,7 @@ import {
   translateSubscriptionTracking,
 } from "@/lib/subscription-i18n";
 import { translateCategory, translateSubCategory } from "@/lib/category-i18n";
-import { translateError } from "@/lib/errors";
+import { isApiError, translateError } from "@/lib/errors";
 
 interface Props {
   scope: LedgerScope;
@@ -411,7 +411,9 @@ export default function SubscriptionsView({
       setShowRegister(true);
     } catch (err) {
       alert(
-        err instanceof Error && err.message
+        isApiError(err)
+          ? translateError(err, tErrors, "aiFailed")
+          : err instanceof Error && err.message
           ? err.message
           : translateError(err, tErrors, "aiFailed")
       );
