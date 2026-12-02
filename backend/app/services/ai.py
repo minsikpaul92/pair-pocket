@@ -315,7 +315,7 @@ def _receipt_prompt(flow_type: str = "expense") -> str:
             "- Category: '부수입' -> sub_category must be exactly one of: '파트타임', '부업', '중고거래', '팁(Tip)'\n"
             "- Category: '정산' -> sub_category must be exactly: 'N빵 정산/환급'\n"
             "- Category: '금융/기타' -> sub_category must be exactly one of: "
-            "'주식 판매수익', '투자 배당금', '은행 이자', '정부 환급금(HST/Tax Refund)'\n"
+            "'주식 판매수익', '투자 배당금', '은행 이자', '정부 환급금(HST/Tax Refund)', '비용 환급'\n"
             "Ignore expense receipts; only extract income / deposit / payroll / refund style amounts.\n"
         )
         merchant_hint = (
@@ -378,6 +378,7 @@ def _receipt_prompt(flow_type: str = "expense") -> str:
         f"  * Pay attention to text month names (e.g., 'NOV 07, 2025' or '07-NOV-2025' -> 2025-11-07).\n"
         f"  * Separate date from timestamps (e.g. '2025-11-07 14:32:05' -> date is 2025-11-07).\n"
         f"- Only if NO year is printed on the receipt at all (e.g., 'AUG 02 14:30'), infer the year using current reference date {today_str}.\n"
+        f"- If NO date is printed anywhere, output an empty string for the date. Never guess or invent a date.\n"
     )
 
     return (
@@ -851,6 +852,7 @@ async def parse_receipt_or_statement_stream(
         )
         yield {
             "event": "error",
+            "reason": "no_key",
             "error": err_msg,
             "log_id": str(log_id),
         }
@@ -858,6 +860,7 @@ async def parse_receipt_or_statement_stream(
 
     payload = _build_single_file_payload(file_bytes, mime_type, flow_type=flow_type)
     last_error: str | None = None
+    hit_quota = False
 
     async for event in generate_content_with_routing(
         db, owner_id, api_key, payload, retry_count=retry_count, force_model=force_model
@@ -900,6 +903,8 @@ async def parse_receipt_or_statement_stream(
             )
             yield {
                 "event": "error",
+                # Lets the app say "too many requests" instead of a generic failure.
+                "reason": "quota" if hit_quota else "failed",
                 "error": last_error,
                 "log_id": str(log_id),
             }
@@ -907,6 +912,10 @@ async def parse_receipt_or_statement_stream(
 
         if event["event"] == "failed":
             last_error = event.get("error", last_error)
+            if event.get("status_code") == 429:
+                hit_quota = True
+        elif event["event"] == "quota_fallback":
+            hit_quota = True
 
         yield event
 

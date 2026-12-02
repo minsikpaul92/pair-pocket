@@ -88,7 +88,13 @@ import {
   Subscription,
   SubscriptionDraft,
 } from "@/lib/api";
-import { addMonths, dayKey, isoDayKey, monthKey, monthLabel, parseDate } from "@/lib/date";
+import {
+  ChartPeriod,
+  fetchChartTransactions,
+  loadChartRules,
+} from "@/lib/chart-transactions";
+import { Toaster } from "@/components/ui/toast";
+import { addMonths, dayKey, isoDayKey, monthKey, monthLabel, parseDate, scanDate } from "@/lib/date";
 import { translateError } from "@/lib/errors";
 import { formatSubscriptionDate } from "@/lib/subscription-i18n";
 import { hasUnseenWhatsNew } from "@/lib/whats-new";
@@ -273,6 +279,32 @@ export default function AppShell({ user, onLogout }: Props) {
     undefined
   );
   const [fromExpenseChart, setFromExpenseChart] = useState(false);
+  // The days a tapped chart slice covers; the list then shows that period's chart entries.
+  const [listPeriod, setListPeriod] = useState<ChartPeriod | null>(null);
+  const [chartListTxs, setChartListTxs] = useState<Transaction[]>([]);
+  // Bumped when the List tab is opened, so it starts fresh (all accounts and categories).
+  const [listKey, setListKey] = useState(0);
+  // The list keeps the dashboard's scroll position otherwise, so open it at the top.
+  useEffect(() => {
+    if (view === "list") window.scrollTo({ top: 0 });
+  }, [view]);
+  // Going back from a chart's detail list lands on the expense ratio card, not the top.
+  const [scrollToExpense, setScrollToExpense] = useState(false);
+  useEffect(() => {
+    if (!scrollToExpense || view !== "dashboard") return;
+    // The card renders after the dashboard data loads, so wait for it.
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const card = document.getElementById("expense-ratio-card");
+      tries += 1;
+      if (card) card.scrollIntoView({ block: "start" });
+      if (card || tries >= 30) {
+        window.clearInterval(timer);
+        setScrollToExpense(false);
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [scrollToExpense, view]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [pendingOccurrences, setPendingOccurrences] = useState<
     SubscriptionOccurrence[]
@@ -321,6 +353,7 @@ export default function AppShell({ user, onLogout }: Props) {
   const [fabCorner, setFabCorner] = useState<FabCorner>("br");
   const [aiParsing, setAiParsing] = useState(false);
   const [parsedData, setParsedData] = useState<any>(null);
+  const [settleExpense, setSettleExpense] = useState<Transaction | null>(null);
   const [scanQueue, setScanQueue] = useState<
     { id: string; file: File; previewUrl: string | null }[]
   >([]);
@@ -412,6 +445,7 @@ export default function AppShell({ user, onLogout }: Props) {
             flat.push({
               ...tx,
               file_name: r.file_name,
+              log_id: r.log_id,
               items: tx.items || [],
             });
           }
@@ -421,9 +455,8 @@ export default function AppShell({ user, onLogout }: Props) {
       }
       if (flat.length > 0) {
         const parsed = flat[0];
-        setParsedData(parsed);
-        const txDate = parseDate(parsed.date);
-        setModalDate(txDate);
+        setParsedData(flat);
+        setModalDate(scanDate(parsed.date).date);
         setModalCurrency(parsed.currency || "CAD");
         setScanQueueOpen(false);
         clearScanQueue(true);
@@ -432,7 +465,7 @@ export default function AppShell({ user, onLogout }: Props) {
       }
     } catch (err: any) {
       console.error(err);
-      setScanQueueError(err.message || tScan("errorFailed"));
+      setScanQueueError(translateError(err, tErrors, "aiFailed"));
     } finally {
       setAiParsing(false);
     }
@@ -656,6 +689,14 @@ export default function AppShell({ user, onLogout }: Props) {
       setView("settings");
       return;
     }
+    if (next === "list") {
+      setListCategoryFilter(undefined);
+      setListSubCategoryFilter(undefined);
+      setFromExpenseChart(false);
+      setListPeriod(null);
+      setListKey((k) => k + 1);
+      bumpVersion();
+    }
     setView(next);
   }
 
@@ -695,6 +736,23 @@ export default function AppShell({ user, onLogout }: Props) {
       /* non-blocking */
     });
   }, [accountType, tabsReady]);
+
+  // A list opened from a chart slice shows the entries the slices were built from.
+  useEffect(() => {
+    if (!listPeriod || view !== "list") return;
+    let active = true;
+    loadChartRules(accountType)
+      .then((rules) => fetchChartTransactions(accountType, listPeriod, rules))
+      .then((rows) => {
+        if (active) setChartListTxs(rows);
+      })
+      .catch(() => {
+        if (active) setChartListTxs([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [listPeriod, view, accountType, version]);
 
   // Load ledger transactions / pending for the selected month & scope.
   useEffect(() => {
@@ -797,6 +855,7 @@ export default function AppShell({ user, onLogout }: Props) {
   function handleSaved() {
     setModalDate(null);
     setEditingTransaction(null);
+    setSettleExpense(null);
     setParsedData(null);
     bumpVersion();
     signal("txSaved");
@@ -805,6 +864,7 @@ export default function AppShell({ user, onLogout }: Props) {
   function closeModal() {
     setModalDate(null);
     setEditingTransaction(null);
+    setSettleExpense(null);
     setParsedData(null);
   }
 
@@ -812,6 +872,7 @@ export default function AppShell({ user, onLogout }: Props) {
   const [subscriptionQueue, setSubscriptionQueue] = useState<SubscriptionDraft[]>([]);
 
   function openModal(date: Date) {
+    setSettleExpense(null);
     setEditingTransaction(null);
     setModalDate(date);
     if (scope !== "ALL") setModalCurrency(scope);
@@ -828,7 +889,16 @@ export default function AppShell({ user, onLogout }: Props) {
     setView("subscriptions");
   }
 
+  // Leave the edit screen and open a new entry on the Settle tab for this expense.
+  function startSettle(tx: Transaction) {
+    setEditingTransaction(null);
+    setSettleExpense(tx);
+    setModalCurrency(tx.currency);
+    setModalDate(new Date());
+  }
+
   function openEdit(tx: Transaction) {
+    setSettleExpense(null);
     setEditingTransaction(tx);
     setModalCurrency(tx.currency);
     setModalDate(parseDate(tx.date));
@@ -910,7 +980,7 @@ export default function AppShell({ user, onLogout }: Props) {
   return (
     <div className="min-h-dvh bg-gray-50 dark:bg-black">
       <aside
-        className={`hidden md:flex fixed inset-y-0 left-0 ${sidebarWidth} flex-col border-r glass-bar bg-white/60 dark:bg-gray-900/40 backdrop-blur-xl px-3 py-6 transition-all duration-200`}
+        className={`hidden md:flex fixed inset-y-0 left-0 ${sidebarWidth} flex-col border-r glass-bar bg-white/60 dark:bg-gray-900/40 backdrop-blur-xl px-3 py-6 transition-[width] duration-200`}
       >
         <div
           className={`flex ${navCollapsed ? "flex-col items-center gap-2" : "items-center gap-2"} px-1`}
@@ -1028,7 +1098,7 @@ export default function AppShell({ user, onLogout }: Props) {
       </aside>
 
       <div
-        className={`${mainPad} transition-all duration-200 ${
+        className={`${mainPad} transition-[padding] duration-200 ${
           // Calendar on phones: the page is exactly one screen tall and the grid takes what is left.
           view === "calendar" ? "max-md:flex max-md:min-h-dvh max-md:flex-col" : ""
         }`}
@@ -1258,11 +1328,12 @@ export default function AppShell({ user, onLogout }: Props) {
             />
           ) : view === "list" ? (
             <ListView
+              key={listKey}
               scope={scope}
               accountType={accountType}
               presets={presets}
-              transactions={transactions}
-              pendingOccurrences={pendingOccurrences}
+              transactions={listPeriod ? chartListTxs : transactions}
+              pendingOccurrences={listPeriod ? [] : pendingOccurrences}
               onEditTransaction={openEdit}
               onAddTransaction={() => openModal(new Date())}
               onDeleted={bumpVersion}
@@ -1273,6 +1344,7 @@ export default function AppShell({ user, onLogout }: Props) {
               onBackToDashboard={() => {
                 setView("dashboard");
                 setFromExpenseChart(false);
+                setScrollToExpense(true);
               }}
             />
           ) : view === "subscriptions" ? (
@@ -1310,12 +1382,14 @@ export default function AppShell({ user, onLogout }: Props) {
               month={month}
               onChanged={bumpVersion}
               onSubscriptions={(drafts) => void offerSubscriptions(drafts)}
+              onOpenTransaction={openEdit}
             />
           ) : view === "settings" ? (
             <SettingsView
               onChanged={bumpVersion}
               onInvite={handleInvite}
               onLogout={handleLogout}
+              onUnlinked={handleInviteUnlinked}
               partner={partner}
               accountType={accountType}
               scope={scope}
@@ -1334,10 +1408,12 @@ export default function AppShell({ user, onLogout }: Props) {
                 setSettingsTab("dashboard");
                 setView("settings");
               }}
-              onNavigateToList={(cat, subCat, fromChart) => {
+              onNavigateToList={(cat, subCat, fromChart, period) => {
                 setListCategoryFilter(cat);
                 setListSubCategoryFilter(subCat || "all");
                 setFromExpenseChart(!!fromChart);
+                setChartListTxs([]);
+                setListPeriod(fromChart ? period ?? null : null);
                 setView("list");
               }}
             />
@@ -1433,7 +1509,7 @@ export default function AppShell({ user, onLogout }: Props) {
             )}
 
             {scanRestored > 0 && (
-              <p className="text-xs text-indigo-600 dark:text-indigo-400">
+              <p className="text-xs text-blue-600 dark:text-blue-400">
                 {tScan("restored", { count: scanRestored })}
               </p>
             )}
@@ -1608,12 +1684,15 @@ export default function AppShell({ user, onLogout }: Props) {
 
       {modalDate && presets && (
         <TransactionModal
+          key={settleExpense?.id ?? "entry"}
+          settleExpense={settleExpense}
+          onStartSettle={startSettle}
           currency={modalCurrency}
           taxPercent={taxPercent}
           ledgerScope={scope}
           accountType={accountType}
           hasPartner={Boolean(partner)}
-          parsedTransaction={parsedData}
+          parsedTransactions={parsedData}
           allowCurrencyPick={scope === "ALL" && !editingTransaction}
           onCurrencyChange={setModalCurrency}
           presets={presets}
@@ -1639,6 +1718,8 @@ export default function AppShell({ user, onLogout }: Props) {
           onUnlinked={handleInviteUnlinked}
         />
       )}
+
+      <Toaster />
     </div>
   );
 }

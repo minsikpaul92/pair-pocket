@@ -655,6 +655,12 @@ export function hasSettlement(tx: Transaction): boolean {
   );
 }
 
+/** Stamp for the list: "full" when nothing is left to pay, "partial" when some of it was settled. */
+export function settlementStamp(tx: Transaction): "full" | "partial" | null {
+  if (!hasSettlement(tx)) return null;
+  return (tx.effective_amount ?? tx.amount) <= 0.005 ? "full" : "partial";
+}
+
 export async function fetchCategoryPresets(): Promise<CategoryPresets> {
   const res = await apiFetch(`${API_BASE_URL}/api/categories`, {
     headers: authHeaders(),
@@ -754,7 +760,11 @@ export interface DashboardLayout {
   order: string[];
   hidden: string[];
   sizes?: Record<string, "half" | "full">;
+  /** Account kinds the balance card does not offer; absent or empty = all. */
+  balance_hidden_kinds?: BalanceHiddenKind[];
 }
+
+export type BalanceHiddenKind = "savings" | "investment" | "cash";
 
 /** Preferred UI languages from settings (primary first). */
 export function preferredLocalesList(
@@ -813,6 +823,18 @@ export async function setCategoryColor(
 /** Hidden expense-ratio entry for one sub-category (matches the backend format). */
 export function hiddenSubKey(category: string, subCategory: string): string {
   return `${category} › ${subCategory}`;
+}
+
+/** Entries are a category, or one sub-category written with `hiddenSubKey`. */
+export function isSpendingExcluded(
+  excluded: readonly string[],
+  category: string,
+  subCategory: string | null | undefined
+): boolean {
+  return (
+    excluded.includes(normalizeTransferCategory(category)) ||
+    excluded.includes(hiddenSubKey(category, subCategory ?? ""))
+  );
 }
 
 export async function setExpenseRatioHiddenCategories(
@@ -2001,6 +2023,8 @@ export interface PartnerSummary {
   email: string;
   name: string;
   picture: string | null;
+  /** When the two of you linked (ISO). Missing right after accepting. */
+  connected_at?: string | null;
 }
 
 export interface InvitationOut {
@@ -2241,6 +2265,8 @@ export async function fetchStockSummary(
 }
 
 export interface ParsedTransaction {
+  /** The scan history entry this came from, to link the saved transaction to it. */
+  log_id?: string;
   date: string;
   amount: number;
   currency: "CAD" | "KRW" | "USD";
@@ -2255,31 +2281,101 @@ export interface ParsedTransaction {
   tip_percent?: number | null;
 }
 
-export async function parseReceiptsOrStatements(
-  files: File[],
-  options?: { flowType?: "expense" | "income"; retryCount?: number; forceModel?: string }
-): Promise<ParsedTransaction[]> {
+/** Error codes (in `errors`) for a failed scan, keyed by the server's reason. */
+const SCAN_ERROR_CODES: Record<string, string> = {
+  quota: "aiQuota",
+  no_key: "aiNoKey",
+};
+const SCAN_CONCURRENCY = 3;
+
+/**
+ * Scan one file over the streaming endpoint. The server sends progress right
+ * away, so a slow AI answer is not cut off by the host's 30-second limit on
+ * the first byte, which the browser would report as a network error.
+ */
+async function parseOneReceiptOrStatement(
+  file: File,
+  query: string
+): Promise<ParsedTransaction> {
   const formData = new FormData();
-  files.forEach((file) => {
-    formData.append("files", file);
-  });
-  const flowType = options?.flowType ?? "expense";
-  const retryCount = options?.retryCount ?? 0;
-  let url = `${API_BASE_URL}/api/ai/parse?flow_type=${encodeURIComponent(flowType)}&retry_count=${retryCount}`;
-  if (options?.forceModel) {
-    url += `&force_model=${encodeURIComponent(options.forceModel)}`;
-  }
-  const res = await apiFetch(url, {
+  formData.append("file", file);
+  const res = await apiFetch(`${API_BASE_URL}/api/ai/parse-stream?${query}`, {
     method: "POST",
     headers: { ...authHeaders() },
     body: formData,
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => null);
-    throw new Error(err?.detail || "AI analysis failed");
+  if (!res.ok || !res.body) throw new ApiError("aiFailed");
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    let chunk: ReadableStreamReadResult<Uint8Array>;
+    try {
+      chunk = await reader.read();
+    } catch {
+      throw new ApiError("network");
+    }
+    if (chunk.done) break;
+    buffer += decoder.decode(chunk.value, { stream: true });
+    const messages = buffer.split("\n\n");
+    buffer = messages.pop() || "";
+    for (const message of messages) {
+      const line = message.split("\n").find((l) => l.startsWith("data:"));
+      if (!line) continue;
+      let payload: { event?: string; reason?: string; result?: ParsedTransaction; log_id?: string };
+      try {
+        payload = JSON.parse(line.slice(5).trim());
+      } catch {
+        continue;
+      }
+      if (payload.event === "success" && payload.result) {
+        return { ...payload.result, file_name: file.name, log_id: payload.log_id };
+      }
+      if (payload.event === "error") {
+        throw new ApiError(SCAN_ERROR_CODES[payload.reason ?? ""] ?? "aiFailed");
+      }
+    }
   }
-  const data = await res.json();
-  return data.results as ParsedTransaction[];
+  // The stream ended without a result: the connection dropped mid-scan.
+  throw new ApiError("network");
+}
+
+/**
+ * Scan receipts or statements, a few files at a time. Files that fail are
+ * left out; if every file fails, the first file's error is thrown.
+ */
+export async function parseReceiptsOrStatements(
+  files: File[],
+  options?: { flowType?: "expense" | "income"; retryCount?: number; forceModel?: string }
+): Promise<ParsedTransaction[]> {
+  const params = new URLSearchParams({
+    flow_type: options?.flowType ?? "expense",
+    retry_count: String(options?.retryCount ?? 0),
+  });
+  if (options?.forceModel) params.set("force_model", options.forceModel);
+  const query = params.toString();
+
+  const outcomes: PromiseSettledResult<ParsedTransaction>[] = new Array(files.length);
+  let next = 0;
+  async function worker() {
+    while (next < files.length) {
+      const index = next++;
+      outcomes[index] = await parseOneReceiptOrStatement(files[index], query).then(
+        (value) => ({ status: "fulfilled", value }) as const,
+        (reason: unknown) => ({ status: "rejected", reason }) as const
+      );
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(SCAN_CONCURRENCY, files.length) }, worker)
+  );
+
+  const results = outcomes.flatMap((o) => (o.status === "fulfilled" ? [o.value] : []));
+  if (results.length === 0 && outcomes.length > 0) {
+    throw (outcomes[0] as PromiseRejectedResult).reason;
+  }
+  return results;
 }
 
 export async function parseReceiptItems(
@@ -2765,6 +2861,8 @@ export interface OCRLog {
   status: "success" | "failed";
   error_message: string | null;
   owner_id: string;
+  /** The transaction saved from this scan, if it still exists. */
+  transaction_id: string | null;
 }
 
 export async function fetchOCRLogs(): Promise<OCRLog[]> {
@@ -2777,6 +2875,15 @@ export async function fetchOCRLogs(): Promise<OCRLog[]> {
     throw new Error(err?.detail || "OCR 로그 조회에 실패했습니다.");
   }
   return (await res.json()) as OCRLog[];
+}
+
+export async function linkOCRLogTransaction(logId: string, transactionId: string): Promise<void> {
+  const res = await apiFetch(`${API_BASE_URL}/api/ai/logs/${logId}/transaction`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ transaction_id: transactionId }),
+  });
+  if (!res.ok) throw await readApiError(res, "aiFailed");
 }
 
 export async function updateOCRLogFeedback(logId: string, feedback: "thumbs_up" | "thumbs_down" | null): Promise<void> {

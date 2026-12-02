@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ChevronDown, Loader2, SkipForward, Trash2, X, Plus, ImagePlus, Play, RotateCw } from "lucide-react";
+import { Camera, Check, ChevronDown, Loader2, SkipForward, Trash2, X, Plus, ImagePlus, Play, RotateCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatTaxPercent } from "@/lib/canada-tax";
@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import SettlementExpenseSelect from "@/components/SettlementExpenseSelect";
 import SubCategorySelect from "@/components/SubCategorySelect";
 import Dropdown from "@/components/ui/dropdown";
+import Segmented from "@/components/ui/segmented";
 import SwipeableRow from "@/components/SwipeableRow";
 import {
   AccountType,
@@ -31,7 +32,9 @@ import {
   SUB_CATEGORY_SETTLEMENT,
   TRANSFER_CATEGORY,
   TRANSFER_SUB_CARD_REPAYMENT,
-  TRANSFER_SUB_INVESTMENT_FUNDING,
+  TRANSFER_SUB_ACCOUNT_TRANSFER,
+  TRANSFER_SUB_SHARED_FUNDING,
+  TRANSFER_SUB_SHARED_WITHDRAWAL,
   SettleableExpense,
   NewTransaction,
   SubscriptionOccurrence,
@@ -44,6 +47,7 @@ import {
   categoriesForType,
   createCrossSettlement,
   createTransaction,
+  linkOCRLogTransaction,
   deleteTransaction,
   fetchAccounts,
   fetchInstitutionSuggestions,
@@ -79,7 +83,8 @@ import {
   SubscriptionDraft,
 } from "@/lib/api";
 import { isSubscriptionEntry, translateCategory, translateSubCategory } from "@/lib/category-i18n";
-import { dayKey, parseDate } from "@/lib/date";
+import { showToast } from "@/components/ui/toast";
+import { dayKey, parseDate, scanDate } from "@/lib/date";
 import { translateError } from "@/lib/errors";
 import { translateSubscriptionSource } from "@/lib/subscription-i18n";
 
@@ -109,7 +114,12 @@ interface Props {
   accountType?: AccountType;
   /** Personal ↔ shared transfers need a linked partner. */
   hasPartner?: boolean;
-  parsedTransaction?: ParsedTransaction | null;
+  /** Receipts scanned from the queue sheet; more than one opens as tabs. */
+  parsedTransactions?: ParsedTransaction[] | null;
+  /** Open on the Settle tab with this expense already picked. */
+  settleExpense?: Transaction | null;
+  /** Editing an expense: close this and start settling it. */
+  onStartSettle?: (tx: Transaction) => void;
   allowCurrencyPick?: boolean;
   onCurrencyChange?: (currency: Currency) => void;
   presets: CategoryPresets;
@@ -155,8 +165,9 @@ function convertCurrency(
   return amount;
 }
 
-/** Option value for settlements in the Settle/Move kind list; transfers use their sub-category name. */
+/** Settle/Move kind buttons: settlement, card repayment (its sub-category name) and one account move. */
 const MOVE_KIND_SETTLEMENT = "settlement";
+const MOVE_KIND_ACCOUNT = "move";
 
 /** Big amount: shrinks by length so a long number never overflows (never below 28px, above the iOS zoom limit). */
 function amountFontPx(length: number, focused: boolean): number {
@@ -164,16 +175,15 @@ function amountFontPx(length: number, focused: boolean): number {
   return Math.max(28, Math.min(max, Math.floor(240 / (Math.max(length, 1) * 0.6))));
 }
 
-/** Busy days show this many entries before "+N more". */
-const DAY_LIST_CAP = 4;
-
 export default function TransactionModal({
   currency,
   taxPercent = 13,
   ledgerScope = "ALL",
   accountType = "personal",
   hasPartner = false,
-  parsedTransaction = null,
+  parsedTransactions = null,
+  settleExpense = null,
+  onStartSettle,
   allowCurrencyPick = false,
   onCurrencyChange,
   presets,
@@ -202,6 +212,16 @@ export default function TransactionModal({
   const titleId = useId();
 
   const isEditing = Boolean(editingTransaction);
+  // Only an existing expense with money left to settle (not a transfer, settlement or stock trade).
+  const canSettleThis = Boolean(
+    onStartSettle &&
+      editingTransaction &&
+      editingTransaction.type === "expense" &&
+      !editingTransaction.pair_kind &&
+      !editingTransaction.is_stock_trade &&
+      !isNonCashflowTransaction(editingTransaction) &&
+      effectiveExpenseAmount(editingTransaction) > 0
+  );
 
   const [type, setType] = useState<TransactionType>("expense");
   /** The Settle/Move tab: settlements and transfers are picked by kind, not by category. */
@@ -268,6 +288,9 @@ export default function TransactionModal({
   >("primary");
   const [accountsLoading, setAccountsLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  // The date text the scan read when it looked wrong ("" if none); saving waits until it is checked.
+  const [dateCheck, setDateCheck] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hydratedEditId, setHydratedEditId] = useState<string | null>(null);
@@ -292,6 +315,8 @@ export default function TransactionModal({
   const [tipAmount, setTipAmount] = useState("");
   const [scanning, setScanning] = useState(false);
   const [scanHint, setScanHint] = useState<string | null>(null);
+  // Scan failures are shown in the scan card, not in the form's error line.
+  const [scanError, setScanError] = useState<string | null>(null);
   // One draft per scanned receipt; edits are written back when leaving a tab.
   const [parsedQueue, setParsedQueue] = useState<QueueDraft[]>([]);
   const [queueIndex, setQueueIndex] = useState(0);
@@ -325,10 +350,22 @@ export default function TransactionModal({
     const timer = setTimeout(done, 700);
     vv.addEventListener("resize", onResize);
   }
+  // Opened from an expense's "Settle this": start on the Settle tab with that expense picked.
+  useEffect(() => {
+    if (!settleExpense) return;
+    setMoveTab(true);
+    setType("income");
+    setCategory(INCOME_CATEGORY_SETTLEMENT);
+    setSubCategory(SUB_CATEGORY_SETTLEMENT);
+    setSettlesExpenseId(settleExpense.id);
+    setAmount(amountToInput(effectiveExpenseAmount(settleExpense), settleExpense.currency));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Manual entry opens with the cursor in the amount. Opening with scanned data (or editing) does
   // not, so a filled form is reviewed first. On phones the amount's onFocus scrolls it into view.
   useEffect(() => {
-    if (editingTransaction || parsedTransaction) return;
+    if (editingTransaction || parsedTransactions || settleExpense) return;
     amountInputRef.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -336,7 +373,6 @@ export default function TransactionModal({
   const amountInputRef = useRef<HTMLInputElement>(null);
   const amountId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const [dayListAll, setDayListAll] = useState(false);
   const [amountFocused, setAmountFocused] = useState(false);
   const [modalDragY, setModalDragY] = useState(0);
   const dragYRef = useRef(0);
@@ -372,6 +408,7 @@ export default function TransactionModal({
   }
 
   function clearScanQueue() {
+    setScanError(null);
     setScanQueue((prev) => {
       prev.forEach((q) => {
         if (q.previewUrl) URL.revokeObjectURL(q.previewUrl);
@@ -449,10 +486,11 @@ export default function TransactionModal({
     setScanning(true);
     setScanHint(
       nextRetry >= 2
-        ? "⚡ 고성능 AI 모델(gemini-3.8-flash)로 정밀 스캔 중..."
+        ? tTx("scanningRetry")
         : tTx("scanning")
     );
     setError(null);
+    setScanError(null);
     const files = scanQueue.map((q) => q.file);
     try {
       const results = await parseReceiptsOrStatements(files, {
@@ -463,14 +501,15 @@ export default function TransactionModal({
       for (const r of results as Array<ParsedTransaction & { transactions?: ParsedTransaction[] }>) {
         if (Array.isArray((r as { transactions?: ParsedTransaction[] }).transactions)) {
           for (const tx of (r as { transactions: ParsedTransaction[] }).transactions) {
-            flat.push({ ...tx, file_name: r.file_name, items: tx.items || [] });
+            flat.push({ ...tx, file_name: r.file_name, log_id: r.log_id, items: tx.items || [] });
           }
         } else if (r?.date != null) {
           flat.push(r);
         }
       }
       if (flat.length === 0) {
-        setError(tTx("scanEmpty"));
+        setScanHint(null);
+        setScanError(tTx("scanEmpty"));
         return;
       }
       setScannedFile(files[0] || null);
@@ -486,7 +525,8 @@ export default function TransactionModal({
           : tTx("scanFilled")
       );
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : tTx("scanFailed"));
+      setScanHint(null);
+      setScanError(translateError(err, tErrors, "aiFailed"));
     } finally {
       setScanning(false);
     }
@@ -554,26 +594,11 @@ export default function TransactionModal({
     [presets, type, category]
   );
 
-  /**
-   * Each side of a personal ↔ shared transfer is made together, so a ledger
-   * offers only the one that leaves it (공용 계좌 입금 from personal, 개인 계좌로
-   * 인출 from shared). An entry being edited keeps its own kind.
-   */
-  const moveKindOptions = useMemo(() => {
-    const editingSub = normalizeTransferSubCategory(editingTransaction?.sub_category ?? "");
-    const transfers = subCategoriesFor(presets, "expense", TRANSFER_CATEGORY).filter((sub) => {
-      const pair = pairedTransferLedgers(sub);
-      if (!pair) return true;
-      return ledgerTransfersAvailable && (pair[0] === accountType || sub === editingSub);
-    });
-    return [MOVE_KIND_SETTLEMENT, ...transfers].map((value) => ({
-      value,
-      label: translateSubCategory(
-        value === MOVE_KIND_SETTLEMENT ? SUB_CATEGORY_SETTLEMENT : value,
-        tSubCategories
-      ),
-    }));
-  }, [presets, ledgerTransfersAvailable, accountType, editingTransaction, tSubCategories]);
+  const moveKindOptions = [
+    { value: MOVE_KIND_SETTLEMENT, label: tTx("moveKindSettlement") },
+    { value: TRANSFER_SUB_CARD_REPAYMENT, label: tTx("moveKindCard") },
+    { value: MOVE_KIND_ACCOUNT, label: tTx("moveKindTransfer") },
+  ];
 
   const isInvestment =
     type === "expense" && category === EXPENSE_CATEGORY_INVESTMENT;
@@ -585,7 +610,9 @@ export default function TransactionModal({
 
   const moveKind =
     category === TRANSFER_CATEGORY
-      ? normalizeTransferSubCategory(subCategory)
+      ? normalizeTransferSubCategory(subCategory) === TRANSFER_SUB_CARD_REPAYMENT
+        ? TRANSFER_SUB_CARD_REPAYMENT
+        : MOVE_KIND_ACCOUNT
       : isSettlement
         ? MOVE_KIND_SETTLEMENT
         : "";
@@ -596,14 +623,12 @@ export default function TransactionModal({
     category === TRANSFER_CATEGORY ? pairedTransferLedgers(normalizedSub) : null;
   const isLedgerTransfer = ledgerPair !== null;
   const otherLedger: AccountType = accountType === "personal" ? "shared" : "personal";
+  // Where an account move lands: the receiving ledger of a personal ↔ shared pair, else this ledger.
+  const moveDestination: AccountType = ledgerPair ? ledgerPair[1] : accountType;
   const isCardRepayment =
     type === "expense" &&
     category === TRANSFER_CATEGORY &&
     subCategory === TRANSFER_SUB_CARD_REPAYMENT;
-  const isInvestmentFunding =
-    type === "expense" &&
-    category === TRANSFER_CATEGORY &&
-    subCategory === TRANSFER_SUB_INVESTMENT_FUNDING;
   // From/to account UI for internal moves + ledger transfers.
   const isTransfer =
     (type === "expense" && category === TRANSFER_CATEGORY) ||
@@ -860,7 +885,6 @@ export default function TransactionModal({
   const fromAccountFilter = (acc: FinancialAccount) => !acc.is_liability;
   const toAccountFilter = (acc: FinancialAccount) => {
     if (isCardRepayment) return acc.is_liability;
-    if (isInvestmentFunding) return acc.kind === "investment";
     return !acc.is_liability;
   };
   const ledgerAccounts: Record<AccountType, FinancialAccount[]> = {
@@ -1088,20 +1112,23 @@ export default function TransactionModal({
         setTipPercent("");
       }
 
-      if (parsed.date) {
-        const d = parseDate(parsed.date);
-        if (d && !isNaN(d.getTime())) {
-          onDateChange(d);
-        }
-      }
+      const scanned = scanDate(parsed.date);
+      onDateChange(scanned.date);
+      setDateCheck(scanned.adjusted ? (parsed.date ?? "") : null);
     },
     [transactionCurrency, currency, onDateChange, HST_RATE]
   );
 
+  // Load each scan result list once, so a later re-render does not reset the tabs.
+  const loadedScanRef = useRef<ParsedTransaction[] | null>(null);
   useEffect(() => {
-    if (!parsedTransaction) return;
-    applyParsedTransaction(parsedTransaction);
-  }, [parsedTransaction, applyParsedTransaction]);
+    if (!parsedTransactions?.length || loadedScanRef.current === parsedTransactions) return;
+    loadedScanRef.current = parsedTransactions;
+    setParsedQueue(parsedTransactions);
+    setQueueIndex(0);
+    setQueueStatus([]);
+    applyParsedTransaction(parsedTransactions[0]);
+  }, [parsedTransactions, applyParsedTransaction]);
 
   // Several scanned receipts: each tab is saved or skipped on its own, and the modal stays open
   // until every tab is handled (the parent closes it on onSaved).
@@ -1189,7 +1216,7 @@ export default function TransactionModal({
       for (const r of results as Array<ParsedTransaction & { transactions?: ParsedTransaction[] }>) {
         if (Array.isArray((r as { transactions?: ParsedTransaction[] }).transactions)) {
           for (const tx of (r as { transactions: ParsedTransaction[] }).transactions) {
-            flat.push({ ...tx, file_name: r.file_name, items: tx.items || [] });
+            flat.push({ ...tx, file_name: r.file_name, log_id: r.log_id, items: tx.items || [] });
           }
         } else if (r?.date != null) {
           flat.push(r);
@@ -1200,6 +1227,8 @@ export default function TransactionModal({
         setError(tTx("scanEmpty"));
         return;
       }
+      setParsedQueue([parsed]);
+      setQueueIndex(0);
       applyParsedTransaction(parsed);
       setScanHint(tTx("scanFilled"));
     } catch (err: unknown) {
@@ -1328,7 +1357,8 @@ export default function TransactionModal({
   useEffect(() => {
     if (!isSettlement) {
       setSettleableExpenses([]);
-      if (!isEditing) setSettlesExpenseId("");
+      // Not on the first render of "Settle this", which seeds the picked expense in an effect.
+      if (!isEditing && !settleExpense) setSettlesExpenseId("");
       return;
     }
     let active = true;
@@ -1421,6 +1451,7 @@ export default function TransactionModal({
   }
 
   function handleMoveKindChange(next: string) {
+    if (next === moveKind) return;
     setSettlesExpenseId("");
     setMerchantHints([]);
     setInstitution("");
@@ -1429,12 +1460,27 @@ export default function TransactionModal({
       setCategory(INCOME_CATEGORY_SETTLEMENT);
       setSubCategory(SUB_CATEGORY_SETTLEMENT);
     } else {
-      const pair = pairedTransferLedgers(next);
-      setType(pair && accountType === pair[1] ? "income" : "expense");
+      setType("expense");
       setCategory(TRANSFER_CATEGORY);
-      setSubCategory(next);
+      setSubCategory(next === MOVE_KIND_ACCOUNT ? TRANSFER_SUB_ACCOUNT_TRANSFER : next);
     }
     // Keep saved transfer accounts when editing; only clear on create.
+    if (!isEditing) setCounterAccountId(ACCOUNT_NONE);
+    setError(null);
+  }
+
+  /** Same ledger is a balance-only move; the other ledger is stored as a linked pair. */
+  function handleMoveDestinationChange(next: AccountType) {
+    if (next === moveDestination) return;
+    setType("expense");
+    setCategory(TRANSFER_CATEGORY);
+    setSubCategory(
+      next === accountType
+        ? TRANSFER_SUB_ACCOUNT_TRANSFER
+        : accountType === "personal"
+          ? TRANSFER_SUB_SHARED_FUNDING
+          : TRANSFER_SUB_SHARED_WITHDRAWAL
+    );
     if (!isEditing) setCounterAccountId(ACCOUNT_NONE);
     setError(null);
   }
@@ -1492,6 +1538,10 @@ export default function TransactionModal({
     e.preventDefault();
     setError(null);
     if (currentTabSaved) return;
+    if (dateCheck !== null) {
+      setError(tTx("dateCheckRequired"));
+      return;
+    }
 
     const numericAmount = parseAmountInput(amount);
     if (!numericAmount || numericAmount <= 0) {
@@ -1656,7 +1706,10 @@ export default function TransactionModal({
           note: payload.note ?? undefined,
         });
       } else {
-        await createTransaction(payload);
+        const saved = await createTransaction(payload);
+        const scanLogId = parsedQueue[queueIndex]?.log_id;
+        // Marks the scan as saved in scan history; the transaction is already saved if this fails.
+        if (scanLogId) linkOCRLogTransaction(scanLogId, saved.id).catch(() => {});
         if (
           type === "expense" &&
           !isStock &&
@@ -1677,14 +1730,25 @@ export default function TransactionModal({
       }
 
       const savedDate = parseDate(dateStr);
+      // defaultDate is the picked date itself, so compare with the current month instead.
+      const now = new Date();
+      let otherMonth = false;
       if (
-        savedDate &&
-        (savedDate.getMonth() !== defaultDate.getMonth() ||
-          savedDate.getFullYear() !== defaultDate.getFullYear())
+        savedDate.getMonth() !== now.getMonth() ||
+        savedDate.getFullYear() !== now.getFullYear()
       ) {
-        const formatted = `${savedDate.getFullYear()}년 ${savedDate.getMonth() + 1}월 ${savedDate.getDate()}일`;
-        alert(`거래가 ${formatted} 날짜로 저장되었습니다. (현재 화면에 선택된 월과 다른 달입니다)`);
+        otherMonth = true;
       }
+      showToast({
+        kind: "success",
+        title: tTx(editingTransaction ? "toastUpdated" : "toastSaved"),
+        lines: [
+          [dateStr, formatAmount(numericAmount, currentCurrency), payload.merchant]
+            .filter(Boolean)
+            .join(" · "),
+          ...(otherMonth ? [tTx("savedOtherMonth")] : []),
+        ],
+      });
 
       if (inQueue) {
         // Stay open for the next receipt; the parent closes the modal on onSaved.
@@ -1696,13 +1760,21 @@ export default function TransactionModal({
         onSaved();
       }
     } catch (err) {
-      setError(
-        translateError(
-          err,
-          tErrors,
-          editingTransaction ? "updateTransaction" : "saveTransaction"
-        )
+      const message = translateError(
+        err,
+        tErrors,
+        editingTransaction ? "updateTransaction" : "saveTransaction"
       );
+      setError(message);
+      showToast({
+        kind: "error",
+        title: tTx("toastFailed"),
+        lines: [message],
+        action: {
+          label: tTx("toastRetry"),
+          onClick: () => formRef.current?.requestSubmit(),
+        },
+      });
     } finally {
       setSubmitting(false);
     }
@@ -1717,9 +1789,12 @@ export default function TransactionModal({
     setError(null);
     try {
       await deleteTransaction(editingTransaction.id);
+      showToast({ kind: "success", title: tTx("toastDeleted") });
       onSaved();
     } catch (err) {
-      setError(translateError(err, tErrors, "deleteTransaction"));
+      const message = translateError(err, tErrors, "deleteTransaction");
+      setError(message);
+      showToast({ kind: "error", title: tTx("toastDeleteFailed"), lines: [message] });
     } finally {
       setDeleting(false);
     }
@@ -1727,6 +1802,17 @@ export default function TransactionModal({
 
   const segmentBase =
     "flex-1 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors";
+
+  // A pair settlement moves money between asset accounts; an outside refund may also land on a card.
+  const settlementAccountOptions = (assetsOnly: boolean) =>
+    accounts
+      .filter(
+        (a) =>
+          a.is_active &&
+          a.currency === currency &&
+          (!assetsOnly || (!a.is_liability && a.kind !== "investment"))
+      )
+      .map((a) => ({ value: a.id, label: accountLabel(a) }));
 
   const settlementField = isSettlement && (
     <div>
@@ -1762,77 +1848,79 @@ export default function TransactionModal({
           </span>
         </p>
       )}
-      {settlesOtherLedger && (
-        <div className="mt-3">
-          <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-            {tTx("settlementReceiveIn", { ledger: tAccountType(otherLedger) })}
-          </label>
-          <Dropdown
-            value={payFromId}
-            onChange={setPayFromId}
-            ariaLabel={tTx("settlementReceiveIn", { ledger: tAccountType(otherLedger) })}
-            placeholder={tTx("settlementSelectReceiveAccount")}
-            options={payAccounts.map((a) => ({ value: a.id, label: accountLabel(a) }))}
-          />
-          <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-            {tTx("settlementOtherLedgerHint", { ledger: tAccountType(otherLedger) })}
-          </p>
-        </div>
-      )}
-      {!isEditing && hasPartner && payAccounts.length > 0 && !settlesOtherLedger && (
-        <div className="mt-3">
-          <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-            {tTx("settlementPaidFrom")}
-          </label>
-          <select
-            value={payFromId}
-            onChange={(e) => setPayFromId(e.target.value)}
-            className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-gray-900 dark:border-gray-800 dark:bg-gray-900 dark:text-white"
-          >
-            <option value="">{tTx("settlementPaidExternal")}</option>
-            {payAccounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {tTx(
-                  otherLedger === "personal"
-                    ? "settlementPaidFromPersonal"
-                    : "settlementPaidFromShared"
-                )}
-                {" · "}
-                {accountLabel(a)}
-              </option>
-            ))}
-          </select>
-          {payFromId && (
-            <>
-              <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                {tTx("settlementPaidHint", { ledger: tAccountType(otherLedger) })}
-              </p>
-              <label className="mb-1.5 mt-3 block text-xs font-medium text-gray-500 dark:text-gray-400">
-                {tTx("settlementReceiveAccount")}
+      {settlesOtherLedger ? (
+        <>
+          <div className="mt-3">
+            <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+              {tTx("settlementPaidFrom")}
+            </label>
+            <Dropdown
+              value={accountId}
+              onChange={pickAccount}
+              ariaLabel={tTx("settlementPaidFrom")}
+              placeholder={tTx("selectFromAccount")}
+              options={settlementAccountOptions(true)}
+            />
+          </div>
+          <div className="mt-3">
+            <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+              {tTx("settlementReceiveIn", { ledger: tAccountType(otherLedger) })}
+            </label>
+            <Dropdown
+              value={payFromId}
+              onChange={setPayFromId}
+              ariaLabel={tTx("settlementReceiveIn", { ledger: tAccountType(otherLedger) })}
+              placeholder={tTx("settlementSelectReceiveAccount")}
+              options={payAccounts.map((a) => ({ value: a.id, label: accountLabel(a) }))}
+            />
+            <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+              {tTx("settlementOtherLedgerHint", { ledger: tAccountType(otherLedger) })}
+            </p>
+          </div>
+        </>
+      ) : (
+        <>
+          {!isEditing && hasPartner && payAccounts.length > 0 && (
+            <div className="mt-3">
+              <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+                {tTx("settlementPaidFrom")}
               </label>
-              <select
-                value={accountId}
-                onChange={(e) => pickAccount(e.target.value)}
-                className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-gray-900 dark:border-gray-800 dark:bg-gray-900 dark:text-white"
-              >
-                <option value="">{tTx("settlementSelectReceiveAccount")}</option>
-                {accounts
-                  .filter(
-                    (a) =>
-                      a.is_active &&
-                      !a.is_liability &&
-                      a.kind !== "investment" &&
-                      a.currency === currency
-                  )
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {accountLabel(a)}
-                    </option>
-                  ))}
-              </select>
-            </>
+              <Dropdown
+                value={payFromId}
+                onChange={setPayFromId}
+                ariaLabel={tTx("settlementPaidFrom")}
+                options={[
+                  { value: "", label: tTx("settlementPaidExternal") },
+                  ...payAccounts.map((a) => ({
+                    value: a.id,
+                    label: `${tTx(
+                      otherLedger === "personal"
+                        ? "settlementPaidFromPersonal"
+                        : "settlementPaidFromShared"
+                    )} · ${accountLabel(a)}`,
+                  })),
+                ]}
+              />
+              {payFromId && (
+                <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                  {tTx("settlementPaidHint", { ledger: tAccountType(otherLedger) })}
+                </p>
+              )}
+            </div>
           )}
-        </div>
+          <div className="mt-3">
+            <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+              {tTx("settlementReceiveAccount")}
+            </label>
+            <Dropdown
+              value={accountId}
+              onChange={pickAccount}
+              ariaLabel={tTx("settlementReceiveAccount")}
+              placeholder={tTx("settlementSelectReceiveAccount")}
+              options={settlementAccountOptions(Boolean(payFromId))}
+            />
+          </div>
+        </>
       )}
     </div>
   );
@@ -2185,7 +2273,7 @@ export default function TransactionModal({
       return (
         <>
           {settlementField}
-          {merchantField}
+          {!payFromId && !settlesOtherLedger && merchantField}
         </>
       );
     }
@@ -2320,7 +2408,7 @@ export default function TransactionModal({
                   ))}
                 </div>
               )}
-              {!isTransfer && !isStock && (
+              {!isTransfer && !isStock && !isSettlement && (
                 <div className="min-w-0 flex-1">
                   <AccountSelect
                     accounts={accounts}
@@ -2339,10 +2427,33 @@ export default function TransactionModal({
           )}
         </div>
 
+        {dateCheck !== null && (
+          <div
+            role="alert"
+            className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            <span className="min-w-0">
+              {dateCheck
+                ? tTx("dateCheckRead", { read: dateCheck })
+                : tTx("dateCheckMissing")}
+            </span>
+            <button
+              type="button"
+              onClick={() => setDateCheck(null)}
+              className="shrink-0 whitespace-nowrap font-semibold underline"
+            >
+              {tTx("dateCheckOk")}
+            </button>
+          </div>
+        )}
+
         <div className="mt-2">
           <DayPicker
             value={defaultDate}
-            onChange={onDateChange}
+            onChange={(d) => {
+              setDateCheck(null);
+              onDateChange(d);
+            }}
             locale={locale}
           />
         </div>
@@ -2391,8 +2502,8 @@ export default function TransactionModal({
         )}
 
         {dayTransactions.length > 0 && (
-          <ul className="mt-2 card-inset divide-y divide-gray-100 dark:divide-gray-700">
-            {(dayListAll ? dayTransactions : dayTransactions.slice(0, DAY_LIST_CAP)).map((tx) => {
+          <ul className="mt-2 card-inset divide-y divide-gray-100 dark:divide-gray-700 max-h-28 overflow-y-auto">
+            {dayTransactions.map((tx) => {
               const settled = hasSettlement(tx);
               const nonCashflow = isNonCashflowTransaction(tx);
               const isSubscription = Boolean(tx.subscription_id);
@@ -2461,21 +2572,10 @@ export default function TransactionModal({
                 </li>
               );
             })}
-            {!dayListAll && dayTransactions.length > DAY_LIST_CAP && (
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setDayListAll(true)}
-                  className="w-full whitespace-nowrap px-3 py-2 text-left text-sm font-medium text-blue-600 dark:text-blue-400"
-                >
-                  {tTx("dayMore", { count: dayTransactions.length - DAY_LIST_CAP })}
-                </button>
-              </li>
-            )}
           </ul>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-3 space-y-3">
+        <form ref={formRef} onSubmit={handleSubmit} className="mt-3 space-y-3">
           <div className="flex gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
             <button
               type="button"
@@ -2538,7 +2638,7 @@ export default function TransactionModal({
                 setDragOverModal(false);
                 addScanQueueFiles(e.dataTransfer.files);
               }}
-              className={`relative rounded-2xl border-2 border-dashed p-2.5 space-y-2 transition-all duration-150 ${
+              className={`relative rounded-2xl border-2 border-dashed p-2.5 space-y-2 transition duration-150 ${
                 dragOverModal
                   ? "border-blue-500 bg-blue-50 dark:bg-blue-900/40 ring-2 ring-blue-500/30 scale-[1.01]"
                   : "border-purple-200 dark:border-purple-800/60 bg-purple-50/40 dark:bg-purple-950/20"
@@ -2626,7 +2726,11 @@ export default function TransactionModal({
                 <button
                   type="button"
                   disabled={scanning || scanQueue.length === 0}
-                  onClick={() => void startBatchModalScan(parsedQueue.length > 0 || scannedFile !== null)}
+                  onClick={() =>
+                    void startBatchModalScan(
+                      parsedQueue.length > 0 || scannedFile !== null || scanError !== null
+                    )
+                  }
                   className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold py-2 transition-colors disabled:opacity-50"
                 >
                   {scanning ? (
@@ -2638,7 +2742,7 @@ export default function TransactionModal({
                     ? scanRetryCount >= 2
                       ? tTx("scanDeep")
                       : tTx("scanning")
-                    : parsedQueue.length > 0 || scannedFile !== null
+                    : parsedQueue.length > 0 || scannedFile !== null || scanError !== null
                     ? tTx("scanRetry")
                     : tTx("scanStart")}
                 </button>
@@ -2657,10 +2761,16 @@ export default function TransactionModal({
                 </div>
               )}
 
-              {scanHint && (
-                <p className="text-xs text-purple-600 dark:text-purple-400 font-medium">
-                  {scanHint}
+              {scanError ? (
+                <p className="text-xs text-red-500 font-medium" role="alert">
+                  {scanError}
                 </p>
+              ) : (
+                scanHint && (
+                  <p className="text-xs text-purple-600 dark:text-purple-400 font-medium">
+                    {scanHint}
+                  </p>
+                )
               )}
             </div>
           )}
@@ -2699,7 +2809,7 @@ export default function TransactionModal({
                           i === queueIndex && "ring-2 ring-purple-500"
                         )}
                       >
-                        {st === "saved" ? "✓" : i + 1}
+                        {st === "saved" ? <Check className="mx-auto h-3.5 w-3.5" aria-hidden /> : i + 1}
                       </button>
                     );
                   })}
@@ -2887,7 +2997,7 @@ export default function TransactionModal({
             </>
           )}
 
-          {!isTransfer && !(moveTab && !moveKind) && (
+          {!isTransfer && !isSettlement && !(moveTab && !moveKind) && (
             <div>
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
                 {tTx(isIncomeSource ? "sourceLabel" : "merchant")}
@@ -2906,17 +3016,35 @@ export default function TransactionModal({
           )}
 
           {moveTab ? (
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-                {tTx("moveKind")}
-              </label>
-              <Dropdown
-                value={moveKind}
-                options={moveKindOptions}
-                onChange={handleMoveKindChange}
-                ariaLabel={tTx("moveKind")}
-                placeholder={tTx("moveKindPlaceholder")}
-              />
+            <div className="space-y-3">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+                  {tTx("moveKind")}
+                </label>
+                <Segmented
+                  value={moveKind}
+                  options={moveKindOptions}
+                  onChange={handleMoveKindChange}
+                  ariaLabel={tTx("moveKind")}
+                />
+              </div>
+              {moveKind === MOVE_KIND_ACCOUNT && ledgerTransfersAvailable && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+                    {tTx("moveDestination")}
+                  </label>
+                  <Segmented
+                    value={moveDestination}
+                    options={[
+                      { value: "personal" as const, label: tTx("moveDestinationPersonal") },
+                      { value: "shared" as const, label: tTx("moveDestinationShared") },
+                    ]}
+                    onChange={handleMoveDestinationChange}
+                    ariaLabel={tTx("moveDestination")}
+                    disabled={isEditing && isLedgerTransfer}
+                  />
+                </div>
+              )}
             </div>
           ) : (
             <>
@@ -2984,7 +3112,7 @@ export default function TransactionModal({
                       ]);
                     }
                   }}
-                  className="flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold shrink-0"
+                  className="flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-semibold shrink-0"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {tTx("itemsAdd")}
@@ -3009,7 +3137,7 @@ export default function TransactionModal({
                     disabled={itemsScanning}
                     onClick={() => itemsScanInputRef.current?.click()}
                     title="영수증 촬영"
-                    className="p-1.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-40 transition-colors"
+                    className="p-1.5 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-40 transition-colors"
                   >
                     <Camera className="h-4 w-4" />
                   </button>
@@ -3018,7 +3146,7 @@ export default function TransactionModal({
                     disabled={itemsScanning}
                     onClick={() => itemsScanInputRef.current?.click()}
                     title="사진 선택"
-                    className="p-1.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-40 transition-colors"
+                    className="p-1.5 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-40 transition-colors"
                   >
                     <ImagePlus className="h-4 w-4" />
                   </button>
@@ -3049,7 +3177,7 @@ export default function TransactionModal({
                       disabled={itemsScanning}
                       onClick={() => itemsScanInputRef.current?.click()}
                       title="영수증 촬영"
-                      className="p-1.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-40 transition-colors"
+                      className="p-1.5 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-40 transition-colors"
                     >
                       <Camera className="h-4 w-4" />
                     </button>
@@ -3058,7 +3186,7 @@ export default function TransactionModal({
                       disabled={itemsScanning}
                       onClick={() => itemsScanInputRef.current?.click()}
                       title="사진 선택"
-                      className="p-1.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-40 transition-colors"
+                      className="p-1.5 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-40 transition-colors"
                     >
                       <ImagePlus className="h-4 w-4" />
                     </button>
@@ -3077,7 +3205,7 @@ export default function TransactionModal({
                           },
                         ]);
                       }}
-                      className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold flex items-center gap-0.5 ml-1"
+                      className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-semibold flex items-center gap-0.5 ml-1"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {tCommon("add")}
@@ -3168,7 +3296,7 @@ export default function TransactionModal({
                               onChange={(e) =>
                                 updateItem("name", e.target.value)
                               }
-                              className="input-field py-1.5 text-base sm:text-xs"
+                              className="input-field min-h-9 py-1.5 text-base sm:text-xs"
                             />
                             <input
                               type="text"
@@ -3177,7 +3305,7 @@ export default function TransactionModal({
                               onChange={(e) =>
                                 updateItem("standardized_name", e.target.value)
                               }
-                              className="input-field py-1.5 text-base sm:text-xs"
+                              className="input-field min-h-9 py-1.5 text-base sm:text-xs"
                             />
                             <input
                               type="text"
@@ -3186,7 +3314,7 @@ export default function TransactionModal({
                               onChange={(e) =>
                                 updateItem("quantity", e.target.value)
                               }
-                              className={`input-field py-1.5 text-base sm:text-xs text-right ${NO_SPIN}`}
+                              className={`input-field min-h-9 py-1.5 text-base sm:text-xs text-right ${NO_SPIN}`}
                             />
                             <select
                               value={item.unit || "개"}
@@ -3197,14 +3325,14 @@ export default function TransactionModal({
                                   updateItem("unit", e.target.value);
                                 }
                               }}
-                              className="input-field py-1.5 px-1 text-base sm:text-xs w-full cursor-pointer bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
+                              className="input-field min-h-9 py-1.5 px-1 text-base sm:text-xs w-full cursor-pointer bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
                             >
                               {availableUnits.map((u) => (
                                 <option key={u} value={u} className="text-xs py-1">
                                   {u}
                                 </option>
                               ))}
-                              <option value="__add__" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 py-1">
+                              <option value="__add__" className="text-xs font-semibold text-blue-600 dark:text-blue-400 py-1">
                                 + 단위 추가
                               </option>
                             </select>
@@ -3215,7 +3343,7 @@ export default function TransactionModal({
                               onChange={(e) =>
                                 updateItem("unit_price", e.target.value)
                               }
-                              className={`input-field py-1.5 text-base sm:text-xs text-right ${NO_SPIN}`}
+                              className={`input-field min-h-9 py-1.5 text-base sm:text-xs text-right ${NO_SPIN}`}
                             />
                             <input
                               type="text"
@@ -3224,7 +3352,7 @@ export default function TransactionModal({
                               onChange={(e) =>
                                 updateItem("total_price", e.target.value)
                               }
-                              className={`input-field py-1.5 text-base sm:text-xs text-right font-semibold ${NO_SPIN}`}
+                              className={`input-field min-h-9 py-1.5 text-base sm:text-xs text-right font-semibold ${NO_SPIN}`}
                             />
                             <button
                               type="button"
@@ -3306,6 +3434,16 @@ export default function TransactionModal({
               </div>
             )}
           {error && <p className="text-sm text-red-500" role="alert">{error}</p>}
+
+          {canSettleThis && editingTransaction && (
+            <button
+              type="button"
+              onClick={() => onStartSettle?.(editingTransaction)}
+              className="w-full whitespace-nowrap rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+            >
+              {tTx("settleThis")}
+            </button>
+          )}
 
           <div className="flex gap-2">
             {isEditing && (

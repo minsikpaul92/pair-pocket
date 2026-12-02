@@ -10,8 +10,9 @@ import {
   Transaction,
   effectiveExpenseAmount,
   formatPendingDayLabels,
-  isNonCashflowTransaction,
+  isSettlementTransaction,
   isSubscriptionDueOrPast,
+  isTransferTransaction,
 } from "@/lib/api";
 import {
   buildCalendarGrid,
@@ -24,9 +25,12 @@ import {
 /** Short amount for a narrow day cell: $1.2K, ₩12M, $45. */
 function formatDayAmount(amount: number, currency: Currency): string {
   const symbol = currency === "KRW" ? "\u20A9" : currency === "USD" ? "US$" : "$";
+  // Dollars always show 2 decimals ($45.00, $1.23K); won has none.
+  const dollars = currency !== "KRW";
   const body = new Intl.NumberFormat("en", {
     notation: "compact",
-    maximumFractionDigits: amount >= 1000 ? 1 : 0,
+    minimumFractionDigits: dollars ? 2 : 0,
+    maximumFractionDigits: dollars ? 2 : amount >= 1000 ? 1 : 0,
   }).format(amount);
   return symbol + body;
 }
@@ -42,18 +46,26 @@ interface Props {
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
-interface SingleDayTotals {
-  income: number;
-  expense: number;
-  count: number;
+interface DayCounts {
+  expenseCount: number;
+  incomeCount: number;
+  settlementCount: number;
 }
 
-interface AllDayTotals {
+interface SingleDayTotals extends DayCounts {
+  income: number;
+  expense: number;
+}
+
+interface AllDayTotals extends DayCounts {
   cadIncome: number;
   krwIncome: number;
   cadExpense: number;
   krwExpense: number;
-  count: number;
+}
+
+function dayEntryCount(totals: DayCounts): number {
+  return totals.expenseCount + totals.incomeCount + totals.settlementCount;
 }
 
 function accumulate(
@@ -62,61 +74,35 @@ function accumulate(
   tx: Transaction,
   scope: LedgerScope
 ) {
-  if (isNonCashflowTransaction(tx)) {
-    const existing = map.get(key);
-    if (scope === "ALL") {
-      const entry = (existing as AllDayTotals | undefined) ?? {
-        cadIncome: 0,
-        krwIncome: 0,
-        cadExpense: 0,
-        krwExpense: 0,
-        count: 0,
-      };
-      entry.count += 1;
-      map.set(key, entry);
-    } else {
-      const entry = (existing as SingleDayTotals | undefined) ?? {
-        income: 0,
-        expense: 0,
-        count: 0,
-      };
-      entry.count += 1;
-      map.set(key, entry);
-    }
+  // Internal transfers are not counted anywhere on the calendar.
+  if (isTransferTransaction(tx)) return;
+
+  const existing = map.get(key);
+  const counts = { expenseCount: 0, incomeCount: 0, settlementCount: 0 };
+  const entry: SingleDayTotals | AllDayTotals =
+    existing ??
+    (scope === "ALL"
+      ? { ...counts, cadIncome: 0, krwIncome: 0, cadExpense: 0, krwExpense: 0 }
+      : { ...counts, income: 0, expense: 0 });
+  map.set(key, entry);
+
+  if (isSettlementTransaction(tx)) {
+    entry.settlementCount += 1;
     return;
   }
 
-  if (scope === "ALL") {
-    const entry = (map.get(key) as AllDayTotals | undefined) ?? {
-      cadIncome: 0,
-      krwIncome: 0,
-      cadExpense: 0,
-      krwExpense: 0,
-      count: 0,
-    };
-    const amt =
-      tx.type === "expense" ? effectiveExpenseAmount(tx) : tx.amount;
+  const amt = tx.type === "expense" ? effectiveExpenseAmount(tx) : tx.amount;
+  if (tx.type === "income") entry.incomeCount += 1;
+  else entry.expenseCount += 1;
+
+  if ("cadIncome" in entry) {
     if (tx.type === "income") {
       if (tx.currency === "CAD") entry.cadIncome += amt;
       else entry.krwIncome += amt;
-    } else {
-      if (tx.currency === "CAD") entry.cadExpense += amt;
-      else entry.krwExpense += amt;
-    }
-    entry.count += 1;
-    map.set(key, entry);
-    return;
-  }
-
-  const entry = (map.get(key) as SingleDayTotals | undefined) ?? {
-    income: 0,
-    expense: 0,
-    count: 0,
-  };
-  if (tx.type === "income") entry.income += tx.amount;
-  else entry.expense += effectiveExpenseAmount(tx);
-  entry.count += 1;
-  map.set(key, entry);
+    } else if (tx.currency === "CAD") entry.cadExpense += amt;
+    else entry.krwExpense += amt;
+  } else if (tx.type === "income") entry.income += amt;
+  else entry.expense += amt;
 }
 
 export default function CalendarView({
@@ -158,8 +144,8 @@ export default function CalendarView({
   }, [pendingOccurrences]);
 
   return (
-    // Phones: 8px side margin (page padding mostly undone) and it takes all the height the page layout leaves.
-    <section className="card-inset -mx-2 flex min-h-0 flex-col rounded-3xl p-1 shadow-none sm:mx-0 sm:rounded-2xl sm:p-5 sm:shadow-sm">
+    // Phones: 12px margin on every side, rounded corners (page padding mostly undone) and it takes all the height the page layout leaves.
+    <section className="card-inset -mx-1 mt-1 mb-3 flex min-h-0 flex-1 flex-col md:mt-0 md:mb-0 md:flex-none rounded-[2rem] p-1 shadow-none sm:mx-0 sm:rounded-2xl sm:p-5 sm:shadow-sm">
       <div className="grid grid-cols-7 gap-px mb-1 sm:mb-2">
         {weekdays.map((w, i) => (
           <div
@@ -177,13 +163,13 @@ export default function CalendarView({
         ))}
       </div>
 
-      <div className="grid auto-rows-[minmax(4rem,5.25rem)] grid-cols-7 gap-0.5 sm:auto-rows-auto sm:gap-2">
+      <div className="grid flex-1 auto-rows-[minmax(4rem,1fr)] grid-cols-7 gap-0.5 sm:auto-rows-auto sm:flex-none sm:gap-2">
         {cells.map((cell) => {
           const key = dayKey(cell);
           const inMonth = isSameMonth(cell, month);
           const isToday = isSameDay(cell, today);
           const totals = perDay.get(key);
-          const hasTx = totals !== undefined && totals.count > 0;
+          const hasTx = totals !== undefined && dayEntryCount(totals) > 0;
           const dayPending = pendingByDay.get(key) ?? [];
           const pendingItems = dayPending.map((occ) => ({
             currency: occ.currency,
@@ -202,7 +188,7 @@ export default function CalendarView({
               key={key}
               type="button"
               onClick={() => onDayClick(cell)}
-              className={`group relative flex flex-col items-center rounded-2xl border transition-all active:scale-[0.97] sm:min-h-[7rem] py-0.5 sm:py-2 px-0.5 ${
+              className={`group relative flex flex-col items-center rounded-2xl border transition active:scale-[0.97] sm:min-h-[7rem] py-0.5 sm:py-2 px-0.5 ${
                 inMonth
                   ? "border-transparent hover:border-gray-200 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50"
                   : "border-transparent opacity-35"
@@ -225,7 +211,24 @@ export default function CalendarView({
                   <span className="mt-0.5 w-full min-w-0 overflow-hidden px-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">
                     {hasTx ? (
                       <span className="block w-full min-w-0 truncate whitespace-nowrap text-center text-[11px] leading-[14px] sm:leading-normal">
-                        {t("entryCount", { count: totals!.count })}
+                        {[
+                          [totals!.expenseCount, "text-red-500"],
+                          [totals!.incomeCount, "text-blue-500"],
+                          [totals!.settlementCount, "text-gray-500 dark:text-gray-400"],
+                        ]
+                          .filter(([n]) => (n as number) > 0)
+                          .map(([n, color], i) => (
+                            <span key={color as string}>
+                              {i > 0 && <span className="px-px sm:px-0.5">/</span>}
+                              <span className={color as string}>
+                                {/* Narrow cells show the bare number; the colour tells the type. */}
+                                <span className="sm:hidden">{n}</span>
+                                <span className="hidden sm:inline">
+                                  {t("entryCount", { count: n as number })}
+                                </span>
+                              </span>
+                            </span>
+                          ))}
                       </span>
                     ) : null}
                     {hasPending ? (
@@ -278,22 +281,22 @@ export default function CalendarView({
                     {hasTx && totals && scope === "ALL" ? (
                       <>
                         {(totals as AllDayTotals).cadIncome > 0 && (
-                          <span className="max-w-full truncate text-xs font-semibold whitespace-nowrap text-blue-500">
+                          <span className="max-w-full truncate text-[10px] sm:text-xs font-semibold tracking-tight whitespace-nowrap text-blue-500">
                             {formatDayAmount((totals as AllDayTotals).cadIncome, "CAD")}
                           </span>
                         )}
                         {(totals as AllDayTotals).krwIncome > 0 && (
-                          <span className="max-w-full truncate text-xs font-semibold whitespace-nowrap text-blue-500">
+                          <span className="max-w-full truncate text-[10px] sm:text-xs font-semibold tracking-tight whitespace-nowrap text-blue-500">
                             {formatDayAmount((totals as AllDayTotals).krwIncome, "KRW")}
                           </span>
                         )}
                         {(totals as AllDayTotals).cadExpense > 0 && (
-                          <span className="max-w-full truncate text-xs font-semibold whitespace-nowrap text-red-500">
+                          <span className="max-w-full truncate text-[10px] sm:text-xs font-semibold tracking-tight whitespace-nowrap text-red-500">
                             {formatDayAmount((totals as AllDayTotals).cadExpense, "CAD")}
                           </span>
                         )}
                         {(totals as AllDayTotals).krwExpense > 0 && (
-                          <span className="max-w-full truncate text-xs font-semibold whitespace-nowrap text-red-500">
+                          <span className="max-w-full truncate text-[10px] sm:text-xs font-semibold tracking-tight whitespace-nowrap text-red-500">
                             {formatDayAmount((totals as AllDayTotals).krwExpense, "KRW")}
                           </span>
                         )}
@@ -301,12 +304,12 @@ export default function CalendarView({
                     ) : hasTx && totals ? (
                       <>
                         {(totals as SingleDayTotals).income > 0 && (
-                          <span className="max-w-full truncate text-xs font-semibold whitespace-nowrap text-blue-500">
+                          <span className="max-w-full truncate text-[10px] sm:text-xs font-semibold tracking-tight whitespace-nowrap text-blue-500">
                             {formatDayAmount((totals as SingleDayTotals).income, displayCurrency)}
                           </span>
                         )}
                         {(totals as SingleDayTotals).expense > 0 && (
-                          <span className="max-w-full truncate text-xs font-semibold whitespace-nowrap text-red-500">
+                          <span className="max-w-full truncate text-[10px] sm:text-xs font-semibold tracking-tight whitespace-nowrap text-red-500">
                             {formatDayAmount((totals as SingleDayTotals).expense, displayCurrency)}
                           </span>
                         )}

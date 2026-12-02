@@ -204,6 +204,7 @@
     "emptyCards": "등록된 카드가 없습니다",
     "emptyBrokers": "등록된 증권계좌가 없습니다",
     "balance": "잔액",
+    "balanceKindLabel": "잔액에 보여줄 계좌 종류",
     "balanceNoDefault": "기본 지출 통장을 설정해 주세요",
     "budget": "예산",
     "budgetSet": "예산 설정하기",
@@ -228,7 +229,7 @@
       "balance": "잔액",
       "budget": "예산",
       "spent": "지출",
-      "expenseRatio": "지출 비율 차트",
+      "expenseRatio": "차트",
       "fixedList": "고정지출 목록",
       "expenseList": "지출 내역 목록",
       "netWorth": "총 순자산",
@@ -242,15 +243,17 @@
     "expense": "지출",
     "income": "소득",
     "investmentSavings": "투자/저축",
-    "expenseRatio": "지출 비율",
+    "expenseRatio": "차트",
     "expenseInfoLabel": "지출에 포함되는 것",
-    "expenseInfo": "카드·통장·현금으로 쓴 모든 지출이에요(투자/저축 포함). N빵 정산받은 금액과 카드값 결제는 빠져요.",
-    "expenseRatioInfoLabel": "지출 비율에 포함되는 것",
-    "expenseRatioInfo": "결제 수단과 상관없이 소비를 카테고리별로 나눈 비율이에요. N빵 정산받은 금액, 투자/저축, 카드값 결제는 빠져요.",
+    "expenseInfo": "카드·통장·현금으로 쓴 모든 지출이에요(투자/저축 포함). 정산받은 금액과 카드값 결제는 빠져요.",
+    "expenseRatioInfoLabel": "차트에 포함되는 것",
+    "expenseRatioInfo": "결제 수단과 상관없이 소비를 카테고리별로 나눈 비율이에요. 정산받은 금액, 투자/저축, 카드값 결제는 빠져요.",
     "expenseMixTotal": "총 지출",
     "categoryBreakdown": "카테고리별 지출",
     "chartDonut": "도넛",
     "chartLine": "선형",
+    "flowTapHint": "점을 누르면 그 기간에 어디에 썼는지 보여요",
+    "flowNoExpense": "이 기간에는 지출이 없어요",
     "flowTitle": "지출·수입 흐름",
     "trendTitle": "수입·지출 추이",
     "trendRange": "{months}개월",
@@ -269,12 +272,15 @@
     "nextWeek": "다음 주",
     "hiddenCategoriesNote": "설정에서 숨긴 카테고리 {count}개는 제외됩니다.",
     "topSpending": "주요 사용처",
+    "clickHint": "탭하여 보기",
     "otherSpending": "기타",
     "subCategoryBreakdown": "소비 내역 (중분류)",
     "uncategorized": "미분류",
     "moreTransactions": "외 {count}건 더보기 (클릭)"
   },
   "list": {
+    "stampSettled": "정산완료",
+    "stampPartial": "정산",
     "allAccounts": "전체 계좌",
     "account": "계좌",
     "allCategories": "전체 대분류",
@@ -295,6 +301,7 @@
     "count": "· {count}건"
   },
   "transaction": {
+    "settleThis": "이 지출 정산하기",
     "new": "새 거래",
     "edit": "거래 수정",
     "editSave": "수정 저장",
@@ -303,8 +310,20 @@
     "scanExpense": "지출 영수증 / 명세서 스캔",
     "scanIncome": "수입 전표 / 입금 스캔",
     "scanning": "분석 중…",
+    "scanningRetry": "고성능 AI 모델(gemini-3.8-flash)로 정밀 스캔 중...",
     "scanFilled": "스캔 결과로 항목을 채웠어요. 확인 후 저장하세요.",
     "scanEmpty": "스캔 결과에서 거래를 찾지 못했어요.",
+    "savedOtherMonth": "이번 달이 아니에요. 해당 월에서 확인하세요.",
+    "toastSaved": "저장되었습니다",
+    "toastUpdated": "수정되었습니다",
+    "toastDeleted": "삭제되었습니다",
+    "toastFailed": "저장하지 못했어요",
+    "toastDeleteFailed": "삭제하지 못했어요",
+    "toastRetry": "다시 시도",
+    "dateCheckRead": "영수증에서 날짜를 {read}로 읽었어요. 날짜를 확인해 주세요.",
+    "dateCheckMissing": "영수증에서 날짜를 찾지 못했어요. 날짜를 확인해 주세요.",
+    "dateCheckOk": "맞아요",
+    "dateCheckRequired": "날짜를 확인해 주세요.",
     "scanFailed": "AI 스캔에 실패했습니다.",
     "scanCardTitle": "스크린샷 / 영수증으로 채우기",
     "scanCardCount": "{count} / {max}장",
@@ -369,7 +388,6 @@
     "sourceLabel": "수입처",
     "selectSource": "수입처 선택",
     "addSource": "새 수입처 추가",
-    "dayMore": "+{count} 더보기",
     "note": "내용 (Note)",
     "notePlaceholder": "간단한 메모나 구매 품목 입력 (예: 장보기, 회식)",
     "institution": "금융기관 / 계좌명",
@@ -388,7 +406,12 @@
     "settlementPairNote": "개인↔공유 정산으로 연결된 기록입니다. 금액·날짜·메모만 수정할 수 있고, 삭제하면 짝이 되는 기록도 함께 삭제됩니다.",
     "typeMove": "정산/이동",
     "moveKind": "종류",
-    "moveKindPlaceholder": "종류 선택",
+    "moveKindSettlement": "정산",
+    "moveKindCard": "카드 상환",
+    "moveKindTransfer": "계좌 이동",
+    "moveDestination": "받는 곳",
+    "moveDestinationPersonal": "개인",
+    "moveDestinationShared": "공용",
     "settlementReceiveIn": "받는 계좌 ({ledger})",
     "settlementOtherLedgerHint": "{ledger} 가계부의 지출이에요. 맨 위에서 고른 계좌에서 돈을 보내 정산해요.",
     "settlementOriginTitle": "원 거래",
@@ -574,6 +597,7 @@
     "dividends": "투자 배당금",
     "bankInterest": "은행 이자",
     "taxRefund": "정부 환급금(HST/Tax Refund)",
+    "expenseReimbursement": "비용 환급",
     "sharedWithdrawal": "개인 계좌로 인출"
   },
   "subscriptions": {
@@ -738,7 +762,10 @@
     "promoEndAfterStart": "프로모션 종료일은 시작일 이후여야 합니다.",
     "promoAmountLessThanRegular": "프로모션 금액은 정상 금액보다 작아야 합니다.",
     "completedLessThanTotal": "이미 납부 회차는 총 회차보다 작아야 합니다.",
-    "testLoginFailed": "테스트 계정 또는 비밀번호가 올바르지 않습니다."
+    "testLoginFailed": "테스트 계정 또는 비밀번호가 올바르지 않습니다.",
+    "aiQuota": "지금 AI 분석 요청이 많아요. 1분쯤 뒤에 다시 시도해 주세요.",
+    "aiNoKey": "Gemini API 키가 없어요. 설정에서 키를 먼저 등록해 주세요.",
+    "aiFailed": "AI가 사진을 분석하지 못했어요. 다시 시도해 주세요."
   },
   "stocks": {
     "tabName": "증권",
@@ -970,7 +997,8 @@
     "colResult": "처리 결과",
     "colRating": "사용자 평점",
     "unknownModel": "미확인",
-    "success": "성공",
+    "saved": "저장됨",
+    "notSaved": "저장 안 됨",
     "failed": "실패",
     "ratingGood": "만족",
     "ratingBad": "불만족",
@@ -1030,9 +1058,11 @@
     "budgetAccountsTitle": "예산에 포함할 계좌",
     "budgetAccountsHelp": "체크한 계좌에서 쓴 지출만 월 예산과 대시보드 지출에 잡혀요. 처음에는 저축 계좌만 빠져 있어요.",
     "excludeTitle": "지출에서 제외할 항목",
-    "excludeHelp": "체크한 카테고리는 대시보드의 지출, 예산 계산, 지출 비율 차트, 지출 내역에서 빠져요. 카드값 결제 같은 자산 이동은 기본으로 제외돼요.",
+    "excludeHelp": "눌러서 제외한 카테고리나 중분류는 대시보드의 지출, 예산 계산, 차트, 지출 내역에서 빠져요. 카드값 결제 같은 자산 이동은 항상 제외돼서 고르지 않아도 돼요.",
     "layoutTitle": "대시보드 카드",
     "layoutHelp": "보일 카드를 고르세요. 순서는 대시보드에서 손잡이를 끌어 바꾸고, 모바일에서는 카드를 꾹 누른 채 옮기세요.",
+    "balanceKindsTitle": "잔액 카드 계좌",
+    "balanceKindsHelp": "잔액 카드에서 전환해 볼 계좌 종류를 고르세요. 입출금은 항상 보여요.",
     "layoutReset": "기본값으로 되돌리기",
     "geminiTitle": "Gemini AI 설정",
     "connected": "연동됨",
@@ -1101,6 +1131,25 @@
     "updateTitle": "앱 업데이트",
     "updateHelp": "Dock이나 홈 화면에 추가한 앱은 처음 열린 버전을 계속 사용해요. 새로고침하면 최신 버전으로 바뀝니다.",
     "updateCta": "앱 새로고침",
+    "installTitle": "홈 화면에 추가",
+    "installHelp": "PairPocket을 앱처럼 전체 화면으로, 한 번에 열 수 있어요.",
+    "installHelpDone": "이 기기에 PairPocket을 추가했어요. 다시 추가하려면 아래 방법을 볼 수 있어요.",
+    "installHelpStandalone": "지금 설치된 앱으로 PairPocket을 쓰고 있어요.",
+    "installHelpInApp": "이 앱 안의 브라우저에서는 추가할 수 없어요. 먼저 Safari나 Chrome에서 이 페이지를 열어 주세요.",
+    "installHelpOther": "이 브라우저에서는 추가할 수 없어요. Safari, Chrome, Edge에서 이 페이지를 열어 주세요.",
+    "installCta": "앱 설치",
+    "installStepsCta": "방법 보기",
+    "installAlready": "이미 추가했어요",
+    "installGotIt": "확인",
+    "installIos1": "Safari 하단의 공유 버튼을 누르세요.",
+    "installIos2": "아래로 스크롤해서 홈 화면에 추가를 누르세요.",
+    "installIos3": "오른쪽 위의 추가를 누르세요.",
+    "installMac1": "Safari 도구 막대의 공유 버튼을 누르세요.",
+    "installMac2": "Dock에 추가를 선택하세요.",
+    "installMac3": "원하면 이름을 입력한 뒤 추가를 누르세요.",
+    "installBrowser1": "브라우저 메뉴(점 세 개 또는 주소창의 설치 아이콘)를 여세요.",
+    "installBrowser2": "앱 설치 또는 홈 화면에 추가를 선택하세요.",
+    "installBrowser3": "확인을 눌러 추가하세요.",
     "countriesTitle": "국가",
     "countriesHelp": "돈을 관리하는 국가를 켜 주세요. 두 국가 이상 켜면 위쪽 막대에서 국가별 또는 전체로 바꿔 볼 수 있어요. 앱 언어는 바뀌지 않아요.",
     "countriesKeepData": "국가를 끄면 그 국가의 가계부가 숨겨질 뿐이에요. 계좌와 내역은 그대로 남고, 다시 켜면 돌아와요.",
@@ -1116,12 +1165,12 @@
         "hint": "원화 계좌와 내역"
       }
     },
-    "salesTaxTitle": "판매세",
+    "salesTaxTitle": "세금 지역",
     "salesTaxHelp": "거주하는 주를 고르세요. 지출을 추가할 때 그 주의 GST, HST, PST 세율로 세금을 추정해요. 세금은 직접 고칠 수도 있어요.",
     "salesTaxRate": "세율: {rate}%",
     "salesTaxError": "저장하지 못했습니다. 다시 시도해 주세요.",
-    "expenseRatioHiddenTitle": "지출 비율에서 숨길 카테고리",
-    "expenseRatioHiddenHelp": "선택한 카테고리나 중분류는 대시보드 지출 비율 차트에서 빠집니다. 월세처럼 큰 고정비를 빼면 나머지 소비 흐름이 잘 보입니다. 지출 합계와 내역에는 그대로 남습니다.",
+    "expenseRatioHiddenTitle": "차트에서 숨길 카테고리",
+    "expenseRatioHiddenHelp": "선택한 카테고리나 중분류는 대시보드 차트에서 빠집니다. 월세처럼 큰 고정비를 빼면 나머지 소비 흐름이 잘 보입니다. 지출 합계와 내역에는 그대로 남습니다.",
     "expenseRatioHiddenError": "저장하지 못했습니다. 다시 시도해 주세요.",
     "expenseRatioHiddenSubToggle": "중분류",
     "expenseRatioHiddenSubCount": "중분류 {count}개 숨김",
@@ -1166,7 +1215,17 @@
     "matchError": "저장하지 못했어요. 다시 시도해 주세요.",
     "partnerTitle": "파트너",
     "partnerHelp": "파트너를 초대하면 공유 가계부를 함께 쓰고 정산할 수 있어요.",
-    "partnerConnected": "{name}님과 연결되어 있어요. 공유 가계부와 정산을 함께 쓰고 있어요."
+    "partnerConnected": "{name}님과 연결되어 있어요. 공유 가계부와 정산을 함께 쓰고 있어요.",
+    "excludeSubCount": "중분류 {count}개 제외",
+    "partnerConnectedSince": "연결일",
+    "partnerUnlink": "연결 해제",
+    "partnerUnlinkConfirm": "{name}님과의 파트너 연결을 해제할까요?",
+    "partnerUnlinkInfoLabel": "연결 해제 안내",
+    "partnerUnlinkInfo": "연결을 해제해도 공유 가계부 기록은 지워지지 않고 보관돼요. 다시 연결하면 새 공유 가계부로 시작해요.",
+    "partnerUnlinked": "파트너 연결을 해제했어요.",
+    "deleteAccountTitle": "계정 삭제",
+    "deleteAccountHelp": "계정과 모든 데이터를 영구적으로 삭제해요. 아직 준비 중이에요.",
+    "deleteAccountSoon": "준비 중"
   },
   "onboarding": {
     "title": "시작하기",
@@ -1370,6 +1429,70 @@
   },
   "whatsNew": {
     "items": {
+      "scanHistorySaved": {
+        "title": "스캔 이력에서 저장된 거래를 바로 열어요",
+        "description": "AI 스캔 이력에 영수증이 가계부에 저장됐는지 보여요. 저장됨을 누르면 그 거래가 바로 열려요. 대기열에 여러 장을 넣고 분석하면 이제 모든 영수증을 하나씩 저장할 수 있고, 스캔 시간도 내 시간대로 보여요."
+      },
+      "balanceKinds": {
+        "title": "대시보드에서 더 많은 잔액을 봐요",
+        "description": "잔액 카드에서 입출금, 저축, 투자, 현금 잔액을 바꿔 볼 수 있어요. 어떤 종류를 보여줄지는 설정의 대시보드에서 고를 수 있어요. 투자는 증권 계좌에 있는 현금만 보여줘요."
+      },
+      "calendarTypeCounts": {
+        "title": "달력에서 종류별 건수를 봐요",
+        "description": "달력의 날짜마다 지출은 빨강, 수입은 파랑, 정산은 회색으로 건수를 나눠 보여줘요. 계좌 간 이체는 건수에 넣지 않아요."
+      },
+      "installApp": {
+        "title": "PairPocket을 홈 화면에 추가하세요",
+        "description": "설정의 앱 탭에 새 카드가 생겼어요. 휴대폰 홈 화면이나 컴퓨터에 PairPocket을 추가하는 방법을 알려주고, 추가하면 앱처럼 바로 열 수 있어요."
+      },
+      "settleFromExpense": {
+        "title": "지출에서 바로 정산해요",
+        "description": "기존 지출을 열고 ‘이 지출 정산하기’를 누르면 그 지출이 선택된 채로 정산을 시작해요. 목록에는 정산된 지출에 도장이 찍혀서, 일부만 정산했는지 모두 정산했는지 바로 알 수 있어요."
+      },
+      "saveToast": {
+        "title": "저장 결과를 바로 알려줘요",
+        "description": "거래를 저장하면 날짜, 금액, 사용처와 함께 저장되었다는 알림이 떠요. 저장에 실패하면 이유와 함께 다시 시도할 수 있어요."
+      },
+      "scanDateFallback": {
+        "title": "영수증 날짜를 한 번 더 확인해요",
+        "description": "영수증 날짜를 읽지 못했거나 이상하게 읽었을 때는 저장하기 전에 날짜를 확인해 달라고 알려 드려요. 이번 달이 아닌 날짜로 저장되면 안내도 보여 드려요."
+      },
+      "clearerInputBorders": {
+        "title": "다크 모드 입력창이 더 잘 보여요",
+        "description": "다크 모드에서 입력창과 선택 상자에 연한 테두리가 생겨서 어디에 입력하는지 한눈에 보여요."
+      },
+      "simplerMoveForm": {
+        "title": "정산/이동 입력이 더 간단해졌어요",
+        "description": "종류를 버튼으로 바로 고를 수 있고, 계좌 이동 하나로 내 계좌, 투자 계좌, 개인과 공용 사이 이동을 모두 입력할 수 있어요. 받는 곳을 개인 또는 공용 버튼으로 고르면 돼요."
+      },
+      "scanFinishesAllPhotos": {
+        "title": "사진 여러 장도 끝까지 분석해요",
+        "description": "사진을 여러 장 넣으면 분석이 중간에 끊기고 'network' 오류가 나던 문제를 고쳤어요. 분석이 안 될 때는 요청이 많은지, 키가 없는지 같은 이유를 사진 카드에 바로 알려 드려요."
+      },
+      "settlementReceiveAccount": {
+        "title": "정산금 받을 계좌를 고를 수 있어요",
+        "description": "정산을 입력할 때 정산금을 낸 곳 바로 아래에서 돈을 받은 계좌를 고를 수 있어요. 고른 계좌 잔액에 정산금이 더해져요."
+      },
+      "reimbursementCategory": {
+        "title": "비용 환급 분류가 생겼어요",
+        "description": "수입의 금융/기타에서 비용 환급을 고를 수 있어요. 앱에 지출로 적지 않은 돈을 돌려받았을 때 쓰면 돼요."
+      },
+      "chartDetailsMatchPeriod": {
+        "title": "차트 상세가 기간과 일치해요",
+        "description": "지출 차트를 분기, 반기, 1년 단위로 볼 때 조각 아래 내역과 거기서 여는 목록이 같은 기간을 보여 주고 차트와 합계가 같아졌어요."
+      },
+      "settingsRework": {
+        "title": "설정 정리와 중분류 제외",
+        "description": "지출에서 제외할 항목을 중분류까지 고를 수 있어요. 파트너 탭에서 연결일과 공유 가계부 시작일을 보고, 연결을 해제할 수 있어요. 앱 탭은 업데이트, 언어, 국가 순으로 다시 정리했고, 숨긴 계좌는 목록 맨 아래로 가요. 달력의 달러 금액에는 소수점 둘째 자리까지 보이고, 도넛 차트의 아이콘은 바로 나타나요."
+      },
+      "lineChartCategoryDetails": {
+        "title": "선형 차트도 도넛처럼 눌러서 보기",
+        "description": "선형 차트에서 점을 누르면 카테고리마다 아이콘이 보이고, 마우스를 올리면 상위 지출이, 누르면 중분류가 나와 목록으로 바로 이동할 수 있어요. 도넛의 카테고리 목록은 더 촘촘해졌고, 새 거래에서 같은 날 내역은 3개까지 보이고 그 이상은 스크롤로 볼 수 있어요. 해지 예정인 고정지출은 마지막 날 이후 사라지고, 목록 탭을 열면 전체 계좌와 전체 카테고리로 새로 시작해요."
+      },
+      "lineChartPointDetails": {
+        "title": "선형 그래프에서 기간별 지출 보기",
+        "description": "선형 그래프의 점을 누르면 그 기간에 어떤 카테고리에 얼마를 썼는지 보여요. 도넛처럼 설정에서 숨긴 카테고리(예: 월세)는 선형 그래프에서도 빠져요."
+      },
       "incomeExpenseLine": {
         "title": "지출·수입 흐름 그래프",
         "description": "지출 비율 카드에서 도넛과 선형 그래프를 바꿔 볼 수 있어요. 선형 그래프는 같은 기간 탭을 따라가며 지출(빨강)이나 수입(파랑)이 일, 주, 월 단위로 어떻게 움직였는지 보여줘요. 지출·수입 탭을 눌러 바꿔 볼 수 있어요. 도넛의 작은 조각과 아이콘도 이제 정확히 눌리고, 지출과 지출 비율 옆 i 아이콘으로 어떤 돈이 포함되는지 볼 수 있어요."

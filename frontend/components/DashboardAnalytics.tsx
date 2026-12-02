@@ -40,6 +40,13 @@ import {
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { translateCategory, translateSubCategory } from "@/lib/category-i18n";
 import { realMerchant } from "@/lib/merchant";
+import {
+  ChartPeriod,
+  ChartRules,
+  fetchChartTransactions,
+  isChartExpense,
+  loadChartRules,
+} from "@/lib/chart-transactions";
 import { addDays, addMonths, dayKey, monthKey, weekStart } from "@/lib/date";
 import { trendBuckets } from "@/lib/trend-buckets";
 
@@ -88,7 +95,6 @@ const CATEGORY_DEFAULT_COLORS: Record<string, string> = {
 };
 
 /** Show icon inside pie slice only when the slice is large enough. */
-const PIE_ICON_MIN_PERCENT = 12;
 
 type PeriodRange = 1 | 3 | 6 | 12;
 type ExpenseRange = "week" | PeriodRange;
@@ -103,8 +109,12 @@ interface TrendPoint {
 interface FlowPoint {
   label: string;
   fullLabel: string;
+  start: string;
+  end: string;
   income: number;
   expense: number;
+  /** Expense by category, counted like the donut (hidden categories left out). */
+  categories: Map<string, number>;
 }
 
 interface CategorySlice {
@@ -211,7 +221,7 @@ function PieExpenseTooltip({
   })();
 
   return (
-    <div className="rounded-2xl border border-gray-200 dark:border-gray-700/80 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md p-3.5 shadow-2xl min-w-[13.5rem] transition-all">
+    <div className="rounded-2xl border border-gray-200 dark:border-gray-700/80 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md p-3.5 shadow-2xl min-w-[13.5rem] transition">
       <div className="flex items-center justify-between gap-3 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
           <span
@@ -222,13 +232,13 @@ function PieExpenseTooltip({
             {slice.name}
           </p>
         </div>
-        <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/80 px-2 py-0.5 rounded-full tabular-nums">
+        <span className="text-xs font-black text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/80 px-2 py-0.5 rounded-full tabular-nums">
           {percentText}%
         </span>
       </div>
 
       <div className="mt-2.5 border-t border-gray-100 dark:border-gray-800/80 pt-2">
-        <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1.5">
+        <p className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5">
           {t("topSpending")}
         </p>
         {topItems.length > 0 ? (
@@ -258,8 +268,8 @@ function PieExpenseTooltip({
         <span className="font-semibold text-gray-500 dark:text-gray-400 tabular-nums">
           {formatAmount(slice.amount, displayCurrency)}
         </span>
-        <span className="text-xs font-black tracking-widest text-indigo-500 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/80 px-1.5 py-0.5 rounded uppercase">
-          CLICK
+        <span className="text-xs font-semibold text-blue-500 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/80 px-1.5 py-0.5 rounded whitespace-nowrap">
+          {t("clickHint")}
         </span>
       </div>
     </div>
@@ -283,7 +293,8 @@ interface Props {
   onCategoryClick?: (
     category: string,
     subCategory?: string,
-    fromExpenseChart?: boolean
+    fromExpenseChart?: boolean,
+    period?: ChartPeriod
   ) => void;
 }
 
@@ -463,18 +474,22 @@ function PieSliceIcon({
   category: string;
   color: string;
 }) {
-  if (percent * 100 < PIE_ICON_MIN_PERCENT) return null;
   const RADIAN = Math.PI / 180;
   const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+  // The icon shrinks with its slice (arc length at mid ring), between 8 and 16px.
+  const arc = 2 * Math.PI * radius * percent;
+  const size = Math.round(Math.max(8, Math.min(16, arc - 2)));
   const x = cx + radius * Math.cos(-midAngle * RADIAN);
   const y = cy + radius * Math.sin(-midAngle * RADIAN);
   const Icon = categoryIcon(category);
   const isLight = isLightColor(color);
   return (
-    <g transform={`translate(${x - 8},${y - 8})`} pointerEvents="none">
-      <foreignObject width={16} height={16}>
-        <div className={`flex h-4 w-4 items-center justify-center ${isLight ? "text-gray-950" : "text-white"}`}>
-          <Icon className="h-3.5 w-3.5" strokeWidth={2.25} />
+    <g transform={`translate(${x - size / 2},${y - size / 2})`} pointerEvents="none">
+      <foreignObject width={size} height={size}>
+        <div
+          className={`flex h-full w-full items-center justify-center ${isLight ? "text-gray-950" : "text-white"}`}
+        >
+          <Icon style={{ width: size - 1, height: size - 1 }} strokeWidth={2.25} />
         </div>
       </foreignObject>
     </g>
@@ -508,7 +523,9 @@ export default function DashboardAnalytics({
   const [selectedWeekStart, setSelectedWeekStart] = useState<Date>(() =>
     weekStart(new Date())
   );
-  const [weekTransactions, setWeekTransactions] = useState<Transaction[]>([]);
+  // Chart entries of the shown period (the month comes from the `transactions` prop).
+  const [rangeTransactions, setRangeTransactions] = useState<Transaction[]>([]);
+  const [chartRules, setChartRules] = useState<ChartRules | null>(null);
   const [trendRange, setTrendRange] = useState<PeriodRange>(6);
   const [trend, setTrend] = useState<TrendPoint[]>([]);
   const [trendLoading, setTrendLoading] = useState(true);
@@ -518,6 +535,9 @@ export default function DashboardAnalytics({
   const [flowLoading, setFlowLoading] = useState(true);
   const [chartView, setChartView] = useState<"donut" | "line">("donut");
   const [flowSeries, setFlowSeries] = useState<"expense" | "income">("expense");
+  const [flowSelected, setFlowSelected] = useState<number | null>(null);
+  // Transactions of the tapped line point; they feed the row hover card and the sub-category popover.
+  const [pointTxs, setPointTxs] = useState<Transaction[] | null>(null);
   const [categoryColors, setCategoryColors] = useState<Record<string, string>>(
     {}
   );
@@ -535,20 +555,42 @@ export default function DashboardAnalytics({
   const weekStartKey = dayKey(selectedWeekStart);
   const weekEndKey = dayKey(addDays(selectedWeekStart, 6));
   const isCurrentWeek = weekStartKey === dayKey(weekStart(new Date()));
-  // Tooltip / sub-category popover read the shown period, minus hidden entries.
+  const currencyFilter = scope === "ALL" ? undefined : scope;
+  // The days the shown slices cover; the details and the list opened from them use the same days.
+  const period = useMemo<ChartPeriod>(() => {
+    if (expenseRange === "week") {
+      return { start: weekStartKey, end: weekEndKey, currency: currencyFilter };
+    }
+    return {
+      start: dayKey(addMonths(month, 1 - expenseRange)),
+      end: dayKey(new Date(month.getFullYear(), month.getMonth() + 1, 0)),
+      currency: currencyFilter,
+    };
+  }, [expenseRange, weekStartKey, weekEndKey, month, currencyFilter]);
+
+  // Tooltip / sub-category popover read the shown period, with the chart's own filters.
   const periodTransactions = useMemo(
     () =>
-      (isWeek ? weekTransactions : transactions ?? []).filter(
-        (tx) =>
-          !hiddenCategories.has(tx.category) &&
-          !hiddenCategories.has(hiddenSubKey(tx.category, tx.sub_category))
-      ),
-    [isWeek, weekTransactions, transactions, hiddenCategories]
+      expenseRange === 1
+        ? (transactions ?? []).filter(
+            (tx) => chartRules && isChartExpense(tx, chartRules)
+          )
+        : rangeTransactions,
+    [expenseRange, transactions, rangeTransactions, chartRules]
   );
+
+  const flowPoint = flowSelected !== null ? flow[flowSelected] : undefined;
+  const flowPointTxs = useMemo(
+    () =>
+      (pointTxs ?? []).filter((tx) => chartRules && isChartExpense(tx, chartRules)),
+    [pointTxs, chartRules]
+  );
+  const popoverSourceTxs =
+    chartView === "line" ? flowPointTxs : periodTransactions;
 
   const subCategoryGroupMap = useMemo(() => {
     if (!popoverCategory) return [];
-    const catTxs = (periodTransactions || []).filter(
+    const catTxs = (popoverSourceTxs || []).filter(
       (tx) => tx.category === popoverCategory && tx.type === "expense"
     );
     const map = new Map<string, { total: number; txs: Transaction[] }>();
@@ -564,7 +606,7 @@ export default function DashboardAnalytics({
       total: data.total,
       txs: data.txs,
     }));
-  }, [popoverCategory, periodTransactions]);
+  }, [popoverCategory, popoverSourceTxs]);
 
   const translate = (cat: string) => translateCategory(cat, tCategories);
 
@@ -613,6 +655,35 @@ export default function DashboardAnalytics({
       });
   }, [version]);
 
+  useEffect(() => {
+    let active = true;
+    loadChartRules(accountType ?? "personal").then((rules) => {
+      if (active) setChartRules(rules);
+    });
+    return () => {
+      active = false;
+    };
+  }, [version, accountType]);
+
+  // Entries behind the slices of a week or multi-month period.
+  useEffect(() => {
+    if (expenseRange === 1 || !chartRules) {
+      setRangeTransactions([]);
+      return;
+    }
+    let active = true;
+    fetchChartTransactions(accountType ?? "personal", period, chartRules)
+      .then((rows) => {
+        if (active) setRangeTransactions(rows);
+      })
+      .catch(() => {
+        if (active) setRangeTransactions([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [expenseRange, period, chartRules, accountType, version]);
+
   // Week (Sun–Sat, independent of month) or multi-month breakdown.
   useEffect(() => {
     if (expenseRange === 1) {
@@ -628,18 +699,6 @@ export default function DashboardAnalytics({
     const periods: Period[] = [];
     if (expenseRange === "week") {
       periods.push({ start: weekStartKey, end: weekEndKey });
-      fetchTransactions({
-        accountType,
-        start: weekStartKey,
-        end: weekEndKey,
-        currency: scope === "ALL" ? undefined : scope,
-      })
-        .then((rows) => {
-          if (active) setWeekTransactions(rows);
-        })
-        .catch(() => {
-          if (active) setWeekTransactions([]);
-        });
     } else {
       for (let i = expenseRange - 1; i >= 0; i -= 1) {
         periods.push({ month: monthKey(addMonths(month, -i)) });
@@ -654,6 +713,7 @@ export default function DashboardAnalytics({
           currency: "CAD",
           accountType,
           excludeCategories,
+          applyAccountExclusions: true,
         }).catch(() => null);
         maps.push(
           statsToExpenseMap(cad, "CAD", displayCurrency, rate, hiddenCategories)
@@ -665,6 +725,7 @@ export default function DashboardAnalytics({
           currency: "KRW",
           accountType,
           excludeCategories,
+          applyAccountExclusions: true,
         }).catch(() => null);
         maps.push(
           statsToExpenseMap(krw, "KRW", displayCurrency, rate, hiddenCategories)
@@ -707,6 +768,27 @@ export default function DashboardAnalytics({
     hiddenCategories,
   ]);
 
+  useEffect(() => {
+    setPointTxs(null);
+    if (!flowPoint) return;
+    let active = true;
+    fetchTransactions({
+      accountType,
+      start: flowPoint.start,
+      end: flowPoint.end,
+      currency: scope === "ALL" ? undefined : scope,
+    })
+      .then((rows) => {
+        if (active) setPointTxs(rows);
+      })
+      .catch(() => {
+        if (active) setPointTxs([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [flowPoint, accountType, scope]);
+
   // Income / expense line chart: same period as the pie, one summary per bucket.
   useEffect(() => {
     if (!showExpense || chartView !== "line") return;
@@ -722,7 +804,7 @@ export default function DashboardAnalytics({
 
     async function loadBucket(b: (typeof buckets)[number]): Promise<FlowPoint> {
       let income = 0;
-      let expense = 0;
+      const maps: Map<string, number>[] = [];
       for (const cur of ["CAD", "KRW"] as const) {
         if (scope !== "ALL" && scope !== cur) continue;
         const stats = await fetchStatsSummary({
@@ -731,11 +813,15 @@ export default function DashboardAnalytics({
           currency: cur,
           accountType,
           excludeCategories,
+          applyAccountExclusions: true,
         }).catch(() => null);
         if (!stats) continue;
         income += convertAmount(stats.total_income, cur, displayCurrency, rate);
-        expense += convertAmount(stats.adjusted_expense, cur, displayCurrency, rate);
+        maps.push(statsToExpenseMap(stats, cur, displayCurrency, rate, hiddenCategories));
       }
+      // Same total as the donut, so a tapped point adds up to its breakdown.
+      const categories = mergeExpenseMaps(maps);
+      const expense = [...categories.values()].reduce((sum, v) => sum + v, 0);
       const label =
         b.unit === "day"
           ? dayLabel.format(b.date)
@@ -748,9 +834,10 @@ export default function DashboardAnalytics({
           : b.unit === "week"
             ? `${dateLabel.format(b.date)} – ${dateLabel.format(new Date(b.end + "T00:00:00"))}`
             : `${dateLabel.format(b.date)} ${dayLabel.format(b.date)}`;
-      return { label, fullLabel, income, expense };
+      return { label, fullLabel, start: b.start, end: b.end, income, expense, categories };
     }
 
+    setFlowSelected(null);
     Promise.all(buckets.map(loadBucket))
       .then((rows) => {
         if (active) setFlow(rows);
@@ -766,7 +853,7 @@ export default function DashboardAnalytics({
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expenseRange, weekStartKey, month, version, scope, accountType, displayCurrency, rate, locale, excludeKey, showExpense, chartView]);
+  }, [expenseRange, weekStartKey, month, version, scope, accountType, displayCurrency, rate, locale, excludeKey, showExpense, chartView, hiddenCategories]);
 
   useEffect(() => {
     let active = true;
@@ -873,7 +960,7 @@ export default function DashboardAnalytics({
   return (
     <div className="space-y-4">
       {showExpense && (
-      <section className="card-inset p-4 sm:p-5">
+      <section id="expense-ratio-card" className="card-inset p-4 sm:p-5 scroll-mt-20">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h2 className="flex items-center gap-1 text-sm font-semibold text-gray-700 dark:text-gray-200">
             {t("expenseRatio")}
@@ -962,7 +1049,7 @@ export default function DashboardAnalytics({
             >
               {/* Centered Total Summary (z-0 so tooltip floats on top) */}
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-0">
-                <span className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <span className="text-xs font-bold text-gray-500 dark:text-gray-400">
                   {t("expenseMixTotal")}
                 </span>
                 <span className="text-sm font-black text-gray-900 dark:text-white tabular-nums mt-0.5">
@@ -983,6 +1070,7 @@ export default function DashboardAnalytics({
                     minAngle={3}
                     cornerRadius={4}
                     stroke="none"
+                    isAnimationActive={false}
                     labelLine={false}
                     label={(props: {
                       index: number;
@@ -1080,14 +1168,14 @@ export default function DashboardAnalytics({
                 </div>
               )}
             </div>
-            <ul className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+            <ul className="space-y-0 max-h-56 overflow-y-auto pr-1">
               {displaySlices.map((row) => {
                 const Icon = categoryIcon(row.category);
                 return (
                   <li
                     key={row.category}
                     onClick={() => setPopoverCategory(row.category)}
-                    className="flex items-center justify-between gap-3 min-w-0 p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800/80 cursor-pointer transition-colors group"
+                    className="flex items-center justify-between gap-3 min-w-0 px-1.5 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800/80 cursor-pointer transition-colors group"
                   >
                     <div className="flex items-center gap-2 min-w-0 relative">
                       <button
@@ -1147,7 +1235,7 @@ export default function DashboardAnalytics({
                                       handleColorChange(row.category, color);
                                       setActiveColorPicker(null);
                                     }}
-                                    className={`h-9 w-9 rounded-full border border-black/10 dark:border-white/10 transition-all hover:scale-110 active:scale-90 ${
+                                    className={`h-9 w-9 rounded-full border border-black/10 dark:border-white/10 transition hover:scale-110 active:scale-90 ${
                                       row.color.toLowerCase() === color.toLowerCase()
                                         ? "ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-950 scale-105"
                                         : ""
@@ -1162,7 +1250,7 @@ export default function DashboardAnalytics({
                         </>
                       )}
 
-                      <span className="truncate text-sm font-medium text-gray-700 dark:text-gray-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                      <span className="truncate text-sm font-medium text-gray-700 dark:text-gray-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                         {row.name}
                       </span>
                     </div>
@@ -1209,7 +1297,15 @@ export default function DashboardAnalytics({
           ) : (
             <div className="mt-3 h-48 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={flow} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                <LineChart
+                  data={flow}
+                  margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                  onClick={(state) => {
+                    const i = state?.activeTooltipIndex;
+                    if (typeof i === "number") setFlowSelected(i === flowSelected ? null : i);
+                  }}
+                  className="cursor-pointer"
+                >
                   <CartesianGrid
                     strokeDasharray="3 3"
                     className="stroke-gray-200 dark:stroke-gray-700"
@@ -1248,13 +1344,93 @@ export default function DashboardAnalytics({
                     dataKey={flowSeries}
                     stroke={`var(--flow-${flowSeries})`}
                     strokeWidth={2}
-                    dot={{ r: 2.5 }}
+                    dot={(props: { cx?: number; cy?: number; index?: number }) => (
+                      <circle
+                        key={props.index}
+                        cx={props.cx}
+                        cy={props.cy}
+                        r={props.index === flowSelected ? 5 : 2.5}
+                        fill={props.index === flowSelected ? `var(--flow-${flowSeries})` : "white"}
+                        stroke={`var(--flow-${flowSeries})`}
+                        strokeWidth={2}
+                      />
+                    )}
+                    activeDot={{ r: 5 }}
                     isAnimationActive={false}
                   />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           )}
+          {!flowLoading && (() => {
+            const point = flowSelected !== null ? flow[flowSelected] : undefined;
+            if (!point) {
+              return (
+                <p className="mt-2 text-center text-xs text-gray-500 dark:text-gray-400">
+                  {t("flowTapHint")}
+                </p>
+              );
+            }
+            const rows = toSlices(point.categories, translate, categoryColors);
+            return (
+              <div className="mt-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                    {point.fullLabel}
+                  </p>
+                  <p className="text-sm font-semibold tabular-nums text-[color:var(--flow-expense)]">
+                    {formatAmount(point.expense, displayCurrency)}
+                  </p>
+                </div>
+                {rows.length > 0 ? (
+                  <ul className="mt-2 space-y-1.5">
+                    {rows.map((row) => {
+                      const Icon = categoryIcon(row.category);
+                      return (
+                        <li key={row.category} className="group relative">
+                          <button
+                            type="button"
+                            onClick={() => setPopoverCategory(row.category)}
+                            className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-1 text-left text-xs hover:bg-gray-100 dark:hover:bg-gray-800"
+                          >
+                            <span className="flex min-w-0 items-center gap-2">
+                              <span
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                                  isLightColor(row.color) ? "text-gray-950" : "text-white"
+                                }`}
+                                style={{ backgroundColor: row.color }}
+                              >
+                                <Icon className="h-3 w-3" strokeWidth={2.25} />
+                              </span>
+                              <span className="truncate text-gray-700 dark:text-gray-200">{row.name}</span>
+                            </span>
+                            <span className="shrink-0 tabular-nums text-gray-600 dark:text-gray-300">
+                              {formatAmount(row.amount, displayCurrency)}
+                              <span className="ml-1.5 text-gray-400 dark:text-gray-500">
+                                {Math.round(row.percent)}%
+                              </span>
+                            </span>
+                          </button>
+                          <div className="pointer-events-none absolute bottom-full left-1/2 z-20 hidden -translate-x-1/2 pb-1 group-hover:block">
+                            <PieExpenseTooltip
+                              active
+                              payload={[{ payload: row, color: row.color }]}
+                              totalExpense={point.expense}
+                              displayCurrency={displayCurrency}
+                              monthTransactions={flowPointTxs}
+                              tCategories={tCategories}
+                            />
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t("flowNoExpense")}</p>
+                )}
+              </div>
+            );
+          })()}
         </div>
         )}
       </section>
@@ -1371,7 +1547,7 @@ export default function DashboardAnalytics({
           >
             <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
               <div className="flex items-center gap-2">
-                <span id="category-breakdown-title" className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold text-sm">
+                <span id="category-breakdown-title" className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold text-sm">
                   {translateCategory(popoverCategory, tCategories)}
                 </span>
                 <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">{t("subCategoryBreakdown")}</span>
@@ -1395,13 +1571,21 @@ export default function DashboardAnalytics({
                     key={subCategory}
                     onClick={() => {
                       const subVal = subCategory === NO_SUB_CATEGORY ? undefined : subCategory;
-                      onCategoryClick?.(popoverCategory, subVal, true);
+                      onCategoryClick?.(
+                        popoverCategory,
+                        subVal,
+                        true,
+                        // A tapped line point is a shorter period than the shown range.
+                        chartView === "line" && flowPoint
+                          ? { start: flowPoint.start, end: flowPoint.end, currency: currencyFilter }
+                          : period
+                      );
                       setPopoverCategory(null);
                     }}
-                    className="p-3 rounded-xl bg-gray-50 hover:bg-indigo-50/60 dark:bg-gray-800/60 dark:hover:bg-gray-800 transition-colors cursor-pointer border border-gray-100 dark:border-gray-700/60 group"
+                    className="p-3 rounded-xl bg-gray-50 hover:bg-blue-50/60 dark:bg-gray-800/60 dark:hover:bg-gray-800 transition-colors cursor-pointer border border-gray-100 dark:border-gray-700/60 group"
                   >
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-bold text-gray-800 dark:text-gray-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+                      <span className="text-xs font-bold text-gray-800 dark:text-gray-200 group-hover:text-blue-600 dark:group-hover:text-blue-400">
                         {subCategory === NO_SUB_CATEGORY
                           ? t("uncategorized")
                           : translateSubCategory(subCategory, tSubCategories)} ›
@@ -1418,7 +1602,7 @@ export default function DashboardAnalytics({
                         </li>
                       ))}
                       {txs.length > 3 && (
-                        <li className="text-xs text-indigo-500 font-semibold text-right pt-0.5">
+                        <li className="text-xs text-blue-500 font-semibold text-right pt-0.5">
                           {t("moreTransactions", { count: txs.length - 3 })}
                         </li>
                       )}

@@ -24,6 +24,8 @@ import BudgetQuickModal from "@/components/BudgetQuickModal";
 import { DefaultRoleBadges, DefaultRoleMenu } from "@/components/DefaultRoleControls";
 import DashboardAnalytics from "@/components/DashboardAnalytics";
 import SortableCardGrid from "@/components/SortableCardGrid";
+import Dropdown from "@/components/ui/dropdown";
+import Segmented from "@/components/ui/segmented";
 import {
   ACCOUNT_KIND_KEYS,
   AccountBalance,
@@ -36,7 +38,7 @@ import {
   NetWorthSummary,
   StatsSummary,
   TRANSFER_CATEGORY,
-  normalizeTransferCategory,
+  isSpendingExcluded,
   Transaction,
   fetchAccounts,
   fetchExchangeRate,
@@ -64,8 +66,11 @@ import {
   ResolvedLayout,
   isHalfWidth,
   resolveLayout,
+  BALANCE_OPTIONAL_KINDS,
+  type BalanceKind,
   scopeCurrencies,
 } from "@/lib/dashboard-layout";
+import type { ChartPeriod } from "@/lib/chart-transactions";
 import { addMonths, monthKey, monthLabel } from "@/lib/date";
 
 type StockTotalMode = "all" | "KRW" | "CAD" | "USD";
@@ -82,7 +87,8 @@ interface Props {
   onNavigateToList?: (
     category?: string,
     subCategory?: string,
-    fromExpenseChart?: boolean
+    fromExpenseChart?: boolean,
+    period?: ChartPeriod
   ) => void;
 }
 
@@ -147,6 +153,8 @@ export default function DashboardView({
   const [usdWorth, setUsdWorth] = useState<NetWorthSummary | null>(null);
   const [rate, setRate] = useState<ExchangeRate | null>(null);
   const [display, setDisplay] = useState<Currency>("CAD");
+  // Not saved: the balance card starts on checking each time the dashboard opens.
+  const [balanceKind, setBalanceKind] = useState<BalanceKind>("checking");
   const [stockTotalMode, setStockTotalMode] = useState<StockTotalMode>("all");
   const [loading, setLoading] = useState(true);
   const [accounts, setAccounts] = useState<FinancialAccount[]>([]);
@@ -178,8 +186,14 @@ export default function DashboardView({
   const [settingsReady, setSettingsReady] = useState(false);
   const [showBudgetModal, setShowBudgetModal] = useState(false);
   const { defaults } = useAccountDefaults(accountType, version);
+  // Asset moves and card payments are never spending, so they are always left out.
   const excluded = useMemo(
-    () => userSettings?.spending_excluded_categories ?? [TRANSFER_CATEGORY],
+    () => [
+      ...new Set([
+        TRANSFER_CATEGORY,
+        ...(userSettings?.spending_excluded_categories ?? []),
+      ]),
+    ],
     [userSettings]
   );
   const excludeKey =
@@ -607,9 +621,36 @@ export default function DashboardView({
 
   const budgetCurrencies = scopeCurrencies(scope);
 
-  // Balance of the default expense account for each ledger currency.
+  // Kinds the balance card offers: checking always, the rest only when the user
+  // has not hidden them in Settings and the scope has an account of that kind.
+  const balanceKinds: BalanceKind[] = [
+    "checking",
+    ...BALANCE_OPTIONAL_KINDS.filter(
+      (k) =>
+        !layout.balance_hidden_kinds.includes(k) &&
+        scopedBalances.some((a) => a.kind === k)
+    ),
+  ];
+  const activeBalanceKind = balanceKinds.includes(balanceKind)
+    ? balanceKind
+    : "checking";
+
+  // Checking: the default expense account for each ledger currency.
+  // Other kinds: the sum of that kind's account balances (investment is cash only).
   const balance = useMemo(() => {
     const target: Currency = scope === "ALL" ? display : budgetCurrencies[0];
+    if (activeBalanceKind !== "checking") {
+      const list = scopedBalances.filter((a) => a.kind === activeBalanceKind);
+      if (list.length === 0) return null;
+      return {
+        amount: list.reduce(
+          (sum, a) => sum + convertNative(a.balance, a.currency, target),
+          0
+        ),
+        currency: target,
+        label: list.map((a) => a.nickname || a.name).join(" · "),
+      };
+    }
     let total = 0;
     let found = false;
     const labels: string[] = [];
@@ -626,7 +667,7 @@ export default function DashboardView({
     return found
       ? { amount: total, currency: target, label: labels.join(" · ") }
       : null;
-  }, [accounts, accountById, defaults, cadWorth, krwWorth, scope, display, convertNative]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [accounts, accountById, defaults, cadWorth, krwWorth, scopedBalances, activeBalanceKind, scope, display, convertNative]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Monthly budget; last month's overspend is deducted from this month.
   const budget = useMemo(() => {
@@ -667,7 +708,7 @@ export default function DashboardView({
             t.type === "expense" &&
             t.kind !== "transfer" &&
             !t.is_stock_trade &&
-            !excluded.includes(normalizeTransferCategory(t.category))
+            !isSpendingExcluded(excluded, t.category, t.sub_category)
         )
         .sort((a, b) => b.date.localeCompare(a.date)),
     [transactions, excluded]
@@ -781,28 +822,49 @@ export default function DashboardView({
   const cardNodes: Partial<Record<DashboardCardId, ReactNode>> = {
     balance: (
       <section className="card-inset p-5">
-        <div className="flex items-center justify-between gap-2 pr-4">
+        <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
             {tDashboard("balance")}
           </p>
-          {showCombinedToggle && (
-            <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
-              {(["CAD", "KRW"] as Currency[]).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setDisplay(c)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                    display === c
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400"
-                  }`}
-                >
-                  {c}
-                </button>
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:-mr-2">
+            {balanceKinds.length > 1 &&
+              (balanceKinds.length > 3 ? (
+                <Dropdown
+                  size="sm"
+                  className="h-7 w-auto rounded-lg"
+                  value={activeBalanceKind}
+                  options={balanceKinds.map((k) => ({ value: k, label: tAccountKinds(k) }))}
+                  onChange={(v) => setBalanceKind(v as BalanceKind)}
+                  ariaLabel={tDashboard("balanceKindLabel")}
+                />
+              ) : (
+                <Segmented
+                  size="sm"
+                  value={activeBalanceKind}
+                  options={balanceKinds.map((k) => ({ value: k, label: tAccountKinds(k) }))}
+                  onChange={setBalanceKind}
+                  ariaLabel={tDashboard("balanceKindLabel")}
+                />
               ))}
-            </div>
-          )}
+            {showCombinedToggle && (
+              <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+                {(["CAD", "KRW"] as Currency[]).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setDisplay(c)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                      display === c
+                        ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
+                        : "text-gray-500 dark:text-gray-400"
+                    }`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         <p
           className={`mt-1 text-3xl font-bold tracking-tight ${
@@ -816,7 +878,7 @@ export default function DashboardView({
         {balance?.label && (
           <p className="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">{balance.label}</p>
         )}
-        {!balance && (
+        {!balance && activeBalanceKind === "checking" && (
           <button
             type="button"
             onClick={onOpenSettings}
@@ -1121,7 +1183,7 @@ export default function DashboardView({
             {tDashboard("addGeneric")}
           </button>
         </div>
-        <ul className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <ul className="mt-3 grid grid-cols-1 items-stretch sm:grid-cols-3 gap-3">
           {liabilityAccounts.length === 0 ? (
             <li className="col-span-full rounded-xl border border-dashed border-gray-200 dark:border-gray-700 px-3 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
               {tDashboard("emptyCards")}
@@ -1132,6 +1194,7 @@ export default function DashboardView({
               // Negative card balance = overpaid / credit; keep blue, show a minus.
               const credit = acc.balance < 0;
               const isDragging = dragCardId === acc.account_id;
+              const defaults = renderDefaults(acc.account_id);
               return (
                 <li
                   key={acc.account_id}
@@ -1146,7 +1209,7 @@ export default function DashboardView({
                     e.preventDefault();
                     handleCardDrop(acc.account_id);
                   }}
-                  className={`relative ${isDragging ? "opacity-50" : ""}`}
+                  className={`relative h-full ${isDragging ? "opacity-50" : ""}`}
                 >
                   <button
                     type="button"
@@ -1157,7 +1220,7 @@ export default function DashboardView({
                       }
                       openAccountEdit(acc.account_id);
                     }}
-                    className="w-full rounded-xl bg-gray-50 dark:bg-gray-900/50 px-3 py-3 text-left hover:bg-gray-100 dark:hover:bg-gray-800/70 transition-colors"
+                    className="flex h-full w-full flex-col rounded-xl bg-gray-50 dark:bg-gray-900/50 px-3 py-3 text-left hover:bg-gray-100 dark:hover:bg-gray-800/70 transition-colors"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <GripVertical className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400 shrink-0 cursor-grab" />
@@ -1179,11 +1242,11 @@ export default function DashboardView({
                     >
                       {formatAmount(acc.balance, acc.currency)}
                     </p>
-                    {renderDefaults(acc.account_id)?.badges}
+                    {defaults?.badges ? (
+                      <div className="mt-1.5">{defaults.badges}</div>
+                    ) : null}
                   </button>
-                  <div className="absolute right-1.5 top-1.5">
-                    {renderDefaults(acc.account_id)?.menu}
-                  </div>
+                  <div className="absolute right-1.5 top-1.5">{defaults?.menu}</div>
                 </li>
               );
             })
@@ -1288,7 +1351,7 @@ export default function DashboardView({
                         }
                         openAccountEdit(account.account_id);
                       }}
-                      className="w-full rounded-xl bg-gray-50 dark:bg-gray-900/50 p-3 text-left hover:shadow-sm hover:bg-gray-100 dark:hover:bg-gray-800/70 transition-all border border-gray-100 dark:border-gray-800/80"
+                      className="w-full rounded-xl bg-gray-50 dark:bg-gray-900/50 p-3 text-left hover:shadow-sm hover:bg-gray-100 dark:hover:bg-gray-800/70 transition border border-gray-100 dark:border-gray-800/80"
                     >
                       <div className="flex items-center justify-between gap-2 min-w-0">
                         <span className="flex items-center gap-1 min-w-0 text-xs font-bold text-gray-700 dark:text-gray-300">

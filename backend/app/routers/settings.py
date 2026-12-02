@@ -215,6 +215,9 @@ async def _settings_out(db: AsyncIOMotorDatabase, doc: dict) -> dict:
                 "order": list((layout or {}).get("order", [])),
                 "hidden": list((layout or {}).get("hidden", [])),
                 "sizes": dict((layout or {}).get("sizes", {})),
+                "balance_hidden_kinds": list(
+                    (layout or {}).get("balance_hidden_kinds", [])
+                ),
             }
             for country, layout in (doc.get("dashboard_layouts") or {}).items()
         },
@@ -683,6 +686,7 @@ async def update_dashboard_layout(
                     "order": payload.order,
                     "hidden": payload.hidden,
                     "sizes": payload.sizes,
+                    "balance_hidden_kinds": payload.balance_hidden_kinds,
                 }
             }
         },

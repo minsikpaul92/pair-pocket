@@ -172,7 +172,7 @@
     "shared": "Shared"
   },
   "calendar": {
-    "entryCount": "×{count}",
+    "entryCount": "{count}",
     "weekdays": {
       "sun": "Sun",
       "mon": "Mon",
@@ -204,6 +204,7 @@
     "emptyCards": "No cards yet",
     "emptyBrokers": "No brokerage accounts yet",
     "balance": "Balance",
+    "balanceKindLabel": "Account type shown in the balance",
     "balanceNoDefault": "Set a default spending account",
     "budget": "Budget",
     "budgetSet": "Set a budget",
@@ -228,7 +229,7 @@
       "balance": "Balance",
       "budget": "Budget",
       "spent": "Spent",
-      "expenseRatio": "Spending breakdown chart",
+      "expenseRatio": "Chart",
       "fixedList": "Fixed expenses list",
       "expenseList": "Spending list",
       "netWorth": "Net worth",
@@ -242,15 +243,17 @@
     "expense": "Expenses",
     "income": "Income",
     "investmentSavings": "Invest / save",
-    "expenseRatio": "Expense mix",
+    "expenseRatio": "Chart",
     "expenseInfoLabel": "What counts as spending",
-    "expenseInfo": "All spending by card, account or cash, savings included. Split refunds and card payments are left out.",
-    "expenseRatioInfoLabel": "What the expense mix includes",
-    "expenseRatioInfo": "Your spending by category, any payment method. Split refunds, savings and card payments are left out.",
+    "expenseInfo": "All spending by card, account or cash, savings included. Settlements and card payments are left out.",
+    "expenseRatioInfoLabel": "What the chart includes",
+    "expenseRatioInfo": "Your spending by category, any payment method. Settlements, savings and card payments are left out.",
     "expenseMixTotal": "Total spent",
     "categoryBreakdown": "Spending by category",
     "chartDonut": "Donut",
     "chartLine": "Line",
+    "flowTapHint": "Tap a point to see what you spent on",
+    "flowNoExpense": "No spending in this period",
     "flowTitle": "Income & expenses over time",
     "trendTitle": "Income & expense trend",
     "trendRange": "{months} mo",
@@ -269,12 +272,15 @@
     "nextWeek": "Next week",
     "hiddenCategoriesNote": "{count, plural, one {# category} other {# categories}} hidden in Settings.",
     "topSpending": "Top spending",
+    "clickHint": "Tap to view",
     "otherSpending": "Other",
     "subCategoryBreakdown": "Spending by subcategory",
     "uncategorized": "Uncategorized",
     "moreTransactions": "{count, plural, one {View # more transaction} other {View # more transactions}}"
   },
   "list": {
+    "stampSettled": "Settled",
+    "stampPartial": "Partial",
     "allAccounts": "All accounts",
     "account": "Account",
     "allCategories": "All categories",
@@ -295,6 +301,7 @@
     "count": "{count, plural, one {· # item} other {· # items}}"
   },
   "transaction": {
+    "settleThis": "Settle this",
     "new": "New transaction",
     "edit": "Edit transaction",
     "editSave": "Save changes",
@@ -303,8 +310,20 @@
     "scanExpense": "Scan expense receipt / statement",
     "scanIncome": "Scan income slip / deposit",
     "scanning": "Analyzing…",
+    "scanningRetry": "Running a precise scan with the high-accuracy AI model (gemini-3.8-flash)...",
     "scanFilled": "Fields filled from scan. Review and save.",
     "scanEmpty": "No transaction found in the scan result.",
+    "savedOtherMonth": "Not in the current month. Look for it in that month.",
+    "toastSaved": "Saved",
+    "toastUpdated": "Updated",
+    "toastDeleted": "Deleted",
+    "toastFailed": "Could not save",
+    "toastDeleteFailed": "Could not delete",
+    "toastRetry": "Try again",
+    "dateCheckRead": "The receipt date was read as {read}. Please check the date.",
+    "dateCheckMissing": "No date found on the receipt. Please check the date.",
+    "dateCheckOk": "Looks right",
+    "dateCheckRequired": "Please check the date.",
     "scanFailed": "AI scan failed.",
     "scanCardTitle": "Fill from screenshot / receipt",
     "scanCardCount": "{count} / {max}",
@@ -369,7 +388,6 @@
     "sourceLabel": "Source",
     "selectSource": "Select source",
     "addSource": "Add source",
-    "dayMore": "+{count} more",
     "note": "Note / Description",
     "notePlaceholder": "Enter brief note or items (e.g. Groceries, Dinner)",
     "institution": "Institution / account",
@@ -388,7 +406,12 @@
     "settlementPairNote": "This entry is linked to a personal/shared settlement. Only the amount, date and note can be changed, and deleting it also deletes its counterpart.",
     "typeMove": "Settle/Move",
     "moveKind": "Kind",
-    "moveKindPlaceholder": "Select a kind",
+    "moveKindSettlement": "Settle",
+    "moveKindCard": "Card payoff",
+    "moveKindTransfer": "Transfer",
+    "moveDestination": "Move to",
+    "moveDestinationPersonal": "Personal",
+    "moveDestinationShared": "Shared",
     "settlementReceiveIn": "Receiving account ({ledger})",
     "settlementOtherLedgerHint": "This expense is in the {ledger} ledger. The account at the top pays for it.",
     "settlementOriginTitle": "Original expense",
@@ -574,6 +597,7 @@
     "dividends": "Investment dividends",
     "bankInterest": "Bank interest",
     "taxRefund": "Government refund (HST/Tax)",
+    "expenseReimbursement": "Reimbursements",
     "sharedWithdrawal": "Shared to personal transfer"
   },
   "subscriptions": {
@@ -738,7 +762,10 @@
     "promoEndAfterStart": "Promo end date must be after the start date.",
     "promoAmountLessThanRegular": "Promo amount must be less than the regular amount.",
     "completedLessThanTotal": "Paid installments must be less than total installments.",
-    "testLoginFailed": "Wrong test account or password."
+    "testLoginFailed": "Wrong test account or password.",
+    "aiQuota": "Too many AI requests right now. Try again in about a minute.",
+    "aiNoKey": "No Gemini API key yet. Add one in Settings first.",
+    "aiFailed": "The AI couldn't read these photos. Please try again."
   },
   "stocks": {
     "tabName": "Stocks",
@@ -970,7 +997,8 @@
     "colResult": "Result",
     "colRating": "Rating",
     "unknownModel": "Unknown",
-    "success": "Success",
+    "saved": "Saved",
+    "notSaved": "Not saved",
     "failed": "Failed",
     "ratingGood": "Good",
     "ratingBad": "Bad",
@@ -1030,9 +1058,11 @@
     "budgetAccountsTitle": "Accounts in the budget",
     "budgetAccountsHelp": "Only spending from checked accounts counts toward the monthly budget and dashboard spending. At first, savings accounts are left out.",
     "excludeTitle": "Excluded from spending",
-    "excludeHelp": "Checked categories are left out of dashboard spending, the budget, the spending chart and the spending list. Transfers such as card payments are excluded by default.",
+    "excludeHelp": "Tap a category or sub-category to leave it out of dashboard spending, the budget, the spending chart and the spending list. Transfers such as card payments are always excluded, so there is nothing to pick.",
     "layoutTitle": "Dashboard cards",
     "layoutHelp": "Choose which cards to show. Reorder them on the dashboard by dragging the handle, or press and hold a card on mobile.",
+    "balanceKindsTitle": "Balance card accounts",
+    "balanceKindsHelp": "Choose which account types the balance card can switch between. Checking is always shown.",
     "layoutReset": "Reset to default",
     "geminiTitle": "Gemini AI settings",
     "connected": "Connected",
@@ -1101,6 +1131,25 @@
     "updateTitle": "App update",
     "updateHelp": "An app added to your Dock or home screen keeps running the version it opened with. Refresh to load the latest version.",
     "updateCta": "Refresh app",
+    "installTitle": "Add to home screen",
+    "installHelp": "Open PairPocket like an app, full screen and one tap away.",
+    "installHelpDone": "You added PairPocket to this device. The steps are still here if you add it again.",
+    "installHelpStandalone": "You are using PairPocket as an installed app.",
+    "installHelpInApp": "This in-app browser cannot add apps. Open this page in Safari or Chrome first.",
+    "installHelpOther": "This browser cannot add apps. Open this page in Safari, Chrome or Edge.",
+    "installCta": "Install app",
+    "installStepsCta": "Show steps",
+    "installAlready": "Already added",
+    "installGotIt": "Got it",
+    "installIos1": "Tap the Share button in the Safari toolbar.",
+    "installIos2": "Scroll down and tap Add to Home Screen.",
+    "installIos3": "Tap Add in the top right corner.",
+    "installMac1": "Click the Share button in the Safari toolbar.",
+    "installMac2": "Choose Add to Dock.",
+    "installMac3": "Type a name if you like, then click Add.",
+    "installBrowser1": "Open the browser menu (the three dots or the install icon in the address bar).",
+    "installBrowser2": "Choose Install app or Add to Home screen.",
+    "installBrowser3": "Confirm to add it.",
     "countriesTitle": "Countries",
     "countriesHelp": "Turn on the countries you keep money in. With more than one on, the top bar lets you switch between each country and All. This does not change the app language.",
     "countriesKeepData": "Turning a country off only hides its ledger. Its accounts and entries are kept and come back when you turn it on again.",
@@ -1116,12 +1165,12 @@
         "hint": "KRW accounts and entries"
       }
     },
-    "salesTaxTitle": "Sales tax",
+    "salesTaxTitle": "Tax region",
     "salesTaxHelp": "Choose your province. Its GST, HST and PST rate is used to estimate the tax when you add an expense. You can still edit the tax.",
     "salesTaxRate": "Rate: {rate}%",
     "salesTaxError": "Couldn't save. Please try again.",
-    "expenseRatioHiddenTitle": "Hide categories from expense mix",
-    "expenseRatioHiddenHelp": "Selected categories or sub-categories are left out of the dashboard expense mix chart. Removing a large fixed cost such as rent makes the rest of your spending easier to read. Totals and the transaction list still include them.",
+    "expenseRatioHiddenTitle": "Hide categories from charts",
+    "expenseRatioHiddenHelp": "Selected categories or sub-categories are left out of the dashboard charts. Removing a large fixed cost such as rent makes the rest of your spending easier to read. Totals and the transaction list still include them.",
     "expenseRatioHiddenError": "Couldn't save. Please try again.",
     "expenseRatioHiddenSubToggle": "Sub-categories",
     "expenseRatioHiddenSubCount": "{count} hidden",
@@ -1166,7 +1215,17 @@
     "matchError": "Could not save. Please try again.",
     "partnerTitle": "Partner",
     "partnerHelp": "Invite a partner to share a ledger and settle up together.",
-    "partnerConnected": "You are connected with {name}. You share a ledger and settle up together."
+    "partnerConnected": "You are connected with {name}. You share a ledger and settle up together.",
+    "excludeSubCount": "{count} excluded",
+    "partnerConnectedSince": "Connected on",
+    "partnerUnlink": "Disconnect",
+    "partnerUnlinkConfirm": "Disconnect from {name}?",
+    "partnerUnlinkInfoLabel": "About disconnecting",
+    "partnerUnlinkInfo": "Disconnecting does not delete your shared ledger. Its records are kept. If you connect again, you start a new shared ledger.",
+    "partnerUnlinked": "You are no longer connected to your partner.",
+    "deleteAccountTitle": "Delete account",
+    "deleteAccountHelp": "Permanently deletes your account and all of your data. Not available yet.",
+    "deleteAccountSoon": "Coming soon"
   },
   "onboarding": {
     "title": "Get started",
@@ -1370,6 +1429,70 @@
   },
   "whatsNew": {
     "items": {
+      "scanHistorySaved": {
+        "title": "Open saved transactions from scan history",
+        "description": "AI scan history now shows whether each receipt was saved. Tap Saved to open that transaction. Scanning several photos from the queue now lets you save every receipt, and scan times show in your own time zone."
+      },
+      "balanceKinds": {
+        "title": "See more balances on the dashboard",
+        "description": "The Balance card can now switch between checking, savings, investment and cash. Pick which ones to offer in Settings, Dashboard. Investment shows only the cash in your brokerage accounts."
+      },
+      "calendarTypeCounts": {
+        "title": "Counts by type on the calendar",
+        "description": "Each calendar day now shows how many expenses (red), incomes (blue) and settlements (grey) it has. Transfers between accounts are not counted."
+      },
+      "installApp": {
+        "title": "Add PairPocket to your home screen",
+        "description": "Settings, App tab, has a new card that shows how to add PairPocket to your phone's home screen or your computer, so it opens like an app."
+      },
+      "settleFromExpense": {
+        "title": "Settle right from an expense",
+        "description": "Open an expense and tap Settle this to start a settlement with that expense already picked. The list now stamps settled expenses, so you can see at a glance if one is fully or partly settled."
+      },
+      "saveToast": {
+        "title": "See the result when you save",
+        "description": "After you save, a notice shows the date, amount and merchant. If saving fails, you see why and can try again."
+      },
+      "scanDateFallback": {
+        "title": "Double-check receipt dates",
+        "description": "When a receipt date can't be read or looks wrong, you are asked to check the date before saving. You also get a notice when a transaction is saved outside the current month."
+      },
+      "clearerInputBorders": {
+        "title": "Easier to see inputs in dark mode",
+        "description": "In dark mode, input boxes and pickers now have a light border, so it is easy to see where to type."
+      },
+      "simplerMoveForm": {
+        "title": "Settle/Move is simpler to fill in",
+        "description": "Pick the kind with buttons. One Transfer option now covers moves between your accounts, to an investment account, and between personal and shared. Choose where it goes with the Personal or Shared button."
+      },
+      "scanFinishesAllPhotos": {
+        "title": "Scanning several photos now finishes",
+        "description": "Scanning several photos no longer stops halfway with a \"network\" error. When a scan does fail, the photo card now says why, such as too many requests or a missing key."
+      },
+      "settlementReceiveAccount": {
+        "title": "Choose where a settlement lands",
+        "description": "When you enter a settlement, pick the account that received the money right below where it came from. The amount is added to that account balance."
+      },
+      "reimbursementCategory": {
+        "title": "New Reimbursements category",
+        "description": "You can now pick Reimbursements under Finance/Other income. Use it for money paid back for costs you did not log as expenses."
+      },
+      "chartDetailsMatchPeriod": {
+        "title": "Chart details match the period",
+        "description": "When you view the expense chart by quarter, half-year or year, the items under a slice and the list you open from it now cover the same period and add up to the same amount as the chart."
+      },
+      "settingsRework": {
+        "title": "Tidier settings and sub-category exclusions",
+        "description": "You can now leave single sub-categories out of spending. The Partner tab shows your connection date and shared ledger start date and lets you disconnect. The App tab is reordered, and hidden accounts move to the bottom of the list. Dollar amounts in the calendar show two decimals, and donut chart icons appear right away."
+      },
+      "lineChartCategoryDetails": {
+        "title": "Line chart categories work like the donut",
+        "description": "Under a tapped line chart point, each category now has its icon, shows its top spending when you hover, and opens its sub-categories when you tap, so you can jump to the list. The category list in the donut is more compact, a busy day in a new entry shows three rows before it scrolls, a cancelled fixed expense now disappears after its last day, and opening the List tab starts fresh with all accounts and categories."
+      },
+      "lineChartPointDetails": {
+        "title": "See spending for a point on the line chart",
+        "description": "Tap a point on the line chart to see how much you spent in each category in that period. Categories you hid in settings, such as rent, are left out of the line chart too, just like the donut."
+      },
       "incomeExpenseLine": {
         "title": "Income and expenses over time",
         "description": "The expense mix card can now switch between the donut and a line chart. The line chart follows the same period tabs and shows how your expenses (red) or income (blue) move by day, week or month. Tap Expense or Income to switch. Small donut slices and their icons now respond to taps, and the i next to Spending and the expense mix explains what is included."

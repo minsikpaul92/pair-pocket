@@ -9,6 +9,22 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  { id: "scanHistorySaved", version: "0.41.0", date: "2026-11-30" },
+  { id: "balanceKinds", version: "0.40.0", date: "2026-11-28" },
+  { id: "calendarTypeCounts", version: "0.39.0", date: "2026-11-28" },
+  { id: "installApp", version: "0.38.0", date: "2026-11-28" },
+  { id: "settleFromExpense", version: "0.37.0", date: "2026-11-23" },
+  { id: "saveToast", version: "0.36.0", date: "2026-11-23" },
+  { id: "scanDateFallback", version: "0.35.2", date: "2026-11-23" },
+  { id: "clearerInputBorders", version: "0.35.1", date: "2026-11-23" },
+  { id: "simplerMoveForm", version: "0.35.0", date: "2026-11-23" },
+  { id: "scanFinishesAllPhotos", version: "0.34.1", date: "2026-11-24" },
+  { id: "settlementReceiveAccount", version: "0.34.0", date: "2026-11-24" },
+  { id: "reimbursementCategory", version: "0.33.0", date: "2026-11-24" },
+  { id: "chartDetailsMatchPeriod", version: "0.32.1", date: "2026-11-23" },
+  { id: "settingsRework", version: "0.32.0", date: "2026-11-23" },
+  { id: "lineChartCategoryDetails", version: "0.31.0", date: "2026-11-22" },
+  { id: "lineChartPointDetails", version: "0.30.0", date: "2026-11-22" },
   { id: "incomeExpenseLine", version: "0.29.0", date: "2026-11-22" },
   { id: "softerCalendarLook", version: "0.28.0", date: "2026-11-22" },
   { id: "multiReceiptSave", version: "0.27.2", date: "2026-11-22" },
