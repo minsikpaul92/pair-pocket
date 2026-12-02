@@ -7,6 +7,10 @@ import { useEffect, useRef, useState } from "react";
 import SubscriptionRegisterModal from "@/components/SubscriptionRegisterModal";
 import FloatingActionStack from "@/components/FloatingActionStack";
 import {
+  ONBOARDING_SCAN_MAX_IMAGES,
+  resizeImageFile,
+} from "@/components/OnboardingScreenshotScan";
+import {
   AccountType,
   CategoryPresets,
   Currency,
@@ -252,6 +256,7 @@ export default function SubscriptionsView({
   const tCategories = useTranslations("categories");
   const tSubCategories = useTranslations("subCategories");
   const tErrors = useTranslations("errors");
+  const tOnboarding = useTranslations("onboarding");
   const locale = useLocale();
 
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -272,6 +277,7 @@ export default function SubscriptionsView({
     null
   );
   const [scanning, setScanning] = useState(false);
+  const [scanningCount, setScanningCount] = useState(0);
   const subCameraRef = useRef<HTMLInputElement>(null);
 
   const monthStr = monthKey(month);
@@ -372,26 +378,83 @@ export default function SubscriptionsView({
     }
   }
 
-  async function handleSubCameraFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    if (!files?.length) return;
+  async function scanSubscriptionFiles(rawFiles: File[]) {
+    if (scanning) return;
+    const images = rawFiles
+      .filter((f) => f.type.startsWith("image/"))
+      .slice(0, ONBOARDING_SCAN_MAX_IMAGES);
+    if (images.length === 0) return;
+
     setScanning(true);
+    setScanningCount(images.length);
     try {
-      const result = await parseOnboardingScreenshots(
-        "subscriptions",
-        Array.from(files)
-      );
+      const resized: File[] = [];
+      for (const file of images) {
+        resized.push(await resizeImageFile(file));
+      }
+      const result = await parseOnboardingScreenshots("subscriptions", resized);
+      const parsedCurrency = String(
+        result.data.subscriptions?.[0]?.currency || ""
+      ).toUpperCase();
+      const nextCurrency: Currency =
+        scope === "KRW"
+          ? "KRW"
+          : scope === "CAD"
+            ? "CAD"
+            : parsedCurrency === "KRW"
+              ? "KRW"
+              : "CAD";
       setEditing(null);
-      setRegisterCurrency(scope === "KRW" ? "KRW" : "CAD");
+      setActiveDraft(null);
+      setRegisterCurrency(nextCurrency);
       setInitialParse(result);
       setShowRegister(true);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Scan failed");
+      alert(
+        err instanceof Error && err.message
+          ? err.message
+          : translateError(err, tErrors, "aiFailed")
+      );
     } finally {
       setScanning(false);
-      e.target.value = "";
+      setScanningCount(0);
     }
   }
+
+  async function handleSubCameraFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files;
+    if (!files?.length) return;
+    const list = Array.from(files);
+    e.target.value = "";
+    await scanSubscriptionFiles(list);
+  }
+
+  // Desktop: pasting a screenshot on Fixed Expenses runs the subscription AI scan
+  // directly (when the modal is closed; the modal's own scanner handles paste when open).
+  const pasteStateRef = useRef({
+    blocked: false,
+    scan: scanSubscriptionFiles,
+  });
+  pasteStateRef.current = {
+    blocked: showRegister || scanning || loading || !presets,
+    scan: scanSubscriptionFiles,
+  };
+
+  useEffect(() => {
+    function onPaste(e: ClipboardEvent) {
+      if (e.defaultPrevented || pasteStateRef.current.blocked) return;
+      const items = Array.from(e.clipboardData?.items ?? []);
+      const images = items
+        .filter((it) => it.kind === "file" && it.type.startsWith("image/"))
+        .map((it) => it.getAsFile())
+        .filter((f): f is File => f !== null);
+      if (images.length === 0) return;
+      e.preventDefault();
+      void pasteStateRef.current.scan(images);
+    }
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, []);
 
   function openCreate() {
     setEditing(null);
@@ -402,6 +465,7 @@ export default function SubscriptionsView({
 
   function openEdit(sub: Subscription) {
     setEditing(sub);
+    setInitialParse(null);
     setRegisterCurrency(sub.currency);
     setShowRegister(true);
   }
@@ -677,9 +741,28 @@ export default function SubscriptionsView({
         ref={subCameraRef}
         type="file"
         accept="image/*"
+        multiple
         className="hidden"
         onChange={(e) => void handleSubCameraFiles(e)}
       />
+
+      {scanning && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-2xl flex flex-col items-center space-y-4 max-w-xs text-center border border-gray-100 dark:border-gray-700">
+            <Loader2 className="h-10 w-10 animate-spin text-blue-500" />
+            <div>
+              <p className="text-sm font-bold text-gray-900 dark:text-white">
+                {tOnboarding("aiTitle")}
+              </p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                {scanningCount > 0
+                  ? tOnboarding("aiScanning", { count: scanningCount })
+                  : tOnboarding("aiWorking")}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <FloatingActionStack
         onCamera={() => subCameraRef.current?.click()}
