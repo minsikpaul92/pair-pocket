@@ -365,14 +365,15 @@ async def delete_user_account(
                 for m in group.get("members", [])
                 if m != user.id and ObjectId.is_valid(m)
             ]
-            remaining = (
-                await db["users"].count_documents(
-                    {"_id": {"$in": other_oids}}, session=session
+            other_member_alive = (
+                await db["users"].find_one(
+                    {"_id": {"$in": other_oids}}, {"_id": 1}, session=session
                 )
+                is not None
                 if other_oids
-                else 0
+                else False
             )
-            if remaining == 0:
+            if not other_member_alive:
                 orphaned_group_ids.append(group["_id"])
 
         # 3. Delete caller's personal ledger docs (never touching partner's shared ledger).

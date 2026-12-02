@@ -50,7 +50,7 @@ import SubscriptionsView from "@/components/SubscriptionsView";
 import TransactionModal from "@/components/TransactionModal";
 import StocksView from "@/components/StocksView";
 import SettingsView, { type SettingsTab } from "@/components/SettingsView";
-import ImportView from "@/components/ImportView";
+import ImportView, { type ImportSubTab } from "@/components/ImportView";
 import MonthPicker from "@/components/MonthPicker";
 import FloatingActionStack, { type FabCorner } from "@/components/FloatingActionStack";
 import TourProvider, {
@@ -220,6 +220,7 @@ export default function AppShell({ user, onLogout }: Props) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [whatsNewUnseen, setWhatsNewUnseen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("accounts");
+  const [importSubTab, setImportSubTab] = useState<ImportSubTab>("bank");
   const [scope, setScope] = useState<LedgerScope>("CAD");
   // The dashboard shows one country at a time; under "All" it falls back to
   // the Canada/Korea tab picked most recently.
@@ -1383,6 +1384,8 @@ export default function AppShell({ user, onLogout }: Props) {
               onChanged={bumpVersion}
               onSubscriptions={(drafts) => void offerSubscriptions(drafts)}
               onOpenTransaction={openEdit}
+              subTab={importSubTab}
+              onSubTabChange={setImportSubTab}
             />
           ) : view === "settings" ? (
             <SettingsView
@@ -1390,6 +1393,10 @@ export default function AppShell({ user, onLogout }: Props) {
               onInvite={handleInvite}
               onLogout={handleLogout}
               onUnlinked={handleInviteUnlinked}
+              onOpenExport={() => {
+                setImportSubTab("csv");
+                setView("import");
+              }}
               partner={partner}
               accountType={accountType}
               scope={scope}

@@ -19,8 +19,10 @@ import {
   CategoryPresets,
   LedgerScope,
   AccountType,
+  AccountExportFormat,
   NewTransaction,
   createTransaction,
+  downloadMyData,
   Transaction,
   FinancialAccount,
   accountLabel,
@@ -33,6 +35,7 @@ import {
   OCRLog,
   SubscriptionDraft,
 } from "@/lib/api";
+import { translateError } from "@/lib/errors";
 import {
   YearMonth,
   addYearMonths,
@@ -78,6 +81,8 @@ function downloadTextCsv(filename: string, body: string) {
   URL.revokeObjectURL(url);
 }
 
+export type ImportSubTab = "csv" | "bank" | "logs";
+
 interface Props {
   scope: LedgerScope;
   accountType: AccountType;
@@ -89,6 +94,9 @@ interface Props {
   onSubscriptions?: (drafts: SubscriptionDraft[]) => void;
   /** Open a saved transaction from scan history. */
   onOpenTransaction?: (tx: Transaction) => void;
+  /** Optional controlled sub-tab (e.g., jumping straight to CSV & export). */
+  subTab?: ImportSubTab;
+  onSubTabChange?: (tab: ImportSubTab) => void;
 }
 
 interface EditableTransaction {
@@ -121,16 +129,23 @@ export default function ImportView({
   onChanged,
   onSubscriptions,
   onOpenTransaction,
+  subTab,
+  onSubTabChange,
 }: Props) {
   const t = useTranslations("importPage");
   const tCommon = useTranslations("common");
   const tAccountType = useTranslations("accountType");
   const tCategories = useTranslations("categories");
   const tSubCategories = useTranslations("subCategories");
+  const tErrors = useTranslations("errors");
   const locale = useLocale();
 
-  const [activeSubTab, setActiveSubTab] = useState<"csv" | "bank" | "logs">("bank");
+  const [internalSubTab, setInternalSubTab] = useState<ImportSubTab>("bank");
+  const activeSubTab = subTab ?? internalSubTab;
+  const setActiveSubTab = onSubTabChange ?? setInternalSubTab;
   const [loading, setLoading] = useState(false);
+  const [exportingFormat, setExportingFormat] =
+    useState<AccountExportFormat | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -404,6 +419,21 @@ export default function ImportView({
     }
   }
 
+  async function handleFullExport(format: AccountExportFormat) {
+    if (exportingFormat) return;
+    try {
+      setExportingFormat(format);
+      setErrorMsg(null);
+      setSuccessMsg(null);
+      await downloadMyData(format);
+      setSuccessMsg(t("fullExportSuccess"));
+    } catch (err: unknown) {
+      setErrorMsg(translateError(err, tErrors, "exportMyData"));
+    } finally {
+      setExportingFormat(null);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-20">
       {/* Title & Tabs */}
@@ -469,9 +499,10 @@ export default function ImportView({
         </div>
       )}
 
-      {/* SUB TAB 2: CSV SYNC */}
+      {/* SUB TAB 2: CSV & EXPORT */}
       {activeSubTab === "csv" && (
-        <div className="grid gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
+        <div className="space-y-6">
+          <div className="grid gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
           {/* CSV Import */}
           <div className="rounded-2xl border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 space-y-4">
             <div>
@@ -694,6 +725,49 @@ export default function ImportView({
               )}
               {t("csvDownload")}
             </button>
+          </div>
+          </div>
+
+          {/* Full Account Data Export */}
+          <div className="rounded-2xl border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 space-y-4">
+            <div>
+              <h2 className="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                <Download className="h-5 w-5 shrink-0 text-blue-500" />
+                <span className="min-w-0">{t("fullExportTitle")}</span>
+              </h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
+                {t("fullExportHelp")}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleFullExport("json")}
+                disabled={exportingFormat !== null}
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 active:bg-blue-200 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 disabled:opacity-60 text-blue-700 dark:text-blue-300 font-semibold py-2.5 px-3 text-sm transition-colors border border-blue-200/80 dark:border-blue-800/50"
+              >
+                {exportingFormat === "json" ? (
+                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                ) : (
+                  <Download className="h-4 w-4 shrink-0" />
+                )}
+                <span className="truncate">{t("fullExportJson")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFullExport("csv")}
+                disabled={exportingFormat !== null}
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-gray-100 hover:bg-gray-200 active:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 disabled:opacity-60 text-gray-800 dark:text-gray-200 font-semibold py-2.5 px-3 text-sm transition-colors border border-gray-200/80 dark:border-gray-700"
+              >
+                {exportingFormat === "csv" ? (
+                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                ) : (
+                  <Download className="h-4 w-4 shrink-0" />
+                )}
+                <span className="truncate">{t("fullExportCsv")}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

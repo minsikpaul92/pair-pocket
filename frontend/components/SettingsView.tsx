@@ -46,11 +46,9 @@ import {
   unlinkPartnership,
   updateLedgerStartDate,
   resetUserData,
-  downloadMyData,
   deleteMyAccount,
   updateActiveLocale,
   updateEnabledCountries,
-  AccountExportFormat,
   ResetScope,
   ResetAccountType,
   AccountType,
@@ -83,6 +81,7 @@ interface Props {
   onInvite?: () => void;
   onLogout?: () => void;
   onUnlinked?: () => void;
+  onOpenExport?: () => void;
   partner?: PartnerSummary | null;
   accountType: AccountType;
   scope: LedgerScope;
@@ -166,6 +165,7 @@ export default function SettingsView({
   onInvite,
   onLogout,
   onUnlinked,
+  onOpenExport,
   partner = null,
   accountType,
   scope,
@@ -247,8 +247,6 @@ export default function SettingsView({
   const [resetAccountType, setResetAccountType] =
     useState<ResetAccountType>("personal");
   const [resetConfirmText, setResetConfirmText] = useState("");
-  const [exportingFormat, setExportingFormat] =
-    useState<AccountExportFormat | null>(null);
   const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -402,19 +400,12 @@ export default function SettingsView({
     setDeleteAccountError(null);
   }
 
-  async function handleExportMyData(format: AccountExportFormat) {
-    if (exportingFormat) return;
-    try {
-      setExportingFormat(format);
-      setErrorMsg(null);
-      setSuccessMsg(null);
-      await downloadMyData(format);
-      setSuccessMsg(t("exportDataSuccess"));
-    } catch (err: unknown) {
-      setErrorMsg(translateError(err, tErrors, "exportMyData"));
-    } finally {
-      setExportingFormat(null);
-    }
+  function goToExportFromDelete() {
+    if (deletingAccount) return;
+    setShowDeleteAccountModal(false);
+    setDeleteConfirmText("");
+    setDeleteAccountError(null);
+    onOpenExport?.();
   }
 
   async function handleConfirmDeleteAccount() {
@@ -1043,45 +1034,6 @@ export default function SettingsView({
                     {t("resetButton")}
                   </button>
                 </section>
-                <section className="card-inset p-5 space-y-3">
-                  <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
-                    <Download className="h-5 w-5 text-blue-500" />
-                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">
-                      {t("exportDataTitle")}
-                    </h2>
-                  </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                    {t("exportDataHelp")}
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleExportMyData("json")}
-                      disabled={exportingFormat !== null}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 active:bg-blue-200 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 disabled:opacity-60 text-blue-700 dark:text-blue-300 font-semibold py-2.5 px-3 text-sm transition-colors border border-blue-200/80 dark:border-blue-800/50"
-                    >
-                      {exportingFormat === "json" ? (
-                        <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-                      ) : (
-                        <Download className="h-4 w-4 shrink-0" />
-                      )}
-                      <span className="truncate">{t("exportDataJson")}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleExportMyData("csv")}
-                      disabled={exportingFormat !== null}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-gray-100 hover:bg-gray-200 active:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 disabled:opacity-60 text-gray-800 dark:text-gray-200 font-semibold py-2.5 px-3 text-sm transition-colors border border-gray-200/80 dark:border-gray-700"
-                    >
-                      {exportingFormat === "csv" ? (
-                        <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-                      ) : (
-                        <Download className="h-4 w-4 shrink-0" />
-                      )}
-                      <span className="truncate">{t("exportDataCsv")}</span>
-                    </button>
-                  </div>
-                </section>
                 <section className="card-inset p-5 space-y-3 border border-red-200/50 dark:border-red-950/30">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <Trash2 className="h-5 w-5 text-red-500" />
@@ -1094,6 +1046,16 @@ export default function SettingsView({
                       ? t("deleteAccountHelpPartner")
                       : t("deleteAccountHelp")}
                   </p>
+                  {onOpenExport && (
+                    <button
+                      type="button"
+                      onClick={onOpenExport}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                    >
+                      <Download className="h-3.5 w-3.5 shrink-0" />
+                      <span>{t("deleteAccountGoToExport")}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={openDeleteAccountModal}
@@ -1324,19 +1286,17 @@ export default function SettingsView({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => handleExportMyData("json")}
-              disabled={exportingFormat !== null || deletingAccount}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 disabled:opacity-60 text-blue-700 dark:text-blue-300 font-semibold py-2 px-3 text-xs transition-colors border border-blue-200/80 dark:border-blue-800/50"
-            >
-              {exportingFormat === "json" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-              ) : (
+            {onOpenExport && (
+              <button
+                type="button"
+                onClick={goToExportFromDelete}
+                disabled={deletingAccount}
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 disabled:opacity-60 text-blue-700 dark:text-blue-300 font-semibold py-2 px-3 text-xs transition-colors border border-blue-200/80 dark:border-blue-800/50"
+              >
                 <Download className="h-3.5 w-3.5 shrink-0" />
-              )}
-              <span>{t("deleteAccountDownloadFirst")}</span>
-            </button>
+                <span>{t("deleteAccountGoToExport")}</span>
+              </button>
+            )}
 
             <div className="space-y-2">
               <label
