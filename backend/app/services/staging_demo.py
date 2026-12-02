@@ -54,6 +54,17 @@ DEMO_ACCOUNTS = (
         "Tangerine 공동 통장",
     ),
     (
+        "shared_kr_chequing",
+        "shared",
+        CHECKING,
+        "KRW",
+        "KR",
+        "Shinhan",
+        2500000.0,
+        "Shinhan Joint Chequing",
+        "신한 공동 통장",
+    ),
+    (
         "a_wealthsimple",
         "a",
         INVESTMENT,
@@ -75,7 +86,7 @@ DEMO_PEOPLE = {"en": ("Alex Morgan", "Jamie Lee"), "ko": ("김민준", "이서�
 # Monthly budgets: { ledger: { currency: amount } }, the same for both partners.
 DEMO_BUDGETS = {
     "personal": {"CAD": 1200.0, "KRW": 300000.0},
-    "shared": {"CAD": 3500.0},
+    "shared": {"CAD": 3500.0, "KRW": 1200000.0},
 }
 
 # Holdings: (account key, ticker, shares, average price, name in English,
@@ -133,6 +144,10 @@ DEMO_ENTRIES = (
     ("a", "shared_chequing", 17, EXPENSE, "식비", "식재료/장보기", 92.65, "T&T Supermarket", "T&T 슈퍼마켓"),
     ("b", "shared_chequing", 21, EXPENSE, "생활/쇼핑", "생필품", 43.5, "Canadian Tire", "캐네디언 타이어"),
     ("a", "shared_chequing", 24, EXPENSE, "식비", "외식/배달", 64.2, "The Keg", "북창동 순두부"),
+    ("a", "shared_kr_chequing", 4, EXPENSE, "식비", "식재료/장보기", 86000.0, "Emart", "이마트"),
+    ("b", "shared_kr_chequing", 9, EXPENSE, "주거/통신", "관리비/공과금", 145000.0, "Korea Electric Power", "한국전력 관리비"),
+    ("a", "shared_kr_chequing", 15, EXPENSE, "식비", "외식/배달", 52000.0, "Baemin", "배달의민족"),
+    ("b", "shared_kr_chequing", 22, EXPENSE, "생활/쇼핑", "생필품", 64000.0, "Coupang", "쿠팡"),
 )
 
 # Moves between accounts: (entered by, from, to, day, sub-category, amount,
@@ -149,7 +164,9 @@ DEMO_TRANSFERS = (
 # recorded right away; the rest show as upcoming.
 DEMO_SUBSCRIPTIONS = (
     ("a", "shared_chequing", 1, "주거/통신", "월세/모기지", 2100.0, True, "Rent", "월세"),
+    ("a", "shared_kr_chequing", 5, "주거/통신", "인터넷", 38000.0, True, "KT Internet", "KT 인터넷"),
     ("a", "a_visa", 12, "주거/통신", "휴대폰", 55.0, True, "Fido phone plan", "Fido 휴대폰 요금"),
+    ("a", "a_kb", 15, "주거/통신", "휴대폰", 33000.0, True, "SKT phone plan", "SKT 휴대폰 요금"),
     ("a", "a_visa", 18, "문화/취미", "정기 구독", 20.99, False, "Netflix", "넷플릭스"),
 )
 
@@ -247,7 +264,7 @@ async def seed_couple(db: AsyncIOMotorDatabase, users: list[UserOut], locale: st
             TransactionCreate(
                 date=_passed(day),
                 amount=amount,
-                currency=Currency.CAD,
+                currency=Currency(accounts[source]["currency"]),
                 type=EXPENSE,
                 account_type=ledger(source),
                 category=TRANSFER_CATEGORY,
@@ -266,7 +283,7 @@ async def seed_couple(db: AsyncIOMotorDatabase, users: list[UserOut], locale: st
             SubscriptionCreate(
                 name=name,
                 amount=amount,
-                currency=Currency.CAD,
+                currency=Currency(accounts[key]["currency"]),
                 account_type=ledger(key),
                 start_date=_on(day),
                 is_fixed_bill=fixed,

@@ -5,12 +5,14 @@ from fastapi.responses import StreamingResponse
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from bson import ObjectId
 
+from app.config import get_settings
+from app.core.rate_limit import enforce_ai_upload_limits
 from app.core.security import get_current_user
+from app.core.uploads import read_capped
 from app.database import get_database
 from app.models.user import UserOut
 from app.models.ocr_log import OCRLogOut, FeedbackUpdateBody, LinkTransactionBody
 from app.services.ai import (
-    ONBOARDING_MAX_IMAGES,
     ONBOARDING_STEPS,
     parse_files_in_batches,
     parse_onboarding_screenshots,
@@ -39,6 +41,19 @@ async def parse_receipts_or_statements(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="flow_type must be expense or income",
         )
+    if not files:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="At least one file is required",
+        )
+    settings = get_settings()
+    if len(files) > settings.ai_parse_max_files:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="errors.tooManyFiles",
+        )
+
+    await enforce_ai_upload_limits(db, current_user.id, file_count=len(files))
 
     for file in files:
         content_type = file.content_type or "image/jpeg"
@@ -47,7 +62,7 @@ async def parse_receipts_or_statements(
                 f"지원하지 않는 파일 형식입니다 ({file.filename}): {content_type}"
             )
             continue
-        content = await file.read()
+        content = await read_capped(file, settings.ai_upload_max_bytes)
         prepared.append((content, content_type, file.filename or "file"))
 
     outcomes = await parse_files_in_batches(
@@ -93,7 +108,9 @@ async def parse_items_endpoint(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"지원하지 않는 파일 형식입니다: {content_type}",
         )
-    content = await file.read()
+    settings = get_settings()
+    await enforce_ai_upload_limits(db, current_user.id, file_count=1)
+    content = await read_capped(file, settings.ai_upload_max_bytes)
     items = await parse_receipt_items(
         db, current_user.id, content, content_type, file.filename or "file"
     )
@@ -121,7 +138,9 @@ async def parse_receipts_or_statements_stream(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="flow_type must be expense or income",
         )
-    content = await file.read()
+    settings = get_settings()
+    await enforce_ai_upload_limits(db, current_user.id, file_count=1)
+    content = await read_capped(file, settings.ai_upload_max_bytes)
 
     async def sse_generator():
         try:
@@ -159,11 +178,14 @@ async def parse_onboarding_step_screenshots(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="At least one image is required",
         )
-    if len(files) > ONBOARDING_MAX_IMAGES:
+    settings = get_settings()
+    if len(files) > settings.ai_onboarding_max_files:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Maximum {ONBOARDING_MAX_IMAGES} images allowed",
+            detail="errors.tooManyFiles",
         )
+
+    await enforce_ai_upload_limits(db, current_user.id, file_count=len(files))
 
     prepared: list[tuple[bytes, str, str]] = []
     for file in files:
@@ -173,7 +195,7 @@ async def parse_onboarding_step_screenshots(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Unsupported file type ({file.filename}): {content_type}",
             )
-        content = await file.read()
+        content = await read_capped(file, settings.ai_upload_max_bytes)
         prepared.append((content, content_type, file.filename or "image.jpg"))
 
     try:
@@ -209,11 +231,14 @@ async def parse_onboarding_step_screenshots_stream(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="At least one image is required",
         )
-    if len(files) > ONBOARDING_MAX_IMAGES:
+    settings = get_settings()
+    if len(files) > settings.ai_onboarding_max_files:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Maximum {ONBOARDING_MAX_IMAGES} images allowed",
+            detail="errors.tooManyFiles",
         )
+
+    await enforce_ai_upload_limits(db, current_user.id, file_count=len(files))
 
     prepared: list[tuple[bytes, str, str]] = []
     for file in files:
@@ -223,7 +248,7 @@ async def parse_onboarding_step_screenshots_stream(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Unsupported file type ({file.filename}): {content_type}",
             )
-        content = await file.read()
+        content = await read_capped(file, settings.ai_upload_max_bytes)
         prepared.append((content, content_type, file.filename or "image.jpg"))
 
     async def sse_generator():

@@ -10,7 +10,10 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from pydantic import BaseModel, Field
 
+from app.config import get_settings
+from app.core.rate_limit import enforce_upload_limit
 from app.core.security import get_current_user
+from app.core.uploads import read_capped
 from app.database import get_database
 from app.models.account import FinancialAccountKind
 from app.models.category_preset import INCOME_CATEGORY_SETTLEMENT
@@ -40,7 +43,6 @@ from app.routers.transactions import _document_from_payload  # noqa: E402
 
 router = APIRouter(prefix="/api/import/bank", tags=["import"])
 
-MAX_BYTES = 1_000_000
 MAX_ROWS = 2000
 
 
@@ -75,6 +77,7 @@ async def preview_bank_csv(
     current_user: UserOut = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> dict:
+    await enforce_upload_limit(db, current_user.id, file_count=1)
     try:
         account = await db["accounts"].find_one({"_id": ObjectId(account_id)})
     except InvalidId:
@@ -83,9 +86,7 @@ async def preview_bank_csv(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Account not found")
     await assert_can_access_doc(db, current_user, account)
 
-    raw = await file.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "File is too large")
+    raw = await read_capped(file, get_settings().bank_import_max_bytes)
     rows = bank_import.parse_bank_csv(_decode(raw))
     if not rows:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No transactions found")

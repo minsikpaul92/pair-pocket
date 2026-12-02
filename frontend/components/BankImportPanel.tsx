@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, FileSpreadsheet, Loader2, UploadCloud, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { dayKey, parseDate } from "@/lib/date";
-import { isApiError } from "@/lib/errors";
+import { isApiError, translateError } from "@/lib/errors";
 import SettlementExpenseSelect from "@/components/SettlementExpenseSelect";
 import DayPicker from "@/components/DayPicker";
 import Dropdown from "@/components/ui/dropdown";
@@ -120,6 +120,7 @@ export default function BankImportPanel({
   onSubscriptions,
 }: Props) {
   const t = useTranslations("bankImport");
+  const tErrors = useTranslations("errors");
   const locale = useLocale();
   const tCategories = useTranslations("categories");
   const tSubCategories = useTranslations("subCategories");
@@ -250,10 +251,10 @@ export default function BankImportPanel({
         ...result.rows.map((r) => initialState(r, cards)),
         ...prev.filter((r) => r.pendingId),
       ]);
-    } catch {
+    } catch (err) {
       setPreview(null);
       setRows((prev) => prev.filter((r) => r.pendingId));
-      setError(t("previewFailed"));
+      setError(isApiError(err) ? translateError(err, tErrors) : t("previewFailed"));
     } finally {
       setBusy(false);
     }

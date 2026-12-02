@@ -29,6 +29,7 @@ import {
   LedgerScope,
   StatsSummary,
   Transaction,
+  convertCurrency,
   effectiveExpenseAmount,
   hiddenSubKey,
   fetchStatsSummary,
@@ -173,6 +174,7 @@ function PieExpenseTooltip({
   payload,
   totalExpense,
   displayCurrency,
+  rate,
   monthTransactions,
   tCategories,
 }: {
@@ -180,6 +182,7 @@ function PieExpenseTooltip({
   payload?: Array<{ payload?: CategorySlice; color?: string }>;
   totalExpense: number;
   displayCurrency: Currency;
+  rate: ExchangeRate | null;
   monthTransactions?: Transaction[];
   tCategories?: any;
 }) {
@@ -204,7 +207,12 @@ function PieExpenseTooltip({
           translateCategory(tx.category, tCategories) === slice.name);
       if (isMatch) {
         const name = realMerchant(tx.merchant) || tx.sub_category?.trim() || t("otherSpending");
-        const amt = effectiveExpenseAmount(tx);
+        const amt = convertCurrency(
+          effectiveExpenseAmount(tx),
+          tx.currency,
+          displayCurrency,
+          rate
+        );
         map[name] = (map[name] || 0) + amt;
         catSum += amt;
       }
@@ -298,17 +306,6 @@ interface Props {
   ) => void;
 }
 
-function convertAmount(
-  amount: number,
-  from: Currency,
-  to: Currency,
-  rate: ExchangeRate | null
-): number {
-  if (from === to) return amount;
-  if (!rate) return 0;
-  return from === "CAD" ? amount * rate.cad_krw : amount * rate.krw_cad;
-}
-
 /** Stable default color from category name (does not shift when list order changes). */
 export function defaultCategoryColor(category: string): string {
   if (CATEGORY_DEFAULT_COLORS[category]) {
@@ -361,7 +358,7 @@ function statsToExpenseMap(
   if (!stats) return map;
   const add = (category: string, amount: number) => {
     if (amount <= 0) return;
-    const converted = convertAmount(amount, currency, display, rate);
+    const converted = convertCurrency(amount, currency, display, rate);
     map.set(category, (map.get(category) ?? 0) + converted);
   };
   const subRows = stats.expense_breakdown_by_sub_category;
@@ -597,16 +594,23 @@ export default function DashboardAnalytics({
     for (const tx of catTxs) {
       const sub = tx.sub_category || NO_SUB_CATEGORY;
       const existing = map.get(sub) || { total: 0, txs: [] };
-      existing.total += effectiveExpenseAmount(tx);
+      existing.total += convertCurrency(
+        effectiveExpenseAmount(tx),
+        tx.currency,
+        displayCurrency,
+        rate
+      );
       existing.txs.push(tx);
       map.set(sub, existing);
     }
-    return Array.from(map.entries()).map(([sub, data]) => ({
-      subCategory: sub,
-      total: data.total,
-      txs: data.txs,
-    }));
-  }, [popoverCategory, popoverSourceTxs]);
+    return Array.from(map.entries())
+      .map(([sub, data]) => ({
+        subCategory: sub,
+        total: data.total,
+        txs: data.txs,
+      }))
+      .sort((a, b) => b.total - a.total);
+  }, [popoverCategory, popoverSourceTxs, displayCurrency, rate]);
 
   const translate = (cat: string) => translateCategory(cat, tCategories);
 
@@ -667,7 +671,7 @@ export default function DashboardAnalytics({
 
   // Entries behind the slices of a week or multi-month period.
   useEffect(() => {
-    if (expenseRange === 1 || !chartRules) {
+    if (!showExpense || expenseRange === 1 || !chartRules) {
       setRangeTransactions([]);
       return;
     }
@@ -682,11 +686,11 @@ export default function DashboardAnalytics({
     return () => {
       active = false;
     };
-  }, [expenseRange, period, chartRules, accountType, version]);
+  }, [showExpense, expenseRange, period, chartRules, accountType, version]);
 
   // Week (Sun–Sat, independent of month) or multi-month breakdown.
   useEffect(() => {
-    if (expenseRange === 1) {
+    if (!showExpense || expenseRange === 1) {
       setExpenseSlices([]);
       setExpenseLoading(false);
       return;
@@ -706,32 +710,20 @@ export default function DashboardAnalytics({
     }
 
     async function loadPeriodMaps(period: Period): Promise<Map<string, number>[]> {
-      const maps: Map<string, number>[] = [];
-      if (scope === "CAD" || scope === "ALL") {
-        const cad = await fetchStatsSummary({
-          ...period,
-          currency: "CAD",
-          accountType,
-          excludeCategories,
-          applyAccountExclusions: true,
-        }).catch(() => null);
-        maps.push(
-          statsToExpenseMap(cad, "CAD", displayCurrency, rate, hiddenCategories)
-        );
-      }
-      if (scope === "KRW" || scope === "ALL") {
-        const krw = await fetchStatsSummary({
-          ...period,
-          currency: "KRW",
-          accountType,
-          excludeCategories,
-          applyAccountExclusions: true,
-        }).catch(() => null);
-        maps.push(
-          statsToExpenseMap(krw, "KRW", displayCurrency, rate, hiddenCategories)
-        );
-      }
-      return maps;
+      const currencies =
+        scope === "ALL" ? (["CAD", "KRW"] as const) : ([scope as Currency] as const);
+      return Promise.all(
+        currencies.map(async (cur) => {
+          const stats = await fetchStatsSummary({
+            ...period,
+            currency: cur,
+            accountType,
+            excludeCategories,
+            applyAccountExclusions: true,
+          }).catch(() => null);
+          return statsToExpenseMap(stats, cur, displayCurrency, rate, hiddenCategories);
+        })
+      );
     }
 
     Promise.all(periods.map(loadPeriodMaps))
@@ -754,6 +746,7 @@ export default function DashboardAnalytics({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    showExpense,
     expenseRange,
     weekStartKey,
     weekEndKey,
@@ -803,20 +796,26 @@ export default function DashboardAnalytics({
     const buckets = trendBuckets(expenseRange, month, selectedWeekStart);
 
     async function loadBucket(b: (typeof buckets)[number]): Promise<FlowPoint> {
+      const currencies =
+        scope === "ALL" ? (["CAD", "KRW"] as const) : ([scope as Currency] as const);
+      const results = await Promise.all(
+        currencies.map(async (cur) => {
+          const stats = await fetchStatsSummary({
+            start: b.start,
+            end: b.end,
+            currency: cur,
+            accountType,
+            excludeCategories,
+            applyAccountExclusions: true,
+          }).catch(() => null);
+          return { cur, stats };
+        })
+      );
       let income = 0;
       const maps: Map<string, number>[] = [];
-      for (const cur of ["CAD", "KRW"] as const) {
-        if (scope !== "ALL" && scope !== cur) continue;
-        const stats = await fetchStatsSummary({
-          start: b.start,
-          end: b.end,
-          currency: cur,
-          accountType,
-          excludeCategories,
-          applyAccountExclusions: true,
-        }).catch(() => null);
+      for (const { cur, stats } of results) {
         if (!stats) continue;
-        income += convertAmount(stats.total_income, cur, displayCurrency, rate);
+        income += convertCurrency(stats.total_income, cur, displayCurrency, rate);
         maps.push(statsToExpenseMap(stats, cur, displayCurrency, rate, hiddenCategories));
       }
       // Same total as the donut, so a tapped point adds up to its breakdown.
@@ -856,6 +855,7 @@ export default function DashboardAnalytics({
   }, [expenseRange, weekStartKey, month, version, scope, accountType, displayCurrency, rate, locale, excludeKey, showExpense, chartView, hiddenCategories]);
 
   useEffect(() => {
+    if (!showTrend) return;
     let active = true;
     setTrendLoading(true);
 
@@ -874,6 +874,7 @@ export default function DashboardAnalytics({
             month: monthStr,
             accountType,
             excludeCategories,
+            applyAccountExclusions: true,
           }).catch(() => null)
         );
       } else {
@@ -886,6 +887,7 @@ export default function DashboardAnalytics({
             month: monthStr,
             accountType,
             excludeCategories,
+            applyAccountExclusions: true,
           }).catch(() => null)
         );
       } else {
@@ -896,8 +898,8 @@ export default function DashboardAnalytics({
       let income = 0;
       let expense = 0;
       if (cad) {
-        income += convertAmount(cad.total_income, "CAD", displayCurrency, rate);
-        expense += convertAmount(
+        income += convertCurrency(cad.total_income, "CAD", displayCurrency, rate);
+        expense += convertCurrency(
           cad.adjusted_expense,
           "CAD",
           displayCurrency,
@@ -905,8 +907,8 @@ export default function DashboardAnalytics({
         );
       }
       if (krw) {
-        income += convertAmount(krw.total_income, "KRW", displayCurrency, rate);
-        expense += convertAmount(
+        income += convertCurrency(krw.total_income, "KRW", displayCurrency, rate);
+        expense += convertCurrency(
           krw.adjusted_expense,
           "KRW",
           displayCurrency,
@@ -935,7 +937,7 @@ export default function DashboardAnalytics({
     return () => {
       active = false;
     };
-  }, [month, version, scope, accountType, displayCurrency, rate, trendRange, locale, excludeKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [showTrend, month, version, scope, accountType, displayCurrency, rate, trendRange, locale, excludeKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleColorChange(category: string, color: string) {
     setCategoryColors((prev) => ({ ...prev, [category]: color }));
@@ -1162,6 +1164,7 @@ export default function DashboardAnalytics({
                     ]}
                     totalExpense={pieTotalExpense}
                     displayCurrency={displayCurrency}
+                    rate={rate}
                     monthTransactions={periodTransactions}
                     tCategories={tCategories}
                   />
@@ -1417,6 +1420,7 @@ export default function DashboardAnalytics({
                               payload={[{ payload: row, color: row.color }]}
                               totalExpense={point.expense}
                               displayCurrency={displayCurrency}
+                              rate={rate}
                               monthTransactions={flowPointTxs}
                               tCategories={tCategories}
                             />

@@ -22,6 +22,7 @@ import FloatingActionStack from "@/components/FloatingActionStack";
 import OnboardingScreenshotScan from "@/components/OnboardingScreenshotScan";
 import { useAccountDefaults } from "@/lib/useAccountDefaults";
 import { useEscapeKey } from "@/lib/useEscapeKey";
+import { isApiError, translateError } from "@/lib/errors";
 
 import {
   AccountType,
@@ -65,6 +66,7 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
   const { defaults: accountDefaults } = useAccountDefaults(accountType, version);
   const t = useTranslations("stocks");
   const tCommon = useTranslations("common");
+  const tErrors = useTranslations("errors");
   const addTitleId = useId();
   const editTitleId = useId();
 
@@ -650,7 +652,13 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
       );
       await applyAiParse(result);
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : t("addFailed"));
+      setFormError(
+        isApiError(err)
+          ? translateError(err, tErrors, "aiFailed")
+          : err instanceof Error
+          ? err.message
+          : t("addFailed")
+      );
     } finally {
       setScanning(false);
       e.target.value = "";

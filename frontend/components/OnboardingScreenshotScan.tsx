@@ -9,12 +9,14 @@ import {
   OnboardingParseResult,
   parseOnboardingScreenshots,
 } from "@/lib/api";
+import { isApiError, translateError } from "@/lib/errors";
 
-const MAX_IMAGES = 15;
+export const ONBOARDING_SCAN_MAX_IMAGES = 30;
+const MAX_IMAGES = ONBOARDING_SCAN_MAX_IMAGES;
 const MAX_EDGE = 1600;
 const JPEG_QUALITY = 0.82;
 
-async function resizeImageFile(file: File): Promise<File> {
+export async function resizeImageFile(file: File): Promise<File> {
   if (!file.type.startsWith("image/")) return file;
 
   const bitmap = await createImageBitmap(file);
@@ -55,6 +57,7 @@ interface Props {
   step: OnboardingParseStep;
   hasApiKey: boolean;
   disabled?: boolean;
+  enablePaste?: boolean;
   onParsed: (result: OnboardingParseResult) => void;
 }
 
@@ -62,10 +65,12 @@ export default function OnboardingScreenshotScan({
   step,
   hasApiKey,
   disabled,
+  enablePaste = false,
   onParsed,
 }: Props) {
   const t = useTranslations("onboarding");
   const tImport = useTranslations("import");
+  const tErrors = useTranslations("errors");
   const inputRef = useRef<HTMLInputElement>(null);
   const [queue, setQueue] = useState<QueuedImage[]>([]);
   const [busy, setBusy] = useState(false);
@@ -206,7 +211,11 @@ export default function OnboardingScreenshotScan({
       onParsed(result);
       clearQueue();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t("aiError");
+      const message = isApiError(err)
+        ? translateError(err, tErrors, "aiFailed")
+        : err instanceof Error
+        ? err.message
+        : t("aiError");
       setError(message);
       setStatus(null);
     } finally {
@@ -217,6 +226,26 @@ export default function OnboardingScreenshotScan({
   const atMax = queue.length >= MAX_IMAGES;
   const canPick = !busy && !disabled && !atMax;
   const dragDepth = useRef(0);
+
+  const pasteStateRef = useRef({ active: false, addFiles });
+  pasteStateRef.current = { active: Boolean(enablePaste && !busy && !disabled), addFiles };
+
+  useEffect(() => {
+    if (!enablePaste) return;
+    function onPaste(e: ClipboardEvent) {
+      if (e.defaultPrevented || !pasteStateRef.current.active) return;
+      const items = Array.from(e.clipboardData?.items ?? []);
+      const images = items
+        .filter((it) => it.kind === "file" && it.type.startsWith("image/"))
+        .map((it) => it.getAsFile())
+        .filter((f): f is File => f !== null);
+      if (images.length === 0) return;
+      e.preventDefault();
+      pasteStateRef.current.addFiles(images);
+    }
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [enablePaste]);
 
   return (
     <div

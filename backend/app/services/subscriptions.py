@@ -108,15 +108,27 @@ def _parse_as_of(as_of: str | None) -> datetime:
     return _calendar_day(datetime.utcnow())
 
 
+async def _find_subscription_for_occurrence(
+    db: AsyncIOMotorDatabase,
+    occ: dict,
+    cache: dict[str, dict | None] | None = None,
+) -> dict | None:
+    sub_oid = _as_object_id(occ.get("subscription_id"))
+    if not sub_oid:
+        return None
+    key = str(sub_oid)
+    if cache is not None and key in cache:
+        return cache[key]
+    sub = await db[SUBS_COL].find_one({"_id": sub_oid})
+    if cache is not None:
+        cache[key] = sub
+    return sub
+
+
 async def _subscription_cycle_for_occurrence(
     db: AsyncIOMotorDatabase, occ: dict
 ) -> BillingCycle:
-    sub_oid = occ.get("subscription_id")
-    sub = None
-    if isinstance(sub_oid, ObjectId):
-        sub = await db[SUBS_COL].find_one({"_id": sub_oid})
-    elif isinstance(sub_oid, str) and ObjectId.is_valid(sub_oid):
-        sub = await db[SUBS_COL].find_one({"_id": ObjectId(sub_oid)})
+    sub = await _find_subscription_for_occurrence(db, occ)
     if sub:
         return BillingCycle(sub["cycle"])
     return BillingCycle.MONTHLY
@@ -186,11 +198,66 @@ def amount_for_due_date(subscription: dict, due: datetime) -> float:
     return regular
 
 
+def _days_in_month(year: int, month: int) -> int:
+    return [
+        31,
+        29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28,
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31,
+    ][month - 1]
+
+
 def _month_bounds(month: str) -> tuple[datetime, datetime]:
     year, mon = (int(p) for p in month.split("-"))
     start = datetime(year, mon, 1)
     end = datetime(year + 1, 1, 1) if mon == 12 else datetime(year, mon + 1, 1)
     return start, end
+
+
+def due_date_for_month(subscription: dict, month: str) -> datetime:
+    """Resolve the subscription's representative due date inside `month` (YYYY-MM)."""
+    start, end = _month_bounds(month)
+    next_due = subscription.get("next_due_date")
+    if isinstance(next_due, datetime):
+        next_day = _calendar_day(next_due)
+        if start <= next_day < end:
+            return next_day
+
+    anchor = next_due if isinstance(next_due, datetime) else subscription["start_date"]
+    anchor_day = _calendar_day(anchor)
+
+    cycle_val = subscription.get("cycle", BillingCycle.MONTHLY.value)
+    cycle = (
+        cycle_val
+        if isinstance(cycle_val, BillingCycle)
+        else BillingCycle(cycle_val)
+    )
+    step_days: int | None = None
+    if cycle == BillingCycle.WEEKLY:
+        step_days = 7
+    elif cycle == BillingCycle.BIWEEKLY:
+        step_days = 14
+    elif cycle == BillingCycle.EVERY_X_DAYS:
+        interval = subscription.get("interval_days")
+        step_days = int(interval) if interval and interval > 0 else 7
+
+    if step_days:
+        delta = (start - anchor_day).days
+        steps = -((-delta) // step_days)
+        candidate = anchor_day + timedelta(days=steps * step_days)
+        if start <= candidate < end:
+            return candidate
+
+    day = min(anchor_day.day, _days_in_month(start.year, start.month))
+    return datetime(start.year, start.month, day)
 
 
 def _hide_from(sub: dict) -> datetime | None:
@@ -522,6 +589,7 @@ async def get_subscription_history(
         )
 
     regular_price = float(sub["amount"])
+    promo_amount = sub.get("promo_amount")
     promo_end = sub.get("promo_end_date")
     total_paid = 0.0
     regular_total = 0.0
@@ -531,11 +599,16 @@ async def get_subscription_history(
         amt = float(tx["amount"])
         total_paid += amt
         due = tx.get("date")
-        if (
-            promo_end
+        in_promo_window = (
+            promo_end is not None
             and isinstance(due, datetime)
             and _calendar_day(due) <= _calendar_day(promo_end)
-        ):
+        ) or (
+            promo_end is None
+            and promo_amount is not None
+            and amt < regular_price
+        )
+        if in_promo_window:
             regular_total += regular_price
             promo_payments += 1
         else:
@@ -598,11 +671,19 @@ async def monthly_subscription_summary(
         pending_query["currency"] = currency
 
     pending = await db[OCC_COL].find(pending_query).to_list(length=200)
+    sub_cache: dict[str, dict | None] = {}
     for occ in pending:
         cur = occ["currency"]
-        cycle = await _subscription_cycle_for_occurrence(db, occ)
+        sub = await _find_subscription_for_occurrence(db, occ, sub_cache)
+        cycle = BillingCycle(sub["cycle"]) if sub else BillingCycle.MONTHLY
+        due = occ.get("due_date")
+        occ_amount = (
+            amount_for_due_date(sub, due)
+            if sub and isinstance(due, datetime)
+            else float(occ["amount"])
+        )
         bucket = inst_totals if cycle == BillingCycle.INSTALLMENT else sub_totals
-        bucket[cur] = bucket.get(cur, 0.0) + float(occ["amount"])
+        bucket[cur] = bucket.get(cur, 0.0) + occ_amount
 
     tx_query: dict = {
         **_owner_clause(owner_id, owner_ids),
@@ -703,7 +784,17 @@ async def generate_occurrences(
         exists = await db[OCC_COL].find_one(
             {"subscription_id": sub_id, "due_date": due}
         )
-        if not exists:
+        expected_amount = amount_for_due_date(subscription, due)
+        if exists:
+            if (
+                exists.get("status") == OccurrenceStatus.PENDING.value
+                and float(exists.get("amount", -1)) != expected_amount
+            ):
+                await db[OCC_COL].update_one(
+                    {"_id": exists["_id"]},
+                    {"$set": {"amount": expected_amount}},
+                )
+        else:
             month_start = datetime(due.year, due.month, 1)
             month_end = (
                 datetime(due.year + 1, 1, 1)
@@ -724,7 +815,7 @@ async def generate_occurrences(
                         "account_type": subscription["account_type"],
                         "shared_group_id": subscription.get("shared_group_id"),
                         "due_date": due,
-                        "amount": amount_for_due_date(subscription, due),
+                        "amount": expected_amount,
                         "currency": subscription["currency"],
                         "status": OccurrenceStatus.PENDING.value,
                         "transaction_id": None,
@@ -870,13 +961,19 @@ async def materialize_due_occurrences(
             continue
 
         # A $0 (promo) charge is a paid period, not an expense: no transaction.
-        if float(claimed["amount"]) > 0:
+        due_amount = amount_for_due_date(sub, claimed["due_date"])
+        if float(claimed.get("amount", -1)) != due_amount:
+            await db[OCC_COL].update_one(
+                {"_id": claimed["_id"]},
+                {"$set": {"amount": due_amount}},
+            )
+        if due_amount > 0:
             tx_owner = claimed.get("owner_id") or sub.get("owner_id") or ids[0]
             counter_acc = sub.get("counter_account_id")
             is_transfer_kind = bool(counter_acc) or sub.get("category") == "자산 이동/카드"
             tx_doc = {
                 "date": claimed["due_date"],
-                "amount": claimed["amount"],
+                "amount": due_amount,
                 "currency": claimed["currency"],
                 "type": TransactionType.EXPENSE.value,
                 "account_type": sub["account_type"],
@@ -971,11 +1068,26 @@ async def list_pending_occurrences(
     else:
         query["due_date"] = {"$gte": today}
 
-    # $0 (promo) charges stay on the fixed expenses list but not on the calendar or dashboard.
-    query["amount"] = {"$gt": 0}
-
-    docs = await db[OCC_COL].find(query).sort("due_date", 1).to_list(length=100)
-    return docs
+    docs = await db[OCC_COL].find(query).sort("due_date", 1).to_list(length=200)
+    sub_cache: dict[str, dict | None] = {}
+    visible: list[dict] = []
+    for doc in docs:
+        sub = await _find_subscription_for_occurrence(db, doc, sub_cache)
+        due = doc.get("due_date")
+        effective_amount = (
+            amount_for_due_date(sub, due)
+            if sub and isinstance(due, datetime)
+            else float(doc.get("amount", 0))
+        )
+        # $0 (promo) charges stay on the fixed expenses list but not on the calendar or dashboard.
+        if effective_amount <= 0:
+            continue
+        if float(doc.get("amount", -1)) != effective_amount:
+            doc = {**doc, "amount": effective_amount}
+        visible.append(doc)
+        if len(visible) >= 100:
+            break
+    return visible
 
 
 async def skip_occurrence(

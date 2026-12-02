@@ -221,20 +221,39 @@ async function sendWithToken(url: string, init: RequestInit): Promise<Response> 
   }
 }
 
+function parseRetryAfter(res: Response): number | undefined {
+  const raw = res.headers.get("Retry-After");
+  if (!raw) return undefined;
+  const seconds = Number.parseInt(raw, 10);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
+
 /**
  * fetch() with the access token. On 401 it renews the session once and
  * retries; if renewal fails the session is over. Network and server failures
  * throw ApiError("network" | "serverUnavailable") and keep the session.
+ * HTTP 429 throws ApiError("tooManyRequests") directly so callers show a
+ * translated rate-limit message.
  */
 async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
   let res: Response | null = null;
   if (getToken()) {
     res = await sendWithToken(url, init);
-    if (res.status !== 401) return res;
+    if (res.status !== 401) {
+      if (res.status === 429) {
+        throw new ApiError("tooManyRequests", parseRetryAfter(res));
+      }
+      return res;
+    }
   }
   if (await refreshSession()) {
     res = await sendWithToken(url, init);
-    if (res.status !== 401) return res;
+    if (res.status !== 401) {
+      if (res.status === 429) {
+        throw new ApiError("tooManyRequests", parseRetryAfter(res));
+      }
+      return res;
+    }
   }
   expireSession();
   return res ?? new Response(null, { status: 401 });
@@ -749,7 +768,7 @@ export interface UserSettings {
   /** Months (YYYY-MM) that start without last month's overspend deducted. */
   budget_carry_skipped?: Partial<Record<AccountType, string[]>>;
   dashboard_layout?: DashboardLayout;
-  dashboard_layouts?: Partial<Record<"CAD" | "KRW", DashboardLayout>>;
+  dashboard_layouts?: Partial<Record<LedgerScope, DashboardLayout>>;
   spending_excluded_categories?: string[];
   /** Account ids left out of the budget; null/absent = savings accounts. */
   spending_excluded_accounts?: string[] | null;
@@ -1037,6 +1056,44 @@ export interface ExchangeRate {
   source?: string;
 }
 
+/** Fallback rates matching backend/app/services/exchange.py when /api/exchange-rate is unavailable. */
+export const FALLBACK_EXCHANGE_RATE = {
+  cad_krw: 1000,
+  krw_cad: 1 / 1000,
+  usd_krw: 1350,
+  krw_usd: 1 / 1350,
+  usd_cad: 1.35,
+  cad_usd: 1 / 1.35,
+} as const;
+
+/** Convert an amount between CAD, KRW, and USD using live rates with safe fallbacks. */
+export function convertCurrency(
+  amount: number,
+  from: string,
+  to: Currency,
+  rate: ExchangeRate | null
+): number {
+  if (from === to || amount === 0) return amount;
+  const cadKrw = rate?.cad_krw || FALLBACK_EXCHANGE_RATE.cad_krw;
+  const krwCad = rate?.krw_cad || 1 / cadKrw;
+  const usdKrw = rate?.usd_krw || FALLBACK_EXCHANGE_RATE.usd_krw;
+  const krwUsd = rate?.krw_usd || 1 / usdKrw;
+  const usdCad = rate?.usd_cad || FALLBACK_EXCHANGE_RATE.usd_cad;
+  const cadUsd = rate?.cad_usd || 1 / usdCad;
+
+  if (to === "CAD") {
+    if (from === "KRW") return amount * krwCad;
+    if (from === "USD") return amount * usdCad;
+  } else if (to === "KRW") {
+    if (from === "CAD") return amount * cadKrw;
+    if (from === "USD") return amount * usdKrw;
+  } else if (to === "USD") {
+    if (from === "CAD") return amount * cadUsd;
+    if (from === "KRW") return amount * krwUsd;
+  }
+  return amount;
+}
+
 export async function fetchExchangeRate(): Promise<ExchangeRate> {
   const res = await apiFetch(`${API_BASE_URL}/api/exchange-rate`, {
     headers: authHeaders(),
@@ -1083,8 +1140,17 @@ export async function fetchNetWorth(filters: {
 }
 
 async function readApiError(res: Response, fallbackCode: string): Promise<never> {
+  if (res.status === 429) {
+    throw new ApiError("tooManyRequests", parseRetryAfter(res));
+  }
+  if (res.status === 413) {
+    throw new ApiError("fileTooLarge");
+  }
   const body = await res.json().catch(() => null);
   if (body && typeof body.detail === "string") {
+    if (body.detail.startsWith("errors.")) {
+      throw new ApiError(body.detail.slice("errors.".length));
+    }
     throw new Error(body.detail);
   }
   throw new ApiError(fallbackCode);
@@ -1868,24 +1934,12 @@ export function subscriptionSourceLabel(
   return cycle === "installment" ? "할부" : "구독";
 }
 
-export function subscriptionDisplayAmount(sub: Subscription): number {
-  const regular = sub.amount;
-  if (sub.promo_amount == null) return regular;
-  // No end date → promo stays on until the user sets one.
-  if (!sub.promo_end_date) return sub.promo_amount;
-  const today = localDateKey(new Date());
-  const end = String(sub.promo_end_date).slice(0, 10);
-  if (today <= end) return sub.promo_amount;
-  return regular;
-}
-
-export function isPromoActive(sub: Subscription): boolean {
-  if (sub.promo_amount == null) return false;
-  if (!sub.promo_end_date) return true;
-  const today = localDateKey(new Date());
-  const end = String(sub.promo_end_date).slice(0, 10);
-  return today <= end;
-}
+export {
+  isPromoActive,
+  subscriptionDisplayAmount,
+  subscriptionPromoReferenceDate,
+  type PromoSubscriptionLike,
+} from "./subscription-promo";
 
 /** Infer listing currency from Yahoo exchange suffix. */
 export function inferCurrencyFromTicker(ticker: string): Currency | null {
@@ -1900,13 +1954,6 @@ export function inferCurrencyFromTicker(ticker: string): Currency | null {
     return "CAD";
   }
   return null;
-}
-
-function localDateKey(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
 }
 
 /** Infer CA/KR tab for legacy accounts without country. */
@@ -2064,13 +2111,7 @@ export async function createInvitation(
       shared_ledger_start_date: sharedLedgerStartDate,
     }),
   });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    if (body && typeof body.detail === "string") {
-      throw new Error(body.detail);
-    }
-    throw new ApiError("createInvitation");
-  }
+  if (!res.ok) await readApiError(res, "createInvitation");
   return (await res.json()) as InvitationOut;
 }
 
@@ -2304,7 +2345,8 @@ async function parseOneReceiptOrStatement(
     headers: { ...authHeaders() },
     body: formData,
   });
-  if (!res.ok || !res.body) throw new ApiError("aiFailed");
+  if (!res.ok) await readApiError(res, "aiFailed");
+  if (!res.body) throw new ApiError("aiFailed");
 
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -2388,10 +2430,7 @@ export async function parseReceiptItems(
     headers: { ...authHeaders() },
     body: formData,
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => null);
-    throw new Error(err?.detail || "Line items extraction failed");
-  }
+  if (!res.ok) await readApiError(res, "aiFailed");
   const data = await res.json();
   return (data.items || []) as TransactionItem[];
 }
@@ -2502,7 +2541,7 @@ export async function saveSpendingAccountExclusions(
 }
 
 export async function saveDashboardLayout(
-  country: "CAD" | "KRW",
+  country: LedgerScope,
   layout: DashboardLayout
 ): Promise<UserSettings> {
   const res = await fetch(`${API_BASE_URL}/api/settings/dashboard-layout`, {
@@ -2717,12 +2756,9 @@ export async function parseOnboardingScreenshots(
       body: formData,
     }
   );
-  if (!res.ok) {
-    const err = await res.json().catch(() => null);
-    throw new Error(err?.detail || "Onboarding screenshot parse failed");
-  }
+  if (!res.ok) await readApiError(res, "aiFailed");
   if (!res.body) {
-    throw new Error("Onboarding screenshot parse failed");
+    throw new ApiError("aiFailed");
   }
 
   const reader = res.body.getReader();

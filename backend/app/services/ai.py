@@ -986,7 +986,7 @@ async def parse_files_in_batches(
     return outcomes
 
 
-ONBOARDING_MAX_IMAGES = 15
+ONBOARDING_MAX_IMAGES = 30
 ONBOARDING_STEPS = ("assets", "subscriptions", "brokerage")
 
 
@@ -1274,10 +1274,13 @@ async def parse_onboarding_screenshots_stream(
     if not files:
         yield {"event": "error", "error": "No images provided"}
         return
-    if len(files) > ONBOARDING_MAX_IMAGES:
+    from app.config import get_settings
+
+    max_images = get_settings().ai_onboarding_max_files
+    if len(files) > max_images:
         yield {
             "event": "error",
-            "error": f"Maximum {ONBOARDING_MAX_IMAGES} images allowed",
+            "error": f"Maximum {max_images} images allowed",
         }
         return
 

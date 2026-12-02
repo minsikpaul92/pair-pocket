@@ -220,7 +220,7 @@ class BudgetCarryBody(BaseModel):
 
 
 class DashboardLayoutBody(BaseModel):
-    country: str = Field(pattern="^(CAD|KRW)$")
+    country: str = Field(pattern="^(CAD|KRW|ALL)$")
     order: list[str] = Field(default_factory=list, max_length=30)
     hidden: list[str] = Field(default_factory=list, max_length=30)
     sizes: dict[str, Literal["half", "full"]] = Field(default_factory=dict, max_length=30)
