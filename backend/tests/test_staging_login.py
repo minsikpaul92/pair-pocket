@@ -278,7 +278,10 @@ def test_demo_preset_fills_both_couples_in_their_language(env):
             assert settings["onboarding_personal_completed"] is True
             # The demo has a Korean account, so Korea is on in both languages.
             assert settings["enabled_countries"] == ["CA", "KR"]
+            assert settings["budgets"]["personal"]["CAD"] > 0
+            assert settings["budgets"]["personal"]["KRW"] > 0
             assert settings["budgets"]["shared"]["CAD"] > 0
+            assert settings["budgets"]["shared"]["KRW"] > 0
     assert users["tester3"]["name"] == "Alex Morgan"
     assert users["tester1"]["name"] == "김민준"
     sign_in(env, "tester3")  # signing in keeps the demo name
@@ -291,9 +294,15 @@ def test_demo_preset_fills_both_couples_in_their_language(env):
         return {doc["name"]: doc for doc in docs}
 
     tester3 = account_names("tester3")
-    assert {"TD Chequing", "TD Visa", "TD Savings", "Tangerine Joint Chequing"} <= set(
-        tester3
-    )
+    assert {
+        "TD Chequing",
+        "TD Visa",
+        "TD Savings",
+        "Tangerine Joint Chequing",
+        "Shinhan Joint Chequing",
+    } <= set(tester3)
+    assert tester3["Shinhan Joint Chequing"]["currency"] == "KRW"
+    assert tester3["Shinhan Joint Chequing"]["account_type"] == "shared"
     assert tester3["Wealthsimple TFSA"]["currency"] == "CAD"
     assert tester3["Kiwoom Securities"]["currency"] == "KRW"
     assert tester3["Kiwoom Securities"]["country"] == "KR"
@@ -320,6 +329,7 @@ def test_demo_preset_fills_both_couples_in_their_language(env):
             ), entry
         shared = [e for e in entries if e["account_type"] == "shared"]
         assert all(e["shared_group_id"] == group_id for e in shared)
+        assert {e["currency"] for e in shared} == {"CAD", "KRW"}
         # Both partners fund the joint account; the shared income comes with it.
         assert len([e for e in shared if e["type"] == "income"]) == 2
         expense_categories = {
@@ -343,8 +353,9 @@ def test_demo_preset_fills_both_couples_in_their_language(env):
         )
 
     subscriptions = run(env.db.subscriptions.find({}).to_list(None))
-    assert len(subscriptions) == 6
-    assert len([s for s in subscriptions if s["is_fixed_bill"]]) == 4
+    assert len(subscriptions) == 10
+    assert len([s for s in subscriptions if s["is_fixed_bill"]]) == 8
+    assert {s["currency"] for s in subscriptions} == {"CAD", "KRW"}
     assert "Netflix" in {s["name"] for s in subscriptions}
     assert run(env.db.notifications.count_documents({})) == 0
     assert_nothing_after_today(env)

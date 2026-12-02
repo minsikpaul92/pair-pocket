@@ -130,6 +130,12 @@ function KindIcon({ kind }: { kind: FinancialAccountKind }) {
   return <Landmark className="h-4 w-4 text-gray-500 dark:text-gray-400 shrink-0" />;
 }
 
+function currencyFlag(currency: Currency): string {
+  if (currency === "CAD") return "🇨🇦";
+  if (currency === "KRW") return "🇰🇷";
+  return "🇺🇸";
+}
+
 export default function DashboardView({
   month,
   version,
@@ -639,7 +645,13 @@ export default function DashboardView({
           0
         ),
         currency: target,
-        label: list.map((a) => a.nickname || a.name).join(" · "),
+        label: list
+          .map((a) =>
+            scope === "ALL"
+              ? `${currencyFlag(a.currency)} ${a.nickname || a.name}`
+              : a.nickname || a.name
+          )
+          .join(" · "),
       };
     }
     let total = 0;
@@ -657,7 +669,12 @@ export default function DashboardView({
       found = true;
       total += convertNative(entry.balance, entry.currency, target);
       const account = accountById.get(id);
-      if (account) labels.push(accountLabel(account));
+      if (account) {
+        const name = accountLabel(account);
+        labels.push(
+          scope === "ALL" ? `${currencyFlag(entry.currency)} ${name}` : name
+        );
+      }
     }
     return found
       ? { amount: total, currency: target, label: labels.join(" · ") }
@@ -675,10 +692,12 @@ export default function DashboardView({
     let base = 0;
     let overspend = 0;
     let configured = false;
+    const parts: { currency: BudgetCurrency; amount: number }[] = [];
     for (const c of budgetCurrencies) {
       const amount = saved[c] ?? 0;
       if (amount <= 0) continue;
       configured = true;
+      parts.push({ currency: c, amount });
       const over = Math.max(0, (prevStats[c]?.adjusted_expense ?? 0) - amount);
       base += convertNative(amount, c, target);
       overspend += convertNative(over, c, target);
@@ -692,6 +711,7 @@ export default function DashboardView({
       skipped,
       effective: Math.max(0, base - carry),
       currency: target,
+      parts,
     };
   }, [userSettings, prevStats, accountType, scope, display, convertNative, monthStr]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -908,6 +928,13 @@ export default function DashboardView({
           </button>
         ) : (
           <>
+            {scope === "ALL" && budget.parts.length > 0 && (
+              <p className="mt-1 text-xs leading-snug tabular-nums text-gray-500 dark:text-gray-400">
+                {budget.parts
+                  .map((p) => `${currencyFlag(p.currency)} ${fmt(p.amount, p.currency)}`)
+                  .join(" · ")}
+              </p>
+            )}
             {budget.carry > 0 && (
               <p className="mt-1 text-xs leading-snug text-red-500">
                 {tDashboard("budgetCarry", {
@@ -936,6 +963,16 @@ export default function DashboardView({
         <p className="mt-1 text-xl font-bold tracking-tight tabular-nums text-gray-900 dark:text-white">
           {flow ? fmt(flow.expense, flow.currency) : "\u2014"}
         </p>
+        {scope === "ALL" && flow && (cadStats || krwStats) && (
+          <p className="mt-1 text-xs leading-snug tabular-nums text-gray-500 dark:text-gray-400">
+            {[
+              cadStats ? `${currencyFlag("CAD")} ${fmt(cadStats.adjusted_expense, "CAD")}` : null,
+              krwStats ? `${currencyFlag("KRW")} ${fmt(krwStats.adjusted_expense, "KRW")}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
         {flow && budget.configured && (
           <>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
@@ -990,6 +1027,7 @@ export default function DashboardView({
         {fixedItems.map((s) => (
           <li key={s.id} className="py-2">
             <p className="truncate text-xs font-medium text-gray-800 dark:text-gray-100">
+              {scope === "ALL" ? `${currencyFlag(s.currency)} ` : ""}
               {s.name}
             </p>
             <div className="mt-0.5 flex items-baseline justify-between gap-1 text-xs">
@@ -1013,6 +1051,7 @@ export default function DashboardView({
         {expenseItems.map((tx) => (
           <li key={tx.id} className="py-2">
             <p className="truncate text-xs font-medium text-gray-800 dark:text-gray-100">
+              {scope === "ALL" ? `${currencyFlag(tx.currency)} ` : ""}
               {realMerchant(tx.merchant) || translateCategory(tx.category, tCategories)}
             </p>
             <div className="mt-0.5 flex items-baseline justify-between gap-1 text-xs">
