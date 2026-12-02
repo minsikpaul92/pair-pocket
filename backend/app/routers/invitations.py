@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.config import get_settings
+from app.core.rate_limit import enforce_invite_limit
 from app.core.security import get_current_user
 from app.database import get_database
 from app.models.invitation import (
@@ -146,6 +147,8 @@ async def create_invitation(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="상대방이 이미 다른 파트너와 연결되어 있습니다.",
         )
+
+    await enforce_invite_limit(db, current_user.id)
 
     # One active pending invite per inviter.
     await db[COLLECTION].update_many(

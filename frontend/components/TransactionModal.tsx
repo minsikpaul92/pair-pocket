@@ -85,7 +85,7 @@ import {
 import { isSubscriptionEntry, translateCategory, translateSubCategory } from "@/lib/category-i18n";
 import { showToast } from "@/components/ui/toast";
 import { dayKey, parseDate, scanDate } from "@/lib/date";
-import { translateError } from "@/lib/errors";
+import { isApiError, translateError } from "@/lib/errors";
 import { translateSubscriptionSource } from "@/lib/subscription-i18n";
 
 const TIP_SUB_CATEGORIES = new Set(["외식/배달", "카페/간식"]);
@@ -545,7 +545,13 @@ export default function TransactionModal({
         setError("세부 품목을 인식하지 못했습니다.");
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "세부 품목 분석 중 오류가 발생했습니다.");
+      setError(
+        isApiError(err)
+          ? translateError(err, tErrors, "aiFailed")
+          : err instanceof Error
+          ? err.message
+          : "세부 품목 분석 중 오류가 발생했습니다."
+      );
     } finally {
       setItemsScanning(false);
       if (itemsScanInputRef.current) itemsScanInputRef.current.value = "";
@@ -565,7 +571,13 @@ export default function TransactionModal({
         setError("기존 영수증 사진에서 세부 품목을 인식하지 못했습니다.");
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "세부 품목 분석 중 오류가 발생했습니다.");
+      setError(
+        isApiError(err)
+          ? translateError(err, tErrors, "aiFailed")
+          : err instanceof Error
+          ? err.message
+          : "세부 품목 분석 중 오류가 발생했습니다."
+      );
     } finally {
       setItemsScanning(false);
     }
@@ -1232,7 +1244,13 @@ export default function TransactionModal({
       applyParsedTransaction(parsed);
       setScanHint(tTx("scanFilled"));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : tTx("scanFailed"));
+      setError(
+        isApiError(err)
+          ? translateError(err, tErrors, "aiFailed")
+          : err instanceof Error
+          ? err.message
+          : tTx("scanFailed")
+      );
     } finally {
       setScanning(false);
       if (scanInputRef.current) scanInputRef.current.value = "";

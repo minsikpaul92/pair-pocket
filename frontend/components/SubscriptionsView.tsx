@@ -40,7 +40,7 @@ import {
   translateSubscriptionTracking,
 } from "@/lib/subscription-i18n";
 import { translateCategory, translateSubCategory } from "@/lib/category-i18n";
-import { translateError } from "@/lib/errors";
+import { isApiError, translateError } from "@/lib/errors";
 
 interface Props {
   scope: LedgerScope;
@@ -379,7 +379,13 @@ export default function SubscriptionsView({
       setInitialParse(result);
       setShowRegister(true);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Scan failed");
+      alert(
+        isApiError(err)
+          ? translateError(err, tErrors, "aiFailed")
+          : err instanceof Error
+          ? err.message
+          : "Scan failed"
+      );
     } finally {
       setScanning(false);
       e.target.value = "";

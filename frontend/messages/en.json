@@ -765,7 +765,10 @@
     "testLoginFailed": "Wrong test account or password.",
     "aiQuota": "Too many AI requests right now. Try again in about a minute.",
     "aiNoKey": "No Gemini API key yet. Add one in Settings first.",
-    "aiFailed": "The AI couldn't read these photos. Please try again."
+    "aiFailed": "The AI couldn't read these photos. Please try again.",
+    "tooManyRequests": "Too many requests. Please try again later.",
+    "fileTooLarge": "The file is too large to upload.",
+    "tooManyFiles": "Too many files selected at once."
   },
   "stocks": {
     "tabName": "Stocks",

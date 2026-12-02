@@ -765,7 +765,10 @@
     "testLoginFailed": "테스트 계정 또는 비밀번호가 올바르지 않습니다.",
     "aiQuota": "지금 AI 분석 요청이 많아요. 1분쯤 뒤에 다시 시도해 주세요.",
     "aiNoKey": "Gemini API 키가 없어요. 설정에서 키를 먼저 등록해 주세요.",
-    "aiFailed": "AI가 사진을 분석하지 못했어요. 다시 시도해 주세요."
+    "aiFailed": "AI가 사진을 분석하지 못했어요. 다시 시도해 주세요.",
+    "tooManyRequests": "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    "fileTooLarge": "파일 크기가 너무 커서 업로드할 수 없습니다.",
+    "tooManyFiles": "한 번에 업로드할 수 있는 파일 수를 초과했습니다."
   },
   "stocks": {
     "tabName": "증권",
