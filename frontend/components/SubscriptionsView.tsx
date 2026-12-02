@@ -164,9 +164,16 @@ function PendingSection({
                   {formatSubscriptionDate(occ.due_date, locale)}
                 </p>
               </div>
-              <p className={`text-sm font-semibold tabular-nums whitespace-nowrap ${tone}`}>
-                {formatAmount(occ.amount, occ.currency)}
-              </p>
+              <div className="text-right shrink-0">
+                <p className={`text-sm font-semibold tabular-nums whitespace-nowrap ${tone}`}>
+                  {formatAmount(occ.amount, occ.currency)}
+                </p>
+                {sub && isPromoActive(sub, occ.due_date) && occ.amount !== sub.amount && (
+                  <p className="text-xs text-gray-500 dark:text-gray-400 line-through tabular-nums">
+                    {formatAmount(sub.amount, occ.currency)}
+                  </p>
+                )}
+              </div>
             </button>
             <button
               type="button"
@@ -440,8 +447,8 @@ export default function SubscriptionsView({
   }, [focusSubscriptionId, focusCancelAction, subscriptions, onFocusHandled, onChanged]);
 
   function renderSubscription(sub: Subscription, showFlag: boolean) {
-    const displayAmount = subscriptionDisplayAmount(sub);
-    const promoOn = isPromoActive(sub);
+    const displayAmount = subscriptionDisplayAmount(sub, month);
+    const promoOn = isPromoActive(sub, month);
     const sourceLabel = translateSubscriptionSource(sub, t);
 
     return (
@@ -496,10 +503,11 @@ export default function SubscriptionsView({
                   {t("hiddenAfter")}
                 </p>
               )}
-            {promoOn && sub.promo_end_date && (
+            {promoOn && (
               <p className="mt-0.5 text-xs text-emerald-600 dark:text-emerald-400">
-                {t("promoUntil")} ~{" "}
-                {formatSubscriptionDate(sub.promo_end_date, locale)}
+                {sub.promo_end_date
+                  ? `${t("promoUntil")} ~ ${formatSubscriptionDate(sub.promo_end_date, locale)}`
+                  : t("promoActive")}
               </p>
             )}
           </div>
@@ -507,7 +515,7 @@ export default function SubscriptionsView({
             <p className="text-sm font-bold tabular-nums whitespace-nowrap">
               {formatAmount(displayAmount, sub.currency)}
             </p>
-            {promoOn && (
+            {promoOn && displayAmount !== sub.amount && (
               <p className="text-xs text-gray-500 dark:text-gray-400 line-through tabular-nums">
                 {formatAmount(sub.amount, sub.currency)}
               </p>

@@ -30,6 +30,7 @@ from app.services.access import (
 )
 from app.services.subscriptions import (
     amount_for_due_date,
+    due_date_for_month,
     generate_occurrences,
     get_subscription_history,
     installment_end_date,
@@ -149,15 +150,20 @@ async def list_subscriptions(
     today = datetime.utcnow()
     filtered: list[dict] = []
     for doc in docs:
-        if hide_zero and (
-            amount_for_due_date(doc, doc.get("next_due_date") or doc["start_date"]) <= 0
-        ):
-            continue
         if month:
-            if subscription_visible_in_month(doc, month):
-                filtered.append(doc)
-        elif subscription_visible_now(doc, today):
-            filtered.append(doc)
+            if not subscription_visible_in_month(doc, month):
+                continue
+        elif not subscription_visible_now(doc, today):
+            continue
+        if hide_zero:
+            ref_due = (
+                due_date_for_month(doc, month)
+                if month
+                else (doc.get("next_due_date") or doc["start_date"])
+            )
+            if amount_for_due_date(doc, ref_due) <= 0:
+                continue
+        filtered.append(doc)
     return [_serialize_sub(d) for d in filtered]
 
 
@@ -570,7 +576,7 @@ async def update_subscription(
                     "status": OccurrenceStatus.PENDING.value,
                 }
             )
-            .to_list(length=100)
+            .to_list(length=None)
         )
         for occ in pending:
             due = occ.get("due_date")
