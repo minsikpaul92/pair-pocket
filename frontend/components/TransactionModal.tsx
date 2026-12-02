@@ -304,7 +304,7 @@ export default function TransactionModal({
     previewUrl: string;
   };
 
-  const MAX_IMAGES = 15;
+  const MAX_IMAGES = 30;
   const [scanQueue, setScanQueue] = useState<QueuedScanImage[]>([]);
   const [scannedFile, setScannedFile] = useState<File | null>(null);
   const [dragOverModal, setDragOverModal] = useState(false);

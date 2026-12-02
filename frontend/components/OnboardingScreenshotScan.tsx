@@ -11,7 +11,7 @@ import {
 } from "@/lib/api";
 import { isApiError, translateError } from "@/lib/errors";
 
-const MAX_IMAGES = 15;
+const MAX_IMAGES = 30;
 const MAX_EDGE = 1600;
 const JPEG_QUALITY = 0.82;
 

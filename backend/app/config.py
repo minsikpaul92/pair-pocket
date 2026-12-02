@@ -75,15 +75,15 @@ class Settings(BaseSettings):
     # --- Upload size & file count caps ---
     # Enforced via read_capped() so no single upload can exhaust memory.
     ai_upload_max_bytes: int = 10 * 1024 * 1024  # 10 MiB per file
-    ai_parse_max_files: int = 15
-    ai_onboarding_max_files: int = 15
+    ai_parse_max_files: int = 30
+    ai_onboarding_max_files: int = 30
     bank_import_max_bytes: int = 1_000_000  # 1 MB per CSV
 
     # --- Per-user rate limits (fixed-window MongoDB counters with TTL) ---
     # Set to 0 to disable a specific limit.
     rate_limit_invites_per_day: int = 10
-    rate_limit_ai_per_minute: int = 20
-    rate_limit_uploads_per_hour: int = 100
+    rate_limit_ai_per_minute: int = 30
+    rate_limit_uploads_per_hour: int = 200
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
