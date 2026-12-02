@@ -221,8 +221,8 @@ export default function AppShell({ user, onLogout }: Props) {
   const [whatsNewUnseen, setWhatsNewUnseen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("accounts");
   const [scope, setScope] = useState<LedgerScope>("CAD");
-  // The dashboard shows one country at a time; under "All" it falls back to
-  // the Canada/Korea tab picked most recently.
+  // Per-country settings tabs cannot use "All", so they fall back to the
+  // Canada/Korea tab picked most recently.
   const [lastCountry, setLastCountry] = useState<"CAD" | "KRW">(() => {
     try {
       return window.localStorage.getItem(LAST_COUNTRY_KEY) === "KRW" ? "KRW" : "CAD";
@@ -236,7 +236,7 @@ export default function AppShell({ user, onLogout }: Props) {
     "CAD",
     "KRW",
   ]);
-  const dashboardScope: LedgerScope =
+  const fallbackCountryScope: LedgerScope =
     scope !== "ALL"
       ? scope
       : enabledScopes.includes(lastCountry)
@@ -700,16 +700,9 @@ export default function AppShell({ user, onLogout }: Props) {
     setView(next);
   }
 
-  // Opening the dashboard from "All" switches to the last used country.
   useEffect(() => {
-    if (tabsReady && view === "dashboard" && scope === "ALL") {
-      setScope(dashboardScope);
-    }
-  }, [view, tabsReady]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (countryOnly && scope === "ALL") setScope(dashboardScope);
-  }, [countryOnly, scope, dashboardScope]);
+    if (countryOnly && scope === "ALL") setScope(fallbackCountryScope);
+  }, [countryOnly, scope, fallbackCountryScope]);
 
   useEffect(() => {
     if (!scopeChanged.current) {
@@ -741,8 +734,13 @@ export default function AppShell({ user, onLogout }: Props) {
   useEffect(() => {
     if (!listPeriod || view !== "list") return;
     let active = true;
+    const effectivePeriod: ChartPeriod = {
+      start: listPeriod.start,
+      end: listPeriod.end,
+      currency: scope === "ALL" ? undefined : scope,
+    };
     loadChartRules(accountType)
-      .then((rules) => fetchChartTransactions(accountType, listPeriod, rules))
+      .then((rules) => fetchChartTransactions(accountType, effectivePeriod, rules))
       .then((rows) => {
         if (active) setChartListTxs(rows);
       })
@@ -752,7 +750,7 @@ export default function AppShell({ user, onLogout }: Props) {
     return () => {
       active = false;
     };
-  }, [listPeriod, view, accountType, version]);
+  }, [listPeriod, view, accountType, scope, version]);
 
   // Load ledger transactions / pending for the selected month & scope.
   useEffect(() => {
@@ -971,11 +969,6 @@ export default function AppShell({ user, onLogout }: Props) {
 
   const sidebarWidth = navCollapsed ? "md:w-16" : "md:w-60";
   const mainPad = navCollapsed ? "md:pl-16" : "md:pl-60";
-
-  const dashboardTransactions =
-    scope === "ALL"
-      ? transactions.filter((t) => t.currency === dashboardScope)
-      : transactions;
 
   return (
     <div className="min-h-dvh bg-gray-50 dark:bg-black">
@@ -1400,9 +1393,9 @@ export default function AppShell({ user, onLogout }: Props) {
             <DashboardView
               month={month}
               version={version}
-              scope={dashboardScope}
+              scope={scope}
               accountType={accountType}
-              transactions={dashboardTransactions}
+              transactions={transactions}
               onChanged={bumpVersion}
               onOpenSettings={() => {
                 setSettingsTab("dashboard");

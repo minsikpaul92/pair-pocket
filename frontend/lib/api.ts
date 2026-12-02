@@ -749,7 +749,7 @@ export interface UserSettings {
   /** Months (YYYY-MM) that start without last month's overspend deducted. */
   budget_carry_skipped?: Partial<Record<AccountType, string[]>>;
   dashboard_layout?: DashboardLayout;
-  dashboard_layouts?: Partial<Record<"CAD" | "KRW", DashboardLayout>>;
+  dashboard_layouts?: Partial<Record<LedgerScope, DashboardLayout>>;
   spending_excluded_categories?: string[];
   /** Account ids left out of the budget; null/absent = savings accounts. */
   spending_excluded_accounts?: string[] | null;
@@ -1035,6 +1035,44 @@ export interface ExchangeRate {
   date: string | null;
   stale: boolean;
   source?: string;
+}
+
+/** Fallback rates matching backend/app/services/exchange.py when /api/exchange-rate is unavailable. */
+export const FALLBACK_EXCHANGE_RATE = {
+  cad_krw: 1000,
+  krw_cad: 1 / 1000,
+  usd_krw: 1350,
+  krw_usd: 1 / 1350,
+  usd_cad: 1.35,
+  cad_usd: 1 / 1.35,
+} as const;
+
+/** Convert an amount between CAD, KRW, and USD using live rates with safe fallbacks. */
+export function convertCurrency(
+  amount: number,
+  from: string,
+  to: Currency,
+  rate: ExchangeRate | null
+): number {
+  if (from === to || amount === 0) return amount;
+  const cadKrw = rate?.cad_krw || FALLBACK_EXCHANGE_RATE.cad_krw;
+  const krwCad = rate?.krw_cad || 1 / cadKrw;
+  const usdKrw = rate?.usd_krw || FALLBACK_EXCHANGE_RATE.usd_krw;
+  const krwUsd = rate?.krw_usd || 1 / usdKrw;
+  const usdCad = rate?.usd_cad || FALLBACK_EXCHANGE_RATE.usd_cad;
+  const cadUsd = rate?.cad_usd || 1 / usdCad;
+
+  if (to === "CAD") {
+    if (from === "KRW") return amount * krwCad;
+    if (from === "USD") return amount * usdCad;
+  } else if (to === "KRW") {
+    if (from === "CAD") return amount * cadKrw;
+    if (from === "USD") return amount * usdKrw;
+  } else if (to === "USD") {
+    if (from === "CAD") return amount * cadUsd;
+    if (from === "KRW") return amount * krwUsd;
+  }
+  return amount;
 }
 
 export async function fetchExchangeRate(): Promise<ExchangeRate> {
@@ -2502,7 +2540,7 @@ export async function saveSpendingAccountExclusions(
 }
 
 export async function saveDashboardLayout(
-  country: "CAD" | "KRW",
+  country: LedgerScope,
   layout: DashboardLayout
 ): Promise<UserSettings> {
   const res = await fetch(`${API_BASE_URL}/api/settings/dashboard-layout`, {

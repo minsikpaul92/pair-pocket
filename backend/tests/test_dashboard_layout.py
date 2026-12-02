@@ -63,3 +63,22 @@ def test_hidden_kinds_are_saved_per_country(client):
 def test_checking_cannot_be_hidden(client):
     res = put_layout(client, balance_hidden_kinds=["checking"])
     assert res.status_code == 422
+
+
+def test_all_scope_layout_saved_independently(client):
+    res_cad = put_layout(client, country="CAD", hidden=["netWorth"])
+    assert res_cad.status_code == 200, res_cad.text
+    res_all = put_layout(
+        client,
+        country="ALL",
+        order=["netWorth", "balance"],
+        hidden=[],
+        balance_hidden_kinds=["cash"],
+    )
+    assert res_all.status_code == 200, res_all.text
+    layouts = client.get("/api/settings").json()["dashboard_layouts"]
+    assert layouts["CAD"]["hidden"] == ["netWorth"]
+    assert layouts["CAD"]["balance_hidden_kinds"] == []
+    assert layouts["ALL"]["order"] == ["netWorth", "balance"]
+    assert layouts["ALL"]["hidden"] == []
+    assert layouts["ALL"]["balance_hidden_kinds"] == ["cash"]
