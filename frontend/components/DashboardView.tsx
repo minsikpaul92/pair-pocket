@@ -52,6 +52,7 @@ import {
   UserSettings,
   StockHolding,
   accountLabel,
+  convertCurrency,
   isPromoActive,
   resolveDefaultAccountId,
   formatAmount,
@@ -67,7 +68,7 @@ import {
   DashboardCardId,
   ResolvedLayout,
   isHalfWidth,
-  resolveLayout,
+  resolveLayoutForScope,
   BALANCE_OPTIONAL_KINDS,
   type BalanceKind,
   scopeCurrencies,
@@ -131,6 +132,12 @@ function KindIcon({ kind }: { kind: FinancialAccountKind }) {
   return <Landmark className="h-4 w-4 text-gray-500 dark:text-gray-400 shrink-0" />;
 }
 
+function currencyFlag(currency: Currency): string {
+  if (currency === "CAD") return "🇨🇦";
+  if (currency === "KRW") return "🇰🇷";
+  return "🇺🇸";
+}
+
 export default function DashboardView({
   month,
   version,
@@ -171,16 +178,10 @@ export default function DashboardView({
   const [dragBrokerId, setDragBrokerId] = useState<string | null>(null);
   const [userSettings, setUserSettings] = useState<UserSettings | null>(null);
   const [layouts, setLayouts] = useState<
-    Partial<Record<BudgetCurrency, ResolvedLayout>>
+    Partial<Record<LedgerScope, ResolvedLayout>>
   >({});
-  // Card order/visibility is stored per country.
-  const layoutCountry = scopeCurrencies(scope)[0];
-  const layout =
-    layouts[layoutCountry] ??
-    resolveLayout(
-      userSettings?.dashboard_layouts?.[layoutCountry] ??
-        userSettings?.dashboard_layout
-    );
+  // Card order/visibility is stored per scope (CAD, KRW, or ALL).
+  const layout = layouts[scope] ?? resolveLayoutForScope(scope, userSettings);
   const [prevStats, setPrevStats] = useState<
     Partial<Record<BudgetCurrency, StatsSummary | null>>
   >({});
@@ -209,6 +210,7 @@ export default function DashboardView({
 
   useEffect(() => {
     if (!settingsReady) return;
+    let active = true;
     setLoading(true);
 
     const statsJobs: Promise<StatsSummary | null>[] = [];
@@ -268,6 +270,7 @@ export default function DashboardView({
       fetchStockHoldings(accountType).catch(() => []),
     ])
       .then(([cadS, krwS, cadW, krwW, usdW, r, accountList, holdingsList]) => {
+        if (!active) return;
         setCadStats(cadS as StatsSummary | null);
         setKrwStats(krwS as StatsSummary | null);
         setCadWorth(cadW as NetWorthSummary | null);
@@ -279,7 +282,13 @@ export default function DashboardView({
         if (scope === "CAD") setDisplay("CAD");
         else if (scope === "KRW") setDisplay("KRW");
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [monthStr, version, scope, accountType, settingsReady, excludeKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -356,26 +365,23 @@ export default function DashboardView({
         currency: "KRW" as Currency,
       };
     }
-    // ALL — convert into display currency
-    if (!cadStats || !krwStats || !rate) return null;
-
-    const convert = (amount: number, from: Currency, to: Currency) => {
-      if (from === to) return amount;
-      return from === "CAD" ? amount * rate.cad_krw : amount * rate.krw_cad;
-    };
-    const toDisplay = (cadVal: number, krwVal: number) =>
-      display === "CAD"
-        ? cadVal + convert(krwVal, "KRW", "CAD")
-        : krwVal + convert(cadVal, "CAD", "KRW");
+    // ALL — convert available ledgers into display currency (handles partial stats or missing live rate)
+    if (!cadStats && !krwStats) return null;
+    const sumField = (
+      field:
+        | "net_cashflow"
+        | "adjusted_expense"
+        | "total_income"
+        | "investment_savings_total"
+    ) =>
+      (cadStats ? convertCurrency(cadStats[field], "CAD", display, rate) : 0) +
+      (krwStats ? convertCurrency(krwStats[field], "KRW", display, rate) : 0);
 
     return {
-      netCashflow: toDisplay(cadStats.net_cashflow, krwStats.net_cashflow),
-      expense: toDisplay(cadStats.adjusted_expense, krwStats.adjusted_expense),
-      income: toDisplay(cadStats.total_income, krwStats.total_income),
-      investmentSavings: toDisplay(
-        cadStats.investment_savings_total,
-        krwStats.investment_savings_total
-      ),
+      netCashflow: sumField("net_cashflow"),
+      expense: sumField("adjusted_expense"),
+      income: sumField("total_income"),
+      investmentSavings: sumField("investment_savings_total"),
       currency: display,
     };
   }, [scope, cadStats, krwStats, rate, display]);
@@ -383,34 +389,38 @@ export default function DashboardView({
   const netWorth = useMemo(() => {
     if (scope === "CAD") return cadWorth;
     if (scope === "KRW") return krwWorth;
-    if (!cadWorth || !krwWorth || !rate) return null;
+    // Backend net-worth groups accounts by country: CAD (and USD) covers CA, KRW covers KR.
+    const caWorth = cadWorth ?? usdWorth;
+    const caCurrency: Currency = cadWorth ? "CAD" : "USD";
+    if (!caWorth && !krwWorth) return null;
 
-    const convert = (amount: number, from: Currency, to: Currency) => {
-      if (from === to) return amount;
-      return from === "CAD" ? amount * rate.cad_krw : amount * rate.krw_cad;
-    };
-    const toDisplay = (cadVal: number, krwVal: number) =>
-      display === "CAD"
-        ? cadVal + convert(krwVal, "KRW", "CAD")
-        : krwVal + convert(cadVal, "CAD", "KRW");
+    const sumWorthField = (
+      field: "total_assets" | "total_liabilities" | "net_worth"
+    ) =>
+      (caWorth ? convertCurrency(caWorth[field], caCurrency, display, rate) : 0) +
+      (krwWorth ? convertCurrency(krwWorth[field], "KRW", display, rate) : 0);
 
-    const accounts: AccountBalance[] = [
-      ...cadWorth.accounts,
-      ...krwWorth.accounts,
-    ];
+    const seen = new Set<string>();
+    const combinedAccounts: AccountBalance[] = [];
+    for (const a of [
+      ...(cadWorth?.accounts ?? []),
+      ...(krwWorth?.accounts ?? []),
+      ...(usdWorth?.accounts ?? []),
+    ]) {
+      if (!a.account_id || seen.has(a.account_id)) continue;
+      seen.add(a.account_id);
+      combinedAccounts.push(a);
+    }
 
     return {
-      account_type: cadWorth.account_type,
+      account_type: caWorth?.account_type ?? krwWorth?.account_type ?? accountType,
       currency: display,
-      total_assets: toDisplay(cadWorth.total_assets, krwWorth.total_assets),
-      total_liabilities: toDisplay(
-        cadWorth.total_liabilities,
-        krwWorth.total_liabilities
-      ),
-      net_worth: toDisplay(cadWorth.net_worth, krwWorth.net_worth),
-      accounts,
+      total_assets: sumWorthField("total_assets"),
+      total_liabilities: sumWorthField("total_liabilities"),
+      net_worth: sumWorthField("net_worth"),
+      accounts: combinedAccounts,
     } satisfies NetWorthSummary;
-  }, [scope, cadWorth, krwWorth, rate, display]);
+  }, [scope, cadWorth, krwWorth, usdWorth, accountType, rate, display]);
 
   // Group holdings by account
   const accountHoldingsMap = useMemo(() => {
@@ -424,22 +434,8 @@ export default function DashboardView({
 
   // Helper to convert native amounts between CAD / KRW / USD.
   const convertNative = useCallback(
-    (amount: number, from: string, to: Currency | "USD"): number => {
-      if (!rate) return amount;
-      if (from === to) return amount;
-
-      if (to === "CAD") {
-        if (from === "USD") return amount * (rate.usd_cad || 1.37);
-        if (from === "KRW") return amount * (rate.krw_cad || 0.001);
-      } else if (to === "KRW") {
-        if (from === "USD") return amount * (rate.usd_krw || 1350);
-        if (from === "CAD") return amount * (rate.cad_krw || 980);
-      } else if (to === "USD") {
-        if (from === "CAD") return amount * (rate.cad_usd || 1 / 1.37);
-        if (from === "KRW") return amount * (rate.krw_usd || 1 / 1350);
-      }
-      return amount;
-    },
+    (amount: number, from: string, to: Currency): number =>
+      convertCurrency(amount, from, to, rate),
     [rate]
   );
 
@@ -457,17 +453,18 @@ export default function DashboardView({
   }
 
   // Balances filtered by Canada/Korea *country* (not cash currency).
-  // Include USD wallets (Toss US, etc.) — they are absent from CAD/KRW net-worth.
+  // Include USD wallets (Toss US, etc.) — they may appear in usdWorth when absent from CAD/KRW net-worth.
   // Exclude virtual stock lumps — equity is shown in the stock section from holdings.
   const scopedBalances = useMemo(() => {
     const rawList =
       scope === "CAD"
-        ? (cadWorth?.accounts ?? [])
+        ? [...(cadWorth?.accounts ?? []), ...(usdWorth?.accounts ?? [])]
         : scope === "KRW"
-          ? (krwWorth?.accounts ?? [])
+          ? [...(krwWorth?.accounts ?? []), ...(usdWorth?.accounts ?? [])]
           : [
               ...(cadWorth?.accounts ?? []),
               ...(krwWorth?.accounts ?? []),
+              ...(usdWorth?.accounts ?? []),
             ];
 
     const seen = new Set<string>();
@@ -482,7 +479,7 @@ export default function DashboardView({
 
     return uniqueList.filter((a) => accountMatchesScope(a.account_id, a.currency));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cadWorth, krwWorth, accounts, scope, scopeCountry]);
+  }, [cadWorth, krwWorth, usdWorth, accounts, scope, scopeCountry]);
 
   // Stock account cards + header totals.
   // "all": native buckets by holding/cash currency (hide zero lines).
@@ -650,7 +647,13 @@ export default function DashboardView({
           0
         ),
         currency: target,
-        label: list.map((a) => a.nickname || a.name).join(" · "),
+        label: list
+          .map((a) =>
+            scope === "ALL"
+              ? `${currencyFlag(a.currency)} ${a.nickname || a.name}`
+              : a.nickname || a.name
+          )
+          .join(" · "),
       };
     }
     let total = 0;
@@ -658,13 +661,22 @@ export default function DashboardView({
     const labels: string[] = [];
     for (const c of budgetCurrencies) {
       const id = resolveDefaultAccountId(defaults, c, "transfer", accounts);
-      const list = c === "CAD" ? cadWorth?.accounts : krwWorth?.accounts;
-      const bal = list?.find((a) => a.account_id === id)?.balance;
-      if (!id || bal === undefined) continue;
+      if (!id) continue;
+      const entry =
+        scopedBalances.find((a) => a.account_id === id) ??
+        (c === "CAD" ? cadWorth?.accounts : krwWorth?.accounts)?.find(
+          (a) => a.account_id === id
+        );
+      if (!entry) continue;
       found = true;
-      total += convertNative(bal, c, target);
+      total += convertNative(entry.balance, entry.currency, target);
       const account = accountById.get(id);
-      if (account) labels.push(accountLabel(account));
+      if (account) {
+        const name = accountLabel(account);
+        labels.push(
+          scope === "ALL" ? `${currencyFlag(entry.currency)} ${name}` : name
+        );
+      }
     }
     return found
       ? { amount: total, currency: target, label: labels.join(" · ") }
@@ -682,10 +694,12 @@ export default function DashboardView({
     let base = 0;
     let overspend = 0;
     let configured = false;
+    const parts: { currency: BudgetCurrency; amount: number }[] = [];
     for (const c of budgetCurrencies) {
       const amount = saved[c] ?? 0;
       if (amount <= 0) continue;
       configured = true;
+      parts.push({ currency: c, amount });
       const over = Math.max(0, (prevStats[c]?.adjusted_expense ?? 0) - amount);
       base += convertNative(amount, c, target);
       overspend += convertNative(over, c, target);
@@ -699,6 +713,7 @@ export default function DashboardView({
       skipped,
       effective: Math.max(0, base - carry),
       currency: target,
+      parts,
     };
   }, [userSettings, prevStats, accountType, scope, display, convertNative, monthStr]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -741,7 +756,8 @@ export default function DashboardView({
   }
 
   const showCombinedToggle = scope === "ALL";
-  const heroCurrency = flow?.currency ?? (scope === "KRW" ? "KRW" : "CAD");
+  const heroCurrency: Currency =
+    scope === "ALL" ? display : scope === "KRW" ? "KRW" : "CAD";
   const scopeLabel =
     scope === "ALL"
       ? tCommon("combined")
@@ -914,6 +930,13 @@ export default function DashboardView({
           </button>
         ) : (
           <>
+            {scope === "ALL" && budget.parts.length > 0 && (
+              <p className="mt-1 text-xs leading-snug tabular-nums text-gray-500 dark:text-gray-400">
+                {budget.parts
+                  .map((p) => `${currencyFlag(p.currency)} ${fmt(p.amount, p.currency)}`)
+                  .join(" · ")}
+              </p>
+            )}
             {budget.carry > 0 && (
               <p className="mt-1 text-xs leading-snug text-red-500">
                 {tDashboard("budgetCarry", {
@@ -942,6 +965,16 @@ export default function DashboardView({
         <p className="mt-1 text-xl font-bold tracking-tight tabular-nums text-gray-900 dark:text-white">
           {flow ? fmt(flow.expense, flow.currency) : "\u2014"}
         </p>
+        {scope === "ALL" && flow && (cadStats || krwStats) && (
+          <p className="mt-1 text-xs leading-snug tabular-nums text-gray-500 dark:text-gray-400">
+            {[
+              cadStats ? `${currencyFlag("CAD")} ${fmt(cadStats.adjusted_expense, "CAD")}` : null,
+              krwStats ? `${currencyFlag("KRW")} ${fmt(krwStats.adjusted_expense, "KRW")}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
         {flow && budget.configured && (
           <>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
@@ -999,6 +1032,7 @@ export default function DashboardView({
           return (
             <li key={s.id} className="py-2">
               <p className="truncate text-xs font-medium text-gray-800 dark:text-gray-100">
+                {scope === "ALL" ? `${currencyFlag(s.currency)} ` : ""}
                 {s.name}
               </p>
               <div className="mt-0.5 flex items-baseline justify-between gap-2 text-xs">
@@ -1030,6 +1064,7 @@ export default function DashboardView({
         {expenseItems.map((tx) => (
           <li key={tx.id} className="py-2">
             <p className="truncate text-xs font-medium text-gray-800 dark:text-gray-100">
+              {scope === "ALL" ? `${currencyFlag(tx.currency)} ` : ""}
               {realMerchant(tx.merchant) || translateCategory(tx.category, tCategories)}
             </p>
             <div className="mt-0.5 flex items-baseline justify-between gap-1 text-xs">
@@ -1178,6 +1213,7 @@ export default function DashboardView({
           cadStats={cadStats}
           krwStats={krwStats}
           transactions={transactions}
+          excludeCategories={excluded}
           onCategoryClick={onNavigateToList}
         />
     ),
@@ -1253,7 +1289,7 @@ export default function DashboardView({
                         credit ? "text-blue-500" : "text-red-500"
                       }`}
                     >
-                      {formatAmount(acc.balance, acc.currency)}
+                      {fmt(acc.balance, acc.currency)}
                     </p>
                     {defaults?.badges ? (
                       <div className="mt-1.5">{defaults.badges}</div>
@@ -1421,6 +1457,7 @@ export default function DashboardView({
         title={tDashboard("assets")}
         accounts={assetAccounts}
         scope={scope}
+        cashCurrency={heroCurrency}
         kindLabel={(kind) => tAccountKinds(ACCOUNT_KIND_KEYS[kind])}
         onEdit={openAccountEdit}
         renderDefaults={renderDefaults}
@@ -1458,10 +1495,12 @@ export default function DashboardView({
   }
 
   function commitLayout(next: ResolvedLayout) {
-    setLayouts((prev) => ({ ...prev, [layoutCountry]: next }));
-    saveDashboardLayout(layoutCountry, next).catch(() => {
-      /* keep the optimistic layout; it is saved again on the next change */
-    });
+    setLayouts((prev) => ({ ...prev, [scope]: next }));
+    saveDashboardLayout(scope, next)
+      .then((updated) => setUserSettings(updated))
+      .catch(() => {
+        /* keep the optimistic layout; it is saved again on the next change */
+      });
   }
 
   return (
@@ -1543,6 +1582,7 @@ function AccountGroup({
   title,
   accounts,
   scope,
+  cashCurrency,
   kindLabel,
   onEdit,
   renderDefaults,
@@ -1555,6 +1595,7 @@ function AccountGroup({
   title: string;
   accounts: AccountBalance[];
   scope: LedgerScope;
+  cashCurrency: Currency;
   kindLabel: (kind: FinancialAccountKind) => string;
   onEdit: (accountId: string) => void;
   /** Default badges / quick menu for one account row. */
@@ -1603,7 +1644,7 @@ function AccountGroup({
                 </p>
               </div>
               <p className="text-sm font-semibold tabular-nums whitespace-nowrap text-gray-900 dark:text-white">
-                {formatAmountFn(0, scope === "KRW" ? "KRW" : "CAD")}
+                {formatAmountFn(0, cashCurrency)}
               </p>
             </button>
           </li>
@@ -1636,7 +1677,7 @@ function AccountGroup({
                   {defaults?.badges}
                 </div>
                 <p className="text-sm font-semibold tabular-nums whitespace-nowrap text-gray-900 dark:text-white">
-                  {formatAmount(acc.balance, acc.currency)}
+                  {formatAmountFn(acc.balance, acc.currency)}
                 </p>
               </button>
               {defaults?.menu}

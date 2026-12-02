@@ -1,4 +1,9 @@
-import type { BalanceHiddenKind, DashboardLayout, LedgerScope } from "@/lib/api";
+import type {
+  BalanceHiddenKind,
+  DashboardLayout,
+  LedgerScope,
+  UserSettings,
+} from "@/lib/api";
 
 export type BudgetCurrency = "CAD" | "KRW";
 
@@ -100,4 +105,49 @@ export function resolveLayout(saved?: DashboardLayout | null): ResolvedLayout {
 
 export function defaultLayout(): ResolvedLayout {
   return resolveLayout(null);
+}
+
+function hasSavedLayout(saved?: DashboardLayout | null): boolean {
+  if (!saved) return false;
+  return (
+    saved.order.length > 0 ||
+    saved.hidden.length > 0 ||
+    Object.keys(saved.sizes ?? {}).length > 0 ||
+    (saved.balance_hidden_kinds?.length ?? 0) > 0
+  );
+}
+
+/** Resolve the dashboard layout for a scope, handling ALL independently without clobbering CAD/KRW. */
+export function resolveLayoutForScope(
+  scope: LedgerScope,
+  settings?: Pick<UserSettings, "dashboard_layout" | "dashboard_layouts"> | null
+): ResolvedLayout {
+  const saved = settings?.dashboard_layouts?.[scope];
+  if (scope !== "ALL") {
+    return resolveLayout(saved ?? settings?.dashboard_layout);
+  }
+  if (hasSavedLayout(saved)) {
+    return resolveLayout(saved);
+  }
+  const cadSaved = settings?.dashboard_layouts?.CAD;
+  const krwSaved = settings?.dashboard_layouts?.KRW;
+  if (!hasSavedLayout(cadSaved) && !hasSavedLayout(krwSaved)) {
+    return resolveLayout(settings?.dashboard_layout);
+  }
+  const cad = resolveLayout(cadSaved ?? settings?.dashboard_layout);
+  const krw = resolveLayout(krwSaved ?? settings?.dashboard_layout);
+  const primary = hasSavedLayout(cadSaved) ? cad : krw;
+  return {
+    order: primary.order,
+    // Keep a card visible on All if it is visible on either Canada or Korea.
+    hidden: primary.hidden.filter(
+      (id) => cad.hidden.includes(id) && krw.hidden.includes(id)
+    ),
+    sizes: primary.sizes,
+    balance_hidden_kinds: BALANCE_OPTIONAL_KINDS.filter(
+      (k) =>
+        cad.balance_hidden_kinds.includes(k) &&
+        krw.balance_hidden_kinds.includes(k)
+    ),
+  };
 }
