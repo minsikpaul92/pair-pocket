@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 
 const SECTIONS = {
-  privacy: ["collect", "use", "share", "storage", "rights", "contact"],
+  privacy: ["collect", "use", "share", "storage", "deletion", "rights", "contact"],
   terms: ["service", "account", "data", "acceptable", "disclaimer", "changes", "contact"],
 } as const;
 

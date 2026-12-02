@@ -23,6 +23,7 @@ import {
   RefreshCw,
   Trash2,
   Unlink,
+  Download,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -45,8 +46,11 @@ import {
   unlinkPartnership,
   updateLedgerStartDate,
   resetUserData,
+  downloadMyData,
+  deleteMyAccount,
   updateActiveLocale,
   updateEnabledCountries,
+  AccountExportFormat,
   ResetScope,
   ResetAccountType,
   AccountType,
@@ -243,12 +247,23 @@ export default function SettingsView({
   const [resetAccountType, setResetAccountType] =
     useState<ResetAccountType>("personal");
   const [resetConfirmText, setResetConfirmText] = useState("");
+  const [exportingFormat, setExportingFormat] =
+    useState<AccountExportFormat | null>(null);
+  const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState<string | null>(
+    null
+  );
   const [shareBlockedMsg, setShareBlockedMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const resetPhrase = "Delete";
   const canConfirmReset = resetConfirmText === resetPhrase;
+  const deleteAccountPhrase = t("deleteAccountPhrase");
+  const canConfirmDeleteAccount =
+    deleteConfirmText.trim() === deleteAccountPhrase;
   const hasPartner = Boolean(partner);
   const connected =
     Boolean(settings?.has_gemini_key) ||
@@ -372,6 +387,56 @@ export default function SettingsView({
   }
 
   useEscapeKey(closeResetModal, showResetModal);
+  useEscapeKey(closeDeleteAccountModal, showDeleteAccountModal);
+
+  function openDeleteAccountModal() {
+    setDeleteConfirmText("");
+    setDeleteAccountError(null);
+    setShowDeleteAccountModal(true);
+  }
+
+  function closeDeleteAccountModal() {
+    if (deletingAccount) return;
+    setShowDeleteAccountModal(false);
+    setDeleteConfirmText("");
+    setDeleteAccountError(null);
+  }
+
+  async function handleExportMyData(format: AccountExportFormat) {
+    if (exportingFormat) return;
+    try {
+      setExportingFormat(format);
+      setErrorMsg(null);
+      setSuccessMsg(null);
+      await downloadMyData(format);
+      setSuccessMsg(t("exportDataSuccess"));
+    } catch (err: unknown) {
+      setErrorMsg(translateError(err, tErrors, "exportMyData"));
+    } finally {
+      setExportingFormat(null);
+    }
+  }
+
+  async function handleConfirmDeleteAccount() {
+    if (!canConfirmDeleteAccount || deletingAccount) return;
+    try {
+      setDeletingAccount(true);
+      setDeleteAccountError(null);
+      await deleteMyAccount();
+      clearOnboardingSession();
+      setShowDeleteAccountModal(false);
+      setDeleteConfirmText("");
+      if (onLogout) {
+        onLogout();
+      } else {
+        window.location.assign(`/${locale}`);
+      }
+    } catch (err: unknown) {
+      setDeleteAccountError(translateError(err, tErrors, "deleteMyAccount"));
+    } finally {
+      setDeletingAccount(false);
+    }
+  }
 
   function closeResetModal() {
     if (resetting) return;
@@ -978,6 +1043,45 @@ export default function SettingsView({
                     {t("resetButton")}
                   </button>
                 </section>
+                <section className="card-inset p-5 space-y-3">
+                  <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
+                    <Download className="h-5 w-5 text-blue-500" />
+                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">
+                      {t("exportDataTitle")}
+                    </h2>
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                    {t("exportDataHelp")}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleExportMyData("json")}
+                      disabled={exportingFormat !== null}
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 active:bg-blue-200 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 disabled:opacity-60 text-blue-700 dark:text-blue-300 font-semibold py-2.5 px-3 text-sm transition-colors border border-blue-200/80 dark:border-blue-800/50"
+                    >
+                      {exportingFormat === "json" ? (
+                        <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                      ) : (
+                        <Download className="h-4 w-4 shrink-0" />
+                      )}
+                      <span className="truncate">{t("exportDataJson")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExportMyData("csv")}
+                      disabled={exportingFormat !== null}
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-gray-100 hover:bg-gray-200 active:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 disabled:opacity-60 text-gray-800 dark:text-gray-200 font-semibold py-2.5 px-3 text-sm transition-colors border border-gray-200/80 dark:border-gray-700"
+                    >
+                      {exportingFormat === "csv" ? (
+                        <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                      ) : (
+                        <Download className="h-4 w-4 shrink-0" />
+                      )}
+                      <span className="truncate">{t("exportDataCsv")}</span>
+                    </button>
+                  </div>
+                </section>
                 <section className="card-inset p-5 space-y-3 border border-red-200/50 dark:border-red-950/30">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <Trash2 className="h-5 w-5 text-red-500" />
@@ -986,14 +1090,18 @@ export default function SettingsView({
                     </h2>
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                    {t("deleteAccountHelp")}
+                    {hasPartner
+                      ? t("deleteAccountHelpPartner")
+                      : t("deleteAccountHelp")}
                   </p>
                   <button
                     type="button"
-                    disabled
-                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-gray-100 py-2.5 text-sm font-semibold text-gray-400 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-500"
+                    onClick={openDeleteAccountModal}
+                    disabled={deletingAccount}
+                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-red-50 hover:bg-red-100 active:bg-red-200 dark:bg-red-950/20 dark:hover:bg-red-900/30 dark:active:bg-red-900/40 disabled:opacity-60 text-red-600 dark:text-red-400 font-semibold py-2.5 text-sm transition duration-200 border border-red-200 dark:border-red-900/30"
                   >
-                    {t("deleteAccountSoon")}
+                    <Trash2 className="h-4 w-4 shrink-0" />
+                    <span>{t("deleteAccountButton")}</span>
                   </button>
                 </section>
                 {onLogout && (
@@ -1181,6 +1289,112 @@ export default function SettingsView({
                 </div>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {showDeleteAccountModal && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+          onClick={closeDeleteAccountModal}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-account-title"
+            className="w-full max-w-md rounded-2xl bg-white dark:bg-gray-900 shadow-xl p-5 space-y-4 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="rounded-xl bg-red-50 dark:bg-red-950/40 p-2">
+                <ShieldAlert className="h-5 w-5 text-red-500" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <h3
+                  id="delete-account-title"
+                  className="text-base font-semibold text-gray-900 dark:text-white"
+                >
+                  {t("deleteAccountModalTitle")}
+                </h3>
+                <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                  {hasPartner
+                    ? t("deleteAccountModalBodyPartner")
+                    : t("deleteAccountModalBody")}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleExportMyData("json")}
+              disabled={exportingFormat !== null || deletingAccount}
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 disabled:opacity-60 text-blue-700 dark:text-blue-300 font-semibold py-2 px-3 text-xs transition-colors border border-blue-200/80 dark:border-blue-800/50"
+            >
+              {exportingFormat === "json" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+              ) : (
+                <Download className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span>{t("deleteAccountDownloadFirst")}</span>
+            </button>
+
+            <div className="space-y-2">
+              <label
+                htmlFor="delete-account-confirm-input"
+                className="block text-xs font-medium text-gray-600 dark:text-gray-400"
+              >
+                {t("deleteAccountTypePrompt", { phrase: deleteAccountPhrase })}
+              </label>
+              <input
+                id="delete-account-confirm-input"
+                type="text"
+                autoComplete="off"
+                autoFocus
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder={deleteAccountPhrase}
+                className="w-full min-h-12 rounded-xl border border-transparent dark:border-transparent bg-gray-50 dark:bg-gray-800 px-4 py-2.5 text-base sm:text-sm text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500"
+              />
+            </div>
+
+            {deleteAccountError && (
+              <p
+                role="alert"
+                className="text-xs font-medium text-red-600 dark:text-red-400"
+              >
+                {deleteAccountError}
+              </p>
+            )}
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={closeDeleteAccountModal}
+                disabled={deletingAccount}
+                className="flex-1 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-60 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200"
+              >
+                {tCommon("close")}
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteAccount}
+                disabled={!canConfirmDeleteAccount || deletingAccount}
+                className={`flex-1 rounded-xl font-semibold py-2.5 text-sm transition-colors inline-flex items-center justify-center gap-2 ${
+                  canConfirmDeleteAccount && !deletingAccount
+                    ? "bg-red-500 hover:bg-red-600 active:bg-red-700 text-white"
+                    : "bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed"
+                }`}
+              >
+                {deletingAccount ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {t("deletingAccount")}
+                  </>
+                ) : (
+                  t("deleteAccountConfirmButton")
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}
