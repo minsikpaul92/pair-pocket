@@ -345,13 +345,115 @@ export default function SubscriptionRegisterModal({
       setName(first.name);
       setMerchant(first.name);
     }
-    if (first.amount != null) {
-      setAmount(formatAmountInput(String(first.amount), currency));
-    }
+
+    const kindRaw = String(first.kind || "").toLowerCase();
     const cycleRaw = String(first.cycle || "").toLowerCase();
-    if (cycleRaw === "yearly" || cycleRaw === "annual") setCycle("yearly");
-    else if (cycleRaw === "installment") setCycle("installment");
-    else setCycle("monthly");
+    const isInst = kindRaw === "installment" || cycleRaw === "installment";
+    const isFixed = !isInst && kindRaw === "fixed";
+
+    let nextRecurrence: "monthly" | "yearly" | "every_x_days" = "monthly";
+    if (isInst) {
+      setSubType("installment");
+      setIsFixedBill(false);
+      setCycle("installment");
+      setShowEndDate(false);
+      const totalNum = Number(first.total_installments);
+      if (Number.isFinite(totalNum) && totalNum > 0) {
+        setTotalInstallments(String(Math.floor(totalNum)));
+      }
+    } else {
+      setSubType(isFixed ? "fixed" : "subscription");
+      setIsFixedBill(isFixed);
+      if (cycleRaw === "yearly" || cycleRaw === "annual") {
+        nextRecurrence = "yearly";
+      } else if (cycleRaw === "weekly") {
+        nextRecurrence = "every_x_days";
+        setIntervalDays("7");
+      } else if (cycleRaw === "biweekly") {
+        nextRecurrence = "every_x_days";
+        setIntervalDays("14");
+      } else {
+        nextRecurrence = "monthly";
+      }
+      setRecurrenceRule(nextRecurrence);
+      setCycle(nextRecurrence);
+    }
+
+    const isoDateRe = /^\d{4}-\d{2}-\d{2}/;
+    const parsedStart =
+      typeof first.start_date === "string" && isoDateRe.test(first.start_date)
+        ? first.start_date.slice(0, 10)
+        : null;
+    const effectiveStart = parsedStart || startDate;
+    if (parsedStart) {
+      setStartDate(parsedStart);
+      if (isInst) setInstallmentStartDate(parsedStart);
+    }
+
+    const parsedEnd =
+      typeof first.end_date === "string" && isoDateRe.test(first.end_date)
+        ? first.end_date.slice(0, 10)
+        : null;
+    if (!isInst && parsedEnd) {
+      setShowEndDate(true);
+      setEndDate(parsedEnd);
+    }
+
+    const billingDayNum = Number(first.billing_day);
+    const hasBillingDay =
+      first.billing_day != null &&
+      Number.isFinite(billingDayNum) &&
+      billingDayNum >= 1 &&
+      billingDayNum <= 31;
+    if (!isInst && nextRecurrence === "monthly") {
+      const targetDay = hasBillingDay
+        ? Math.floor(billingDayNum)
+        : parseDate(effectiveStart).getDate();
+      setDayOfMonth(targetDay);
+      updateMonthlyNextDueDate(targetDay, effectiveStart);
+    } else if (!isInst && nextRecurrence === "yearly" && parsedStart) {
+      const dObj = parseDate(parsedStart);
+      const nextYear = new Date(
+        dObj.getFullYear() + 1,
+        dObj.getMonth(),
+        dObj.getDate()
+      );
+      setNextDueDate(dayKey(nextYear));
+    } else if (parsedStart) {
+      setNextDueDate(parsedStart);
+    }
+
+    const hasPromo = first.promo_amount != null && Number(first.promo_amount) > 0;
+    const regularAmt = first.regular_amount ?? first.amount;
+    if (regularAmt != null) {
+      setAmount(formatAmountInput(String(regularAmt), currency));
+    }
+    if (hasPromo) {
+      setShowPromo(true);
+      setPromoAmount(formatAmountInput(String(first.promo_amount), currency));
+      const parsedPromoEnd =
+        typeof first.promo_end_date === "string" &&
+        isoDateRe.test(first.promo_end_date)
+          ? first.promo_end_date.slice(0, 10)
+          : "";
+      setPromoEndDate(parsedPromoEnd);
+    } else {
+      setShowPromo(false);
+      setPromoAmount("");
+      setPromoEndDate("");
+      setPromoReminderEnabled(false);
+    }
+
+    if (first.category && categoryOptions.includes(first.category)) {
+      setCategory(first.category);
+      const validSubs = subCategoriesFor(presets, "expense", first.category);
+      if (first.sub_category && validSubs.includes(first.sub_category)) {
+        setSubCategory(first.sub_category);
+      } else if (validSubs.length > 0) {
+        setSubCategory(validSubs[0]);
+      }
+    }
+
     setAiHint(
       list.length > 1 ? t("aiFilledMany", { count: list.length }) : t("aiFilled")
     );
@@ -610,6 +712,7 @@ export default function SubscriptionRegisterModal({
                 step="subscriptions"
                 hasApiKey={hasGeminiKey}
                 disabled={submitting}
+                enablePaste={!showAccountRegister}
                 onParsed={applyAiParse}
               />
               {aiHint && (
