@@ -9,8 +9,9 @@ import {
   OnboardingParseResult,
   parseOnboardingScreenshots,
 } from "@/lib/api";
+import { isApiError, translateError } from "@/lib/errors";
 
-export const ONBOARDING_SCAN_MAX_IMAGES = 15;
+export const ONBOARDING_SCAN_MAX_IMAGES = 30;
 const MAX_IMAGES = ONBOARDING_SCAN_MAX_IMAGES;
 const MAX_EDGE = 1600;
 const JPEG_QUALITY = 0.82;
@@ -69,6 +70,7 @@ export default function OnboardingScreenshotScan({
 }: Props) {
   const t = useTranslations("onboarding");
   const tImport = useTranslations("import");
+  const tErrors = useTranslations("errors");
   const inputRef = useRef<HTMLInputElement>(null);
   const [queue, setQueue] = useState<QueuedImage[]>([]);
   const [busy, setBusy] = useState(false);
@@ -209,7 +211,11 @@ export default function OnboardingScreenshotScan({
       onParsed(result);
       clearQueue();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t("aiError");
+      const message = isApiError(err)
+        ? translateError(err, tErrors, "aiFailed")
+        : err instanceof Error
+        ? err.message
+        : t("aiError");
       setError(message);
       setStatus(null);
     } finally {
