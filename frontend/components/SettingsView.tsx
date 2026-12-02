@@ -46,6 +46,7 @@ import {
   unlinkPartnership,
   updateLedgerStartDate,
   resetUserData,
+  downloadMyData,
   deleteMyAccount,
   updateActiveLocale,
   updateEnabledCountries,
@@ -81,7 +82,6 @@ interface Props {
   onInvite?: () => void;
   onLogout?: () => void;
   onUnlinked?: () => void;
-  onOpenExport?: () => void;
   partner?: PartnerSummary | null;
   accountType: AccountType;
   scope: LedgerScope;
@@ -96,7 +96,7 @@ export type SettingsTab =
   | "partner"
   | "app";
 
-const SETTINGS_TABS: SettingsTab[] = [
+export const SETTINGS_TABS: SettingsTab[] = [
   "accounts",
   "dashboard",
   "entry",
@@ -165,7 +165,6 @@ export default function SettingsView({
   onInvite,
   onLogout,
   onUnlinked,
-  onOpenExport,
   partner = null,
   accountType,
   scope,
@@ -253,6 +252,8 @@ export default function SettingsView({
   const [deleteAccountError, setDeleteAccountError] = useState<string | null>(
     null
   );
+  const [downloadingBackup, setDownloadingBackup] = useState(false);
+  const [backupSaved, setBackupSaved] = useState(false);
   const [shareBlockedMsg, setShareBlockedMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -390,6 +391,7 @@ export default function SettingsView({
   function openDeleteAccountModal() {
     setDeleteConfirmText("");
     setDeleteAccountError(null);
+    setBackupSaved(false);
     setShowDeleteAccountModal(true);
   }
 
@@ -400,12 +402,25 @@ export default function SettingsView({
     setDeleteAccountError(null);
   }
 
-  function goToExportFromDelete() {
-    if (deletingAccount) return;
-    setShowDeleteAccountModal(false);
-    setDeleteConfirmText("");
-    setDeleteAccountError(null);
-    onOpenExport?.();
+  async function handleDownloadBackup(inModal = false) {
+    if (downloadingBackup) return;
+    try {
+      setDownloadingBackup(true);
+      if (inModal) setDeleteAccountError(null);
+      else {
+        setErrorMsg(null);
+        setSuccessMsg(null);
+      }
+      await downloadMyData("json");
+      setBackupSaved(true);
+      if (!inModal) setSuccessMsg(t("backupSaved"));
+    } catch (err: unknown) {
+      const msg = translateError(err, tErrors, "exportMyData");
+      if (inModal) setDeleteAccountError(msg);
+      else setErrorMsg(msg);
+    } finally {
+      setDownloadingBackup(false);
+    }
   }
 
   async function handleConfirmDeleteAccount() {
@@ -1046,16 +1061,27 @@ export default function SettingsView({
                       ? t("deleteAccountHelpPartner")
                       : t("deleteAccountHelp")}
                   </p>
-                  {onOpenExport && (
-                    <button
-                      type="button"
-                      onClick={onOpenExport}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                    >
-                      <Download className="h-3.5 w-3.5 shrink-0" />
-                      <span>{t("deleteAccountGoToExport")}</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadBackup(false)}
+                    disabled={downloadingBackup || deletingAccount}
+                    className={`w-full flex items-center justify-center gap-2 rounded-xl font-semibold py-2.5 px-3 text-sm transition-colors border disabled:opacity-60 ${
+                      backupSaved
+                        ? "bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:hover:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/50"
+                        : "bg-blue-50 hover:bg-blue-100 active:bg-blue-200 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300 border-blue-200/80 dark:border-blue-800/50"
+                    }`}
+                  >
+                    {downloadingBackup ? (
+                      <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                    ) : backupSaved ? (
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <Download className="h-4 w-4 shrink-0" />
+                    )}
+                    <span className="whitespace-nowrap">
+                      {backupSaved ? t("backupSaved") : t("backupDownloadButton")}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={openDeleteAccountModal}
@@ -1063,7 +1089,7 @@ export default function SettingsView({
                     className="w-full flex items-center justify-center gap-2 rounded-xl bg-red-50 hover:bg-red-100 active:bg-red-200 dark:bg-red-950/20 dark:hover:bg-red-900/30 dark:active:bg-red-900/40 disabled:opacity-60 text-red-600 dark:text-red-400 font-semibold py-2.5 text-sm transition duration-200 border border-red-200 dark:border-red-900/30"
                   >
                     <Trash2 className="h-4 w-4 shrink-0" />
-                    <span>{t("deleteAccountButton")}</span>
+                    <span className="whitespace-nowrap">{t("deleteAccountButton")}</span>
                   </button>
                 </section>
                 {onLogout && (
@@ -1286,17 +1312,27 @@ export default function SettingsView({
               </div>
             </div>
 
-            {onOpenExport && (
-              <button
-                type="button"
-                onClick={goToExportFromDelete}
-                disabled={deletingAccount}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 disabled:opacity-60 text-blue-700 dark:text-blue-300 font-semibold py-2 px-3 text-xs transition-colors border border-blue-200/80 dark:border-blue-800/50"
-              >
+            <button
+              type="button"
+              onClick={() => handleDownloadBackup(true)}
+              disabled={downloadingBackup || deletingAccount}
+              className={`w-full flex items-center justify-center gap-2 rounded-xl font-semibold py-2.5 px-3 text-xs transition-colors border disabled:opacity-60 ${
+                backupSaved
+                  ? "bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:hover:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/50"
+                  : "bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300 border-blue-200/80 dark:border-blue-800/50"
+              }`}
+            >
+              {downloadingBackup ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+              ) : backupSaved ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              ) : (
                 <Download className="h-3.5 w-3.5 shrink-0" />
-                <span>{t("deleteAccountGoToExport")}</span>
-              </button>
-            )}
+              )}
+              <span className="whitespace-nowrap">
+                {backupSaved ? t("backupSaved") : t("backupDownloadButton")}
+              </span>
+            </button>
 
             <div className="space-y-2">
               <label

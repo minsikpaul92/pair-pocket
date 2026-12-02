@@ -990,14 +990,17 @@
     "cancel": "Cancel",
     "csvBulkSave": "Save all to ledger",
     "csvExportTitle": "Export CSV",
+    "exportTitle": "Export data",
+    "exportFormatLabel": "Export format",
+    "exportFormatCsv": "CSV",
+    "exportFormatJson": "JSON",
     "csvExportHint": "Exports the ledger and currency selected at the top of the app. Pick one account or all of them, and a month range. Category names follow the current app language and can be imported again. Amounts keep their own currency.",
+    "jsonExportHint": "Downloads one JSON file containing your profile, settings, accounts, transactions, subscriptions, holdings, notifications and scan logs. Secrets such as API keys and login tokens are left out.",
+    "jsonExportSummary": "Full backup of everything you own across all ledgers and currencies.",
     "exportAll": "All",
     "csvDownload": "Download CSV",
-    "fullExportTitle": "Full account data export",
-    "fullExportHelp": "Download a complete backup of everything you own (profile, settings, accounts, transactions, subscriptions, holdings and scan logs) as JSON, or export all of your transactions as a CSV spreadsheet.",
-    "fullExportJson": "Download all data (JSON)",
-    "fullExportCsv": "All transactions (CSV)",
-    "fullExportSuccess": "Your data download has started.",
+    "jsonDownload": "Download JSON",
+    "jsonExportSuccess": "JSON backup download started.",
     "logsTitle": "AI scan history & feedback",
     "refresh": "Refresh",
     "logsEmpty": "No AI scan logs yet.",
@@ -1233,6 +1236,8 @@
     "partnerUnlinkInfoLabel": "About disconnecting",
     "partnerUnlinkInfo": "Disconnecting does not delete your shared ledger. Its records are kept. If you connect again, you start a new shared ledger.",
     "partnerUnlinked": "You are no longer connected to your partner.",
+    "backupDownloadButton": "Download JSON backup",
+    "backupSaved": "Backup saved",
     "deleteAccountTitle": "Delete account",
     "deleteAccountHelp": "Permanently deletes your account, personal ledger data, settings and active sessions. This cannot be undone.",
     "deleteAccountHelpPartner": "Permanently deletes your account, personal ledger data, settings and active sessions. You will be disconnected first and your shared ledger will stay for your partner.",
@@ -1240,7 +1245,6 @@
     "deleteAccountModalTitle": "Delete your account permanently?",
     "deleteAccountModalBody": "Your account, personal transactions, accounts, subscriptions, stock holdings, settings and active sessions will be deleted immediately and cannot be recovered.",
     "deleteAccountModalBodyPartner": "Your account and all personal data will be deleted immediately and all sessions will end. You will be disconnected from your partner first, and the shared ledger will stay intact for them.",
-    "deleteAccountGoToExport": "Back up your data in Import & export first",
     "deleteAccountPhrase": "DELETE",
     "deleteAccountTypePrompt": "Type {phrase} below to confirm permanent account deletion.",
     "deleteAccountConfirmButton": "Delete my account",
@@ -1669,7 +1673,7 @@
       "sections": {
         "collect": {
           "title": "Information we collect",
-          "body": "When you sign in with Google we receive your Google account ID, email address, name and profile picture. We also store what you enter or configure in the app — including transactions, accounts, account defaults, budgets, categories, notes, subscriptions, stock holdings, pending imports, receipt scan logs, in-app notifications, partner invitations and preferences — along with sign-in session credentials needed to keep you signed in. We request no other Google permissions."
+          "body": "When you sign in with Google we receive your Google account ID, email address, name and profile picture. We also store what you enter or configure in the app (including transactions, accounts, account defaults, budgets, categories, notes, subscriptions, stock holdings, pending imports, receipt scan logs, in-app notifications, partner invitations and preferences), along with sign-in session credentials needed to keep you signed in. We request no other Google permissions."
         },
         "use": {
           "title": "How we use it",
@@ -1685,7 +1689,7 @@
         },
         "deletion": {
           "title": "Exporting and deleting your data",
-          "body": "You can download a copy of everything you own (as JSON, plus transactions as CSV) at any time from Import & export → CSV & export. To delete your account, go to Settings → App → Delete account and confirm. Deletion runs immediately: all active sessions are revoked, pending invitations are removed, and your profile, settings and personal ledger records are permanently deleted. If you are linked with a partner, you are disconnected first and the shared ledger remains intact for your partner."
+          "body": "You can download a full JSON backup of everything you own at any time from Settings → App or Import & export → CSV & export (which also exports filtered transactions as CSV). To delete your account, go to Settings → App → Delete account and confirm (you can download a JSON backup right inside the confirmation dialog). Deletion runs immediately: all active sessions are revoked, pending invitations are removed, and your profile, settings and personal ledger records are permanently deleted. If you are linked with a partner, you are disconnected first and the shared ledger remains intact for your partner."
         },
         "rights": {
           "title": "Your choices",

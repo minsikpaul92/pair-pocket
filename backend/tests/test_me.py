@@ -446,6 +446,14 @@ def test_export_json_contains_only_callers_data_and_strips_secrets(env):
     assert [o["file_name"] for o in data["ocr_logs"]] == ["alice-receipt.jpg"]
     assert len(data["audit_logs"]) == 1
 
+    # Stable reference IDs are preserved across collections for future JSON restore.
+    exported_account_ids = {a["id"] for a in data["accounts"]}
+    exported_sub_ids = {s["id"] for s in data["subscriptions"]}
+    assert all(t["account_id"] in exported_account_ids for t in data["transactions"])
+    assert all(d["account_id"] in exported_account_ids for d in data["account_defaults"])
+    assert all(h["account_id"] in exported_account_ids for h in data["holdings"])
+    assert all(o["subscription_id"] in exported_sub_ids for o in data["subscription_occurrences"])
+
     # Double-check no partner/other user strings leaked anywhere in the payload.
     serialized = res.text
     assert "bob-checking" not in serialized

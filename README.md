@@ -29,7 +29,7 @@ You do not need a partner or a second currency to use it. A solo user gets a ful
 - **Subscriptions and fixed bills.** Schedules with promo pricing, skipped payments, installments, reminder emails, and moving an item between personal and shared.
 - **Stocks.** Holdings per brokerage account with Yahoo Finance quotes and currency conversion.
 - **Smart import.** Receipt photos, card-statement PDFs and CSV files become reviewable entries. CSV export has account and month filters.
-- **Data export and account deletion.** Download everything you own as JSON (or all transactions as CSV) from Import & export, and permanently delete your account from Settings. Deleting a partnered account unlinks first so the shared ledger stays intact for the remaining partner while all personal data and active sessions are removed.
+- **Data export and account deletion.** Download a full JSON backup from Import & export (alongside CSV export) or directly from Settings, and permanently delete your account from Settings. Deleting a partnered account unlinks first so the shared ledger stays intact for the remaining partner while all personal data and active sessions are removed.
 - **Partner invite.** Invite by email with a shared ledger start date so both sides line up from day one.
 - **Notifications and What's New.** A bell tells you when your partner adds a shared entry, and a list of release notes shows what changed.
 - **Mobile first.** Installable PWA, light, dark and system themes, safe-area aware layout.
