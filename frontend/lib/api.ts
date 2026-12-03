@@ -471,15 +471,6 @@ export const ACCOUNT_KIND_KEYS: Record<FinancialAccountKind, string> = {
   cash: "cash",
 };
 
-/** @deprecated Use accountKinds i18n namespace with ACCOUNT_KIND_KEYS */
-export const ACCOUNT_KIND_LABEL: Record<FinancialAccountKind, string> = {
-  checking: "입출금",
-  savings: "저축",
-  credit_card: "신용카드",
-  investment: "투자",
-  cash: "현금",
-};
-
 /** The expense a settlement entry pays back. */
 export interface SettlementOrigin {
   id: string;
@@ -758,6 +749,8 @@ export interface UserSettings {
   preferred_locales?: string[];
   /** Countries whose ledgers are shown; Canada is always first. */
   enabled_countries?: BankCountry[];
+  /** Country opened first and preselected for new entries. */
+  default_country?: BankCountry;
   ledger_start_date?: string | null;
   shared_ledger_start_date?: string | null;
   ledger_start_date_locked?: boolean;
@@ -1261,23 +1254,6 @@ export interface SubscriptionOccurrence {
   merchant?: string | null;
 }
 
-export const BILLING_CYCLE_LABEL: Record<BillingCycle, string> = {
-  monthly: "매월",
-  yearly: "매년",
-  every_x_days: "X일 마다",
-  weekly: "매주",
-  biweekly: "격주",
-  installment: "할부",
-};
-
-export const SUBSCRIPTION_STATUS_LABEL: Record<SubscriptionStatus, string> = {
-  active: "진행중",
-  paused: "일시정지",
-  cancel_scheduled: "해지 예정",
-  completed: "완료",
-  cancelled: "해지",
-};
-
 export async function fetchSubscriptions(filters: {
   currency?: Currency;
   accountType?: AccountType;
@@ -1737,19 +1713,6 @@ export function accountPickerLabel(account: FinancialAccount): string {
     : label;
 }
 
-export function accountDetail(account: FinancialAccount): string {
-  const parts = [
-    ACCOUNT_KIND_LABEL[account.kind],
-    account.kind === "credit_card" && account.last_four
-      ? `···${account.last_four}`
-      : null,
-    account.kind !== "credit_card" && account.account_number
-      ? maskAccountNumber(account.account_number)
-      : null,
-  ].filter(Boolean);
-  return parts.join(" · ");
-}
-
 /** Keep only last 4 digits for card PAN / display. */
 export function normalizeLastFour(raw: string | null | undefined): string | null {
   const digits = String(raw ?? "").replace(/\D/g, "");
@@ -1927,13 +1890,6 @@ export function addMonthsToDateKey(dateKey: string, months: number): string {
   return `${ny}-${nm}-${nd}`;
 }
 
-export function subscriptionSourceLabel(
-  cycle: BillingCycle | null | undefined
-): string | null {
-  if (!cycle) return null;
-  return cycle === "installment" ? "할부" : "구독";
-}
-
 export {
   isPromoActive,
   subscriptionDisplayAmount,
@@ -2022,30 +1978,6 @@ export function pendingMonthlyTotals(
     bucket[occ.currency] = (bucket[occ.currency] ?? 0) + occ.amount;
   }
   return { subscription, installment };
-}
-
-export function subscriptionTrackingLabel(
-  sub: Subscription,
-  viewMonth: Date = new Date()
-): string {
-  if (sub.cycle === "installment" && sub.total_installments != null) {
-    const start = new Date(sub.installment_start_date || sub.start_date);
-    const startMonth = new Date(start.getFullYear(), start.getMonth(), 1);
-    const view = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
-    const schedulePaid = Math.min(
-      monthsBetweenDates(startMonth, view),
-      sub.total_installments
-    );
-    const remaining = Math.max(sub.total_installments - schedulePaid, 0);
-    const end = sub.end_date
-      ? new Date(sub.end_date).toLocaleDateString("ko-KR")
-      : "—";
-    return `${schedulePaid}/${sub.total_installments}회 · ${remaining}회 남음 · 종료 ${end}`;
-  }
-  const start = new Date(sub.installment_start_date || sub.start_date);
-  const months = monthsBetweenDates(start, new Date());
-  if (months < 1) return "첫 달";
-  return `${months}개월째 구독`;
 }
 
 export function categoriesForType(
@@ -2441,10 +2373,7 @@ export async function saveGeminiApiKey(apiKey: string): Promise<UserSettings> {
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ api_key: apiKey }),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => null);
-    throw new Error(err?.detail || "API Key 저장에 실패했습니다.");
-  }
+  if (!res.ok) throw await readApiError(res, "saveApiKey");
   return (await res.json()) as UserSettings;
 }
 
@@ -2558,6 +2487,8 @@ export async function saveOnboardingBasics(payload: {
   ledger_start_date: string;
   api_key?: string | null;
   preferred_locale?: string;
+  enabled_countries?: BankCountry[];
+  default_country?: BankCountry;
 }): Promise<UserSettings> {
   const res = await apiFetch(`${API_BASE_URL}/api/settings/onboarding/basics`, {
     method: "POST",
@@ -2567,6 +2498,12 @@ export async function saveOnboardingBasics(payload: {
       preferred_locale: payload.preferred_locales[0] ?? payload.preferred_locale,
       ledger_start_date: payload.ledger_start_date,
       api_key: payload.api_key,
+      ...(payload.enabled_countries
+        ? { enabled_countries: payload.enabled_countries }
+        : {}),
+      ...(payload.default_country
+        ? { default_country: payload.default_country }
+        : {}),
     }),
   });
   if (!res.ok) {
@@ -2590,14 +2527,18 @@ export async function updateActiveLocale(locale: string): Promise<UserSettings> 
   return (await res.json()) as UserSettings;
 }
 
-/** Show or hide country ledgers. Hiding a country deletes nothing. */
+/** Show or hide country ledgers, and optionally pick the default country. Hiding a country deletes nothing. */
 export async function updateEnabledCountries(
-  countries: BankCountry[]
+  countries: BankCountry[],
+  defaultCountry?: BankCountry
 ): Promise<UserSettings> {
   const res = await apiFetch(`${API_BASE_URL}/api/settings/countries`, {
     method: "PUT",
     headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({ countries }),
+    body: JSON.stringify({
+      countries,
+      ...(defaultCountry ? { default_country: defaultCountry } : {}),
+    }),
   });
   if (!res.ok) throw new ApiError("updateEnabledCountries");
   return (await res.json()) as UserSettings;
@@ -2876,10 +2817,7 @@ export async function resetUserData(
       headers: authHeaders(),
     }
   );
-  if (!res.ok) {
-    const err = await res.json().catch(() => null);
-    throw new Error(err?.detail || "데이터 초기화에 실패했습니다.");
-  }
+  if (!res.ok) throw await readApiError(res, "resetData");
   return (await res.json()) as {
     status: string;
     scope: string;
@@ -2906,10 +2844,7 @@ export async function fetchOCRLogs(): Promise<OCRLog[]> {
     method: "GET",
     headers: authHeaders(),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => null);
-    throw new Error(err?.detail || "OCR 로그 조회에 실패했습니다.");
-  }
+  if (!res.ok) throw await readApiError(res, "fetchOcrLogs");
   return (await res.json()) as OCRLog[];
 }
 
@@ -2928,10 +2863,7 @@ export async function updateOCRLogFeedback(logId: string, feedback: "thumbs_up" 
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ feedback }),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => null);
-    throw new Error(err?.detail || "피드백 업데이트에 실패했습니다.");
-  }
+  if (!res.ok) throw await readApiError(res, "updateOcrFeedback");
 }
 
 

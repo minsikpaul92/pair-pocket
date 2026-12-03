@@ -67,12 +67,13 @@ import {
   salesTaxPercent,
 } from "@/lib/canada-tax";
 import { dayKey } from "@/lib/date";
-import { translateError } from "@/lib/errors";
+import { isApiError, translateError } from "@/lib/errors";
 import { rememberUserLocale } from "@/lib/user-locale";
 import type { BankCountry } from "@/lib/banks";
 import {
   COUNTRIES,
   HOME_COUNTRY,
+  defaultCountry,
   enabledCountriesFromSettings,
 } from "@/lib/locale-countries";
 import { BUY_ME_A_COFFEE_URL } from "@/lib/links";
@@ -130,6 +131,8 @@ const RESET_ACCOUNT_TYPES: ResetAccountType[] = [
 /** Must match OnboardingWizard session keys. */
 const ONBOARDING_STEP_KEY = "pairpocket_onboarding_step";
 const ONBOARDING_LOCALES_KEY = "pairpocket_onboarding_locales";
+const ONBOARDING_COUNTRIES_KEY = "pairpocket_onboarding_countries";
+const ONBOARDING_DEFAULT_COUNTRY_KEY = "pairpocket_onboarding_default_country";
 const ONBOARDING_ACCOUNTS_KEY = "pairpocket_onboarding_accounts";
 const ONBOARDING_SUBS_KEY = "pairpocket_onboarding_subs";
 const ONBOARDING_HOLDINGS_KEY = "pairpocket_onboarding_holdings";
@@ -138,6 +141,8 @@ function clearOnboardingSession() {
   if (typeof window === "undefined") return;
   sessionStorage.removeItem(ONBOARDING_STEP_KEY);
   sessionStorage.removeItem(ONBOARDING_LOCALES_KEY);
+  sessionStorage.removeItem(ONBOARDING_COUNTRIES_KEY);
+  sessionStorage.removeItem(ONBOARDING_DEFAULT_COUNTRY_KEY);
   sessionStorage.removeItem(ONBOARDING_ACCOUNTS_KEY);
   sessionStorage.removeItem(ONBOARDING_SUBS_KEY);
   sessionStorage.removeItem(ONBOARDING_HOLDINGS_KEY);
@@ -218,6 +223,7 @@ export default function SettingsView({
   const [savingCountries, setSavingCountries] = useState(false);
   const [countriesError, setCountriesError] = useState(false);
   const enabledCountries = enabledCountriesFromSettings(settings);
+  const currentDefaultCountry = defaultCountry(settings);
 
   // Turning a country off only hides its ledger; its accounts and entries stay.
   async function toggleCountry(code: BankCountry) {
@@ -229,6 +235,27 @@ export default function SettingsView({
     setCountriesError(false);
     try {
       setSettings(await updateEnabledCountries(next));
+      onChanged();
+    } catch {
+      setCountriesError(true);
+    } finally {
+      setSavingCountries(false);
+    }
+  }
+
+  async function changeDefaultCountry(code: BankCountry) {
+    if (
+      savingCountries ||
+      !settings ||
+      code === currentDefaultCountry ||
+      !enabledCountries.includes(code)
+    ) {
+      return;
+    }
+    setSavingCountries(true);
+    setCountriesError(false);
+    try {
+      setSettings(await updateEnabledCountries(enabledCountries, code));
       onChanged();
     } catch {
       setCountriesError(true);
@@ -302,8 +329,12 @@ export default function SettingsView({
       setSuccessMsg(t("saveSuccess"));
       onChanged();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t("saveError");
-      setErrorMsg(message || t("saveError"));
+      const message = isApiError(err)
+        ? translateError(err, tErrors)
+        : err instanceof Error && err.message
+          ? err.message
+          : t("saveError");
+      setErrorMsg(message);
     } finally {
       setSavingKey(false);
     }
@@ -519,8 +550,12 @@ export default function SettingsView({
       onChanged();
       await loadSettings();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t("resetError");
-      setErrorMsg(message || t("resetError"));
+      const message = isApiError(err)
+        ? translateError(err, tErrors)
+        : err instanceof Error && err.message
+          ? err.message
+          : t("resetError");
+      setErrorMsg(message);
     } finally {
       setResetting(false);
     }
@@ -575,15 +610,26 @@ export default function SettingsView({
           <AccountsSettings
             accountType={accountType}
             scope={scope}
+            defaultCountryCode={currentDefaultCountry}
             onChanged={onChanged}
           />
-                <AccountDefaultsSettings accountType={accountType} scope={scope} />
+          <AccountDefaultsSettings
+            accountType={accountType}
+            scope={scope}
+            hasPartner={hasPartner}
+            enabledCountries={enabledCountries}
+            defaultCountryCode={currentDefaultCountry}
+          />
         </>
       )}
 
       {tab === "dashboard" && (
         <>
-          <DashboardSettings accountType={accountType} scope={scope} />
+          <DashboardSettings
+            accountType={accountType}
+            scope={scope}
+            enabledCountries={enabledCountries}
+          />
                 <ExpenseRatioHiddenSettings
                   settings={settings}
                   onSaved={(next) => {
@@ -968,6 +1014,33 @@ export default function SettingsView({
                       );
                     })}
                   </div>
+                  {enabledCountries.length >= 2 && (
+                    <div className="space-y-2 border-t border-gray-100 pt-3 dark:border-gray-800">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                            {t("defaultCountryTitle")}
+                          </p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            {t("defaultCountryHelp")}
+                          </p>
+                        </div>
+                        <div className="shrink-0">
+                          <Segmented
+                            size="sm"
+                            value={currentDefaultCountry}
+                            disabled={!settings || savingCountries}
+                            ariaLabel={t("defaultCountryTitle")}
+                            onChange={(code) => void changeDefaultCountry(code)}
+                            options={enabledCountries.map((code) => ({
+                              value: code,
+                              label: t(`countryList.${code}.name`),
+                            }))}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
                     {t("countriesKeepData")}
                   </p>

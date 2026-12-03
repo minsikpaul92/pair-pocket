@@ -437,7 +437,34 @@
     "transferFromShared": "From shared account",
     "transferToPersonal": "To personal account",
     "transferToShared": "To shared account",
-    "transferNoteSharedWithdrawal": "Moves money from a shared account to a personal account. Recorded as an expense on the shared ledger and as income personally."
+    "transferNoteSharedWithdrawal": "Moves money from a shared account to a personal account. Recorded as an expense on the shared ledger and as income personally.",
+    "defaultItemUnit": "ea",
+    "addUnitPrompt": "Enter a new unit (e.g. box, bag, bottle, can, roll):",
+    "addCustomUnit": "+ Add unit",
+    "scanUnsupportedFile": "Select a supported image or PDF file.",
+    "scanMaxFiles": "You can add up to {max} files.",
+    "scanHighAccuracyDone": "Scanned with high-accuracy AI!",
+    "itemsScanEmpty": "Could not detect line items.",
+    "itemsRescanEmpty": "Could not detect line items from the existing photo.",
+    "itemsScanFailed": "Failed to analyze line items.",
+    "itemsRescanTitle": "Re-scan existing photo",
+    "itemsTakePhotoTitle": "Take receipt photo",
+    "itemsPickPhotoTitle": "Choose photo",
+    "dragToClose": "Drag down to close",
+    "stockAccountLabel": "Brokerage account",
+    "stockAccountPlaceholder": "Select brokerage account",
+    "stockSelectHoldingLabel": "Select holding",
+    "stockSelectHoldingPlaceholder": "Select a holding...",
+    "unknownAccount": "Unknown account",
+    "stockHoldingOption": "{account} - {name} ({ticker}) - {shares} sh",
+    "stockHoldingShares": "Shares held: {shares}",
+    "stockHoldingAvgPrice": "Avg. price: {price}",
+    "stockSearchLabel": "Stock search (ticker / name)",
+    "stockSearchPlaceholder": "e.g. AAPL, Samsung",
+    "stockCurrencyLabel": "Settlement currency",
+    "stockSharesLabel": "Shares",
+    "stockUnitPriceLabel": "Unit price ({unit})",
+    "currencyWon": "₩"
   },
   "settlement": {
     "noExpenses": "No expenses available for settlement.",
@@ -771,7 +798,15 @@
     "aiFailed": "The AI couldn't read these photos. Please try again.",
     "tooManyRequests": "Too many requests. Please try again later.",
     "fileTooLarge": "The file is too large to upload.",
-    "tooManyFiles": "Too many files selected at once."
+    "tooManyFiles": "Too many files selected at once.",
+    "stockTickerRequired": "Enter a stock ticker.",
+    "stockSharesInvalid": "Enter a valid share quantity.",
+    "stockPriceInvalid": "Enter a valid price per share.",
+    "stockSymbolRequired": "Enter or select a stock ticker.",
+    "saveApiKey": "Could not save API key.",
+    "resetData": "Could not reset data.",
+    "fetchOcrLogs": "Could not load OCR logs.",
+    "updateOcrFeedback": "Could not update feedback."
   },
   "stocks": {
     "tabName": "Stocks",
@@ -847,7 +882,9 @@
     "aiPartialFail": "Some holdings could not be saved.",
     "cashBalance": "Cash balance",
     "filterAccount": "Filter",
-    "scanPhoto": "Scan photo"
+    "scanPhoto": "Scan photo",
+    "sharesPlaceholder": "e.g. 10",
+    "accountSharesOption": "{account} ({shares} sh)"
   },
   "bankImport": {
     "title": "Bank statement",
@@ -1173,6 +1210,8 @@
     "countriesKeepData": "Turning a country off only hides its ledger. Its accounts and entries are kept and come back when you turn it on again.",
     "countriesError": "Couldn't save. Please try again.",
     "countryAlwaysOn": "Always on",
+    "defaultCountryTitle": "Default country",
+    "defaultCountryHelp": "Opens first and preselects the currency when you add an entry.",
     "countryList": {
       "CA": {
         "name": "Canada",
@@ -1267,6 +1306,11 @@
     "languagePrimary": "Primary",
     "languageSecondary": "Secondary (optional)",
     "languageRequired": "Select at least one language.",
+    "countriesTitle": "Countries",
+    "countriesHelp": "Choose which country ledgers to show. You can change this anytime in Settings.",
+    "countryRequiredHint": "Always on (CAD accounts and entries)",
+    "defaultCountryTitle": "Default country",
+    "defaultCountryHelp": "Opens first when you launch the app.",
     "startDateTitle": "Ledger start date",
     "startDateHelp": "Only transactions on or after this date affect live balances. Earlier ones stay as history.",
     "startDateLockedHelp": "The shared start date was set in the invite. Set your personal start date separately below.",
@@ -1457,6 +1501,10 @@
   },
   "whatsNew": {
     "items": {
+      "defaultCountry": {
+        "title": "Default country and cleaner solo view",
+        "description": "Pick your default country in onboarding or Settings so the app opens on the ledger and currency you use most. Without a partner or a second country, unused toggles stay out of the way."
+      },
       "scanHistorySaved": {
         "title": "Open saved transactions from scan history",
         "description": "AI scan history now shows whether each receipt was saved. Tap Saved to open that transaction. Scanning several photos from the queue now lets you save every receipt, and scan times show in your own time zone."

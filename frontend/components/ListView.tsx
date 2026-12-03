@@ -31,6 +31,7 @@ import {
   subCategoriesFor,
 } from "@/lib/api";
 import { translateCategory, translateSubCategory } from "@/lib/category-i18n";
+import { currencyFlag } from "@/lib/locale-countries";
 import { merchantLabel, realMerchant } from "@/lib/merchant";
 import { parseDate } from "@/lib/date";
 import { translateError } from "@/lib/errors";
@@ -650,8 +651,9 @@ export default function ListView({
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-bold truncate text-gray-900 dark:text-white">
-                          {showCurrencyCol &&
-                            (item.currency === "CAD" ? "🇨🇦 " : "🇰🇷 ")}
+                          {showCurrencyCol && currencyFlag(item.currency)
+                            ? `${currencyFlag(item.currency)} `
+                            : ""}
                           {item.merchant}
                         </p>
                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
@@ -698,8 +700,9 @@ export default function ListView({
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="min-w-0 text-sm font-bold truncate text-gray-900 dark:text-white">
-                            {showCurrencyCol &&
-                              (tx.currency === "CAD" ? "🇨🇦 " : "🇰🇷 ")}
+                            {showCurrencyCol && currencyFlag(tx.currency)
+                              ? `${currencyFlag(tx.currency)} `
+                              : ""}
                             {title}
                           </p>
                           {stamp && (
@@ -779,7 +782,7 @@ export default function ListView({
                 <div key={c} className="flex items-center gap-1.5">
                   {activeCurrencies.length > 1 && (
                     <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      {c === "CAD" ? "🇨🇦" : c === "KRW" ? "🇰🇷" : "🇺🇸"}
+                      {currencyFlag(c)}
                     </span>
                   )}
                   {typeFilter === "move" ? (

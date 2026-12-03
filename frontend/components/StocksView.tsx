@@ -23,6 +23,15 @@ import OnboardingScreenshotScan from "@/components/OnboardingScreenshotScan";
 import { useAccountDefaults } from "@/lib/useAccountDefaults";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { isApiError, translateError } from "@/lib/errors";
+import type { BankCountry } from "@/lib/banks";
+import {
+  HOME_COUNTRY,
+  countryForCurrency,
+  currenciesForScope,
+  currencyForCountry,
+  resolveScopeCurrency,
+  type CountryCurrency,
+} from "@/lib/locale-countries";
 
 import {
   AccountType,
@@ -55,6 +64,8 @@ import {
 interface Props {
   accountType: "personal" | "shared";
   ledgerScope: LedgerScope;
+  enabledCountries?: BankCountry[];
+  defaultCurrency?: CountryCurrency;
   version: number;
   onChanged?: () => void;
 }
@@ -62,7 +73,14 @@ interface Props {
 type SortOption = "yield" | "valuation" | "shares";
 type ViewMode = "price" | "valuation";
 
-export default function StocksView({ accountType, ledgerScope, version, onChanged }: Props) {
+export default function StocksView({
+  accountType,
+  ledgerScope,
+  enabledCountries,
+  defaultCurrency = currencyForCountry(HOME_COUNTRY),
+  version,
+  onChanged,
+}: Props) {
   const { defaults: accountDefaults } = useAccountDefaults(accountType, version);
   const t = useTranslations("stocks");
   const tCommon = useTranslations("common");
@@ -71,7 +89,9 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
   const editTitleId = useId();
 
   // State controls
-  const [displayCurrency, setDisplayCurrency] = useState<Currency>("CAD");
+  const [displayCurrency, setDisplayCurrency] = useState<Currency>(
+    resolveScopeCurrency(ledgerScope, defaultCurrency)
+  );
   /** Canada tab: ALL = native per holding; CAD/USD = FX rollup. */
   const [cadViewMode, setCadViewMode] = useState<"ALL" | "CAD" | "USD">("ALL");
   /** All tab: true = one total per currency; false = FX rollup into displayCurrency. */
@@ -191,13 +211,13 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Filter investment accounts by Canada/Korea tab (country), not cash currency.
+  // Filter investment accounts by country tab, not cash currency.
   const visibleAccounts = useMemo(() => {
     if (ledgerScope === "ALL") return investmentAccounts;
-    const want = ledgerScope === "CAD" ? "CA" : "KR";
+    const want = countryForCurrency(ledgerScope);
     return investmentAccounts.filter((a) => {
       const country = resolveAccountCountry(a);
-      if (country) return country === want;
+      if (country && want) return country === want;
       return a.currency === ledgerScope;
     });
   }, [investmentAccounts, ledgerScope]);
@@ -248,14 +268,13 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
   }, [summary]);
 
   const preferredBrokerageId = useMemo(() => {
-    const tabs: ("CAD" | "KRW")[] =
-      ledgerScope === "KRW" ? ["KRW"] : ledgerScope === "CAD" ? ["CAD"] : ["CAD", "KRW"];
+    const tabs = currenciesForScope(ledgerScope, enabledCountries);
     for (const tab of tabs) {
       const id = resolveDefaultAccountId(accountDefaults, tab, "stock", visibleAccounts);
       if (id) return id;
     }
     return visibleAccounts[0]?.id ?? "";
-  }, [accountDefaults, ledgerScope, visibleAccounts]);
+  }, [accountDefaults, ledgerScope, enabledCountries, visibleAccounts]);
 
   useEffect(() => {
     if (!showAddModal) return;
@@ -756,13 +775,13 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
   // Shown as zero when a ledger has no holdings yet, so the cards keep their shape.
   const emptyTotalsLine = useMemo(
     () => ({
-      currency: (ledgerScope === "KRW" ? "KRW" : "CAD") as Currency,
+      currency: resolveScopeCurrency(ledgerScope, defaultCurrency) as Currency,
       valuation: 0,
       invested: 0,
       profit: 0,
       yield: 0,
     }),
-    [ledgerScope]
+    [ledgerScope, defaultCurrency]
   );
 
   const headerLines = useMemo(() => {
@@ -1539,7 +1558,7 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
                     value={sharesInput}
                     onChange={(e) => setSharesInput(e.target.value)}
                     className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
-                    placeholder="예: 10"
+                    placeholder={t("sharesPlaceholder")}
                     required
                   />
                 </div>
@@ -1623,7 +1642,10 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
                   >
                     {selectedHoldingGroup.holdings.map((h: any) => (
                       <option key={h.id} value={h.id}>
-                        {h.account_name || h.institution} ({h.shares}주)
+                        {t("accountSharesOption", {
+                          account: h.account_name || h.institution || t("defaultAccount"),
+                          shares: h.shares,
+                        })}
                       </option>
                     ))}
                   </select>
@@ -1714,7 +1736,7 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
           currency={displayCurrency}
           accountType={accountType}
           preferredType="expense"
-          country={ledgerScope === "KRW" ? "KR" : ledgerScope === "CAD" ? "CA" : null}
+          country={countryForCurrency(ledgerScope)}
           initialKind="investment"
           onClose={() => setShowAccountRegister(false)}
           onCreated={() => {

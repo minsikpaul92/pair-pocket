@@ -106,20 +106,54 @@ def _countries_for_locales(locales: list[str]) -> list[str]:
     return [code for code in COUNTRY_ORDER if code == HOME_COUNTRY or code in implied]
 
 
-def _enabled_countries(doc: dict) -> list[str]:
-    """Stored countries, or the language-derived ones for older documents.
-    The home country is always included and the order is fixed."""
+async def _has_krw_data(db: AsyncIOMotorDatabase, owner_id: str) -> bool:
+    """True when the user has any KRW ledger, account, subscription, or holding data."""
+    queries = (
+        ("transactions", {"owner_id": owner_id, "currency": "KRW"}),
+        (
+            "accounts",
+            {"owner_id": owner_id, "$or": [{"currency": "KRW"}, {"country": "KR"}]},
+        ),
+        ("subscriptions", {"owner_id": owner_id, "currency": "KRW"}),
+        ("holdings", {"owner_id": owner_id, "currency": "KRW"}),
+    )
+    for col, query in queries:
+        if await db[col].find_one(query, {"_id": 1}) is not None:
+            return True
+    return False
+
+
+async def _derive_legacy_countries(
+    db: AsyncIOMotorDatabase, doc: dict, preferred_locales: list[str]
+) -> list[str]:
+    """Derive countries for older settings docs without `enabled_countries`."""
+    chosen = set(_countries_for_locales(preferred_locales))
+    if "KR" not in chosen and await _has_krw_data(db, doc["owner_id"]):
+        chosen.add("KR")
+    chosen.add(HOME_COUNTRY)
+    return [code for code in COUNTRY_ORDER if code in chosen]
+
+
+async def _resolve_countries(
+    db: AsyncIOMotorDatabase, doc: dict, preferred_locales: list[str]
+) -> tuple[list[str], str]:
+    """Return `(enabled_countries, default_country)`, lazily migrating older docs."""
     stored = doc.get("enabled_countries")
     if isinstance(stored, list):
         chosen = {str(code) for code in stored if str(code) in COUNTRY_ORDER}
-    else:
-        chosen = set(
-            _countries_for_locales(
-                _normalize_locales(doc.get("preferred_locales"), doc.get("preferred_locale"))
-            )
-        )
-    chosen.add(HOME_COUNTRY)
-    return [code for code in COUNTRY_ORDER if code in chosen]
+        chosen.add(HOME_COUNTRY)
+        countries = [code for code in COUNTRY_ORDER if code in chosen]
+        raw_default = doc.get("default_country")
+        default_country = raw_default if raw_default in countries else countries[0]
+        return countries, default_country
+
+    countries = await _derive_legacy_countries(db, doc, preferred_locales)
+    default_country = HOME_COUNTRY
+    await db[COLLECTION].update_one(
+        {"owner_id": doc["owner_id"], "enabled_countries": {"$exists": False}},
+        {"$set": {"enabled_countries": countries, "default_country": default_country}},
+    )
+    return countries, default_country
 
 
 def _valid_ledger_start(value: str) -> bool:
@@ -170,6 +204,10 @@ async def _settings_out(db: AsyncIOMotorDatabase, doc: dict) -> dict:
         partner_id and (not has_gemini_key) and partner_has_gemini_key
     )
 
+    enabled_countries, default_country = await _resolve_countries(
+        db, doc, preferred_locales
+    )
+
     return {
         "merchants": doc.get("merchants", []),
         "institutions": doc.get("institutions", []),
@@ -188,7 +226,8 @@ async def _settings_out(db: AsyncIOMotorDatabase, doc: dict) -> dict:
         "share_gemini_api_key": bool(doc.get("share_gemini_api_key")),
         "preferred_locale": preferred_locale,
         "preferred_locales": preferred_locales,
-        "enabled_countries": _enabled_countries(doc),
+        "enabled_countries": enabled_countries,
+        "default_country": default_country,
         "ledger_start_date": doc.get("ledger_start_date"),
         "shared_ledger_start_date": doc.get("shared_ledger_start_date"),
         "ledger_start_date_locked": False,
@@ -302,7 +341,8 @@ async def update_active_locale(
     ordered = ([locale] + [item for item in current if item != locale])[:2]
     updates: dict = {"preferred_locale": locale, "preferred_locales": ordered}
     if not isinstance(doc.get("enabled_countries"), list) and current:
-        updates["enabled_countries"] = _enabled_countries(doc)
+        updates["enabled_countries"] = await _derive_legacy_countries(db, doc, current)
+        updates["default_country"] = HOME_COUNTRY
     await db[COLLECTION].update_one({"owner_id": current_user.id}, {"$set": updates})
     doc = await db[COLLECTION].find_one({"owner_id": current_user.id})
     return await _settings_out(db, doc)
@@ -314,11 +354,12 @@ async def update_enabled_countries(
     current_user: UserOut = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> dict:
-    """Choose which countries' ledgers are shown.
+    """Choose which countries' ledgers are shown and which country opens first.
 
     The home country (Canada) is required. Turning a country off only hides
     its ledger; its accounts and entries stay and come back when it is turned
-    on again.
+    on again. Turning off the current default moves the default to the
+    remaining enabled country.
     """
     requested = {country.value for country in payload.countries}
     if HOME_COUNTRY not in requested:
@@ -327,17 +368,28 @@ async def update_enabled_countries(
             detail="The home country cannot be turned off",
         )
     countries = [code for code in COUNTRY_ORDER if code in requested]
-    await _get_or_create(db, current_user.id)
+    doc = await _get_or_create(db, current_user.id)
+    if payload.default_country is not None:
+        if payload.default_country not in countries:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Default country must be one of the enabled countries",
+            )
+        next_default = payload.default_country
+    else:
+        existing_default = doc.get("default_country")
+        next_default = existing_default if existing_default in countries else countries[0]
+
     await db[COLLECTION].update_one(
         {"owner_id": current_user.id},
-        {"$set": {"enabled_countries": countries}},
+        {"$set": {"enabled_countries": countries, "default_country": next_default}},
     )
     await write_audit_log(
         db,
         owner_id=current_user.id,
         action="update",
         entity="enabled_countries",
-        detail={"enabled_countries": countries},
+        detail={"enabled_countries": countries, "default_country": next_default},
     )
     doc = await db[COLLECTION].find_one({"owner_id": current_user.id})
     return await _settings_out(db, doc)
@@ -725,13 +777,33 @@ async def save_onboarding_basics(
             detail="ledger_start_date must be YYYY-MM-DD",
         )
 
+    if payload.enabled_countries is not None:
+        requested = {country.value for country in payload.enabled_countries}
+        if HOME_COUNTRY not in requested:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="The home country cannot be turned off",
+            )
+        countries = [code for code in COUNTRY_ORDER if code in requested]
+    else:
+        countries = [HOME_COUNTRY]
+
+    if payload.default_country is not None:
+        if payload.default_country not in countries:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Default country must be one of the enabled countries",
+            )
+        default_country = payload.default_country
+    else:
+        default_country = countries[0]
+
     await _get_or_create(db, current_user.id)
     updates: dict = {
         "preferred_locale": locales[0],
         "preferred_locales": locales,
-        # Onboarding picks the starting countries from the chosen languages;
-        # Settings can change them later without touching the languages.
-        "enabled_countries": _countries_for_locales(locales),
+        "enabled_countries": countries,
+        "default_country": default_country,
         "ledger_start_date": start,
         "onboarding_personal_step": 1,
     }

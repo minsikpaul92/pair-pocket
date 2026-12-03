@@ -24,6 +24,7 @@ type Tab = "alerts" | "whatsNew";
 const RECENT_WHATS_NEW = 7;
 
 interface Props {
+  hasPartner?: boolean;
   /** Called after any read change with the server's unread count. */
   onUnreadChange: (count: number) => void;
   onOpenNotification: (item: AppNotification) => void;
@@ -32,6 +33,7 @@ interface Props {
 }
 
 export default function NotificationsView({
+  hasPartner = true,
   onUnreadChange,
   onOpenNotification,
   onWhatsNewSeen,
@@ -41,7 +43,7 @@ export default function NotificationsView({
   const tCategories = useTranslations("categories");
   const locale = useLocale();
 
-  const [tab, setTab] = useState<Tab>("alerts");
+  const [tab, setTab] = useState<Tab>(hasPartner ? "alerts" : "whatsNew");
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [unseenNew, setUnseenNew] = useState(false);
@@ -60,8 +62,15 @@ export default function NotificationsView({
 
   useEffect(() => {
     void load();
-    setUnseenNew(hasUnseenWhatsNew());
-  }, [load]);
+    if (!hasPartner) {
+      markWhatsNewSeen();
+      setUnseenNew(false);
+      onWhatsNewSeen?.();
+    } else {
+      setUnseenNew(hasUnseenWhatsNew());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load, hasPartner]);
 
   function showTab(next: Tab) {
     setTab(next);
@@ -95,6 +104,8 @@ export default function NotificationsView({
     day: "numeric",
   });
   const unread = items?.filter((n) => !n.is_read).length ?? 0;
+  const showAlertsTab = hasPartner || (items !== null && items.length > 0);
+  const activeTab: Tab = showAlertsTab ? tab : "whatsNew";
   const visible = (items ?? []).filter((n) => n.is_read === showHistory);
   const recentNew = WHATS_NEW.slice(0, RECENT_WHATS_NEW);
   const olderNew = WHATS_NEW.slice(RECENT_WHATS_NEW);
@@ -103,9 +114,9 @@ export default function NotificationsView({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-          {t("title")}
+          {showAlertsTab ? t("title") : t("tabWhatsNew")}
         </h2>
-        {tab === "alerts" && (
+        {activeTab === "alerts" && (
           <div className="flex shrink-0 items-center gap-1">
             {!showHistory && unread > 0 && (
               <button
@@ -132,29 +143,31 @@ export default function NotificationsView({
         )}
       </div>
 
-      <div className="seg-track flex">
-        {(["alerts", "whatsNew"] as Tab[]).map((k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => showTab(k)}
-            className={`pressable relative flex-1 whitespace-nowrap px-3 py-1.5 text-sm font-medium ${
-              tab === k ? "seg-thumb" : "seg-item"
-            }`}
-          >
-            {t(k === "alerts" ? "tabAlerts" : "tabWhatsNew")}
-            {((k === "alerts" && unread > 0) ||
-              (k === "whatsNew" && unseenNew)) && (
-              <span
-                aria-hidden
-                className="absolute right-2 top-1.5 h-1.5 w-1.5 rounded-full bg-red-500"
-              />
-            )}
-          </button>
-        ))}
-      </div>
+      {showAlertsTab && (
+        <div className="seg-track flex">
+          {(["alerts", "whatsNew"] as Tab[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => showTab(k)}
+              className={`pressable relative flex-1 whitespace-nowrap px-3 py-1.5 text-sm font-medium ${
+                activeTab === k ? "seg-thumb" : "seg-item"
+              }`}
+            >
+              {t(k === "alerts" ? "tabAlerts" : "tabWhatsNew")}
+              {((k === "alerts" && unread > 0) ||
+                (k === "whatsNew" && unseenNew)) && (
+                <span
+                  aria-hidden
+                  className="absolute right-2 top-1.5 h-1.5 w-1.5 rounded-full bg-red-500"
+                />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {tab === "alerts" ? (
+      {activeTab === "alerts" ? (
         items === null && !failed ? (
           <div className="flex justify-center py-10 text-gray-500 dark:text-gray-400">
             <Loader2 className="h-5 w-5 animate-spin" />

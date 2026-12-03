@@ -2,7 +2,7 @@
 
 import { CalendarX2, Camera, Loader2, Plus, Repeat, SkipForward, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import SubscriptionRegisterModal from "@/components/SubscriptionRegisterModal";
 import FloatingActionStack from "@/components/FloatingActionStack";
@@ -45,9 +45,22 @@ import {
 } from "@/lib/subscription-i18n";
 import { translateCategory, translateSubCategory } from "@/lib/category-i18n";
 import { isApiError, translateError } from "@/lib/errors";
+import type { BankCountry } from "@/lib/banks";
+import {
+  HOME_COUNTRY,
+  countryForCurrency,
+  currenciesForScope,
+  currencyFlag,
+  currencyForCountry,
+  isCountryCurrency,
+  resolveScopeCurrency,
+  type CountryCurrency,
+} from "@/lib/locale-countries";
 
 interface Props {
   scope: LedgerScope;
+  enabledCountries?: BankCountry[];
+  defaultCurrency?: CountryCurrency;
   accountType?: AccountType;
   hasPartner?: boolean;
   month: Date;
@@ -67,15 +80,16 @@ interface Props {
 
 function MonthlyTotalsSection({
   scope,
+  enabledCountries,
   summary,
   t,
 }: {
   scope: LedgerScope;
+  enabledCountries?: BankCountry[];
   summary: MonthlySubscriptionSummary;
   t: ReturnType<typeof useTranslations<"subscriptions">>;
 }) {
-  const currencies: Currency[] =
-    scope === "KRW" ? ["KRW"] : scope === "CAD" ? ["CAD"] : ["CAD", "KRW"];
+  const currencies: Currency[] = currenciesForScope(scope, enabledCountries);
 
   return (
     <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -89,7 +103,7 @@ function MonthlyTotalsSection({
               key={`sub-${c}`}
               className="text-lg font-bold tabular-nums text-gray-900 dark:text-white"
             >
-              {scope === "ALL" && (c === "CAD" ? "🇨🇦 " : "🇰🇷 ")}
+              {scope === "ALL" && currencies.length > 1 && `${currencyFlag(c)} `}
               {formatAmount(summary.subscription_total[c] ?? 0, c)}
             </p>
           ))}
@@ -105,7 +119,7 @@ function MonthlyTotalsSection({
               key={`inst-${c}`}
               className="text-lg font-bold tabular-nums text-gray-900 dark:text-white"
             >
-              {scope === "ALL" && (c === "CAD" ? "🇨🇦 " : "🇰🇷 ")}
+              {scope === "ALL" && currencies.length > 1 && `${currencyFlag(c)} `}
               {formatAmount(summary.installment_total[c] ?? 0, c)}
             </p>
           ))}
@@ -117,6 +131,7 @@ function MonthlyTotalsSection({
 
 function PendingSection({
   scope,
+  enabledCountries,
   pending,
   subscriptions,
   onSelectOccurrence,
@@ -126,6 +141,7 @@ function PendingSection({
   locale,
 }: {
   scope: LedgerScope;
+  enabledCountries?: BankCountry[];
   pending: SubscriptionOccurrence[];
   subscriptions: Subscription[];
   onSelectOccurrence: (occ: SubscriptionOccurrence) => void;
@@ -136,8 +152,7 @@ function PendingSection({
 }) {
   if (pending.length === 0) return null;
 
-  const cad = pending.filter((o) => o.currency === "CAD");
-  const krw = pending.filter((o) => o.currency === "KRW");
+  const groupedCurrencies = currenciesForScope(scope, enabledCountries);
   const subById = new Map(subscriptions.map((s) => [s.id, s]));
 
   function renderList(items: SubscriptionOccurrence[]) {
@@ -202,25 +217,20 @@ function PendingSection({
         </p>
       </div>
       <ul className="divide-y divide-gray-100 dark:divide-gray-700">
-        {scope === "ALL" ? (
-          <>
-            {cad.length > 0 && (
-              <>
+        {scope === "ALL" && groupedCurrencies.length > 1 ? (
+          groupedCurrencies.map((c) => {
+            const list = pending.filter((o) => o.currency === c);
+            if (list.length === 0) return null;
+            const country = countryForCurrency(c);
+            return (
+              <Fragment key={`pending-${c}`}>
                 <li className="px-4 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-50/80 dark:bg-gray-800/50">
-                  🇨🇦 {tCommon("canada")}
+                  {currencyFlag(c)} {tCommon(country === "KR" ? "korea" : "canada")}
                 </li>
-                {renderList(cad)}
-              </>
-            )}
-            {krw.length > 0 && (
-              <>
-                <li className="px-4 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-50/80 dark:bg-gray-800/50">
-                  🇰🇷 {tCommon("korea")}
-                </li>
-                {renderList(krw)}
-              </>
-            )}
-          </>
+                {renderList(list)}
+              </Fragment>
+            );
+          })
         ) : (
           renderList(pending)
         )}
@@ -237,6 +247,8 @@ const EMPTY_SUMMARY: MonthlySubscriptionSummary = {
 
 export default function SubscriptionsView({
   scope,
+  enabledCountries,
+  defaultCurrency = currencyForCountry(HOME_COUNTRY),
   accountType = "personal",
   hasPartner = false,
   month,
@@ -271,7 +283,7 @@ export default function SubscriptionsView({
   const [showRegister, setShowRegister] = useState(false);
   const [editing, setEditing] = useState<Subscription | null>(null);
   const [registerCurrency, setRegisterCurrency] = useState<Currency>(
-    scope === "KRW" ? "KRW" : "CAD"
+    resolveScopeCurrency(scope, defaultCurrency)
   );
   const [initialParse, setInitialParse] = useState<OnboardingParseResult | null>(
     null
@@ -396,14 +408,11 @@ export default function SubscriptionsView({
       const parsedCurrency = String(
         result.data.subscriptions?.[0]?.currency || ""
       ).toUpperCase();
-      const nextCurrency: Currency =
-        scope === "KRW"
-          ? "KRW"
-          : scope === "CAD"
-            ? "CAD"
-            : parsedCurrency === "KRW"
-              ? "KRW"
-              : "CAD";
+      const nextCurrency: Currency = isCountryCurrency(scope)
+        ? scope
+        : isCountryCurrency(parsedCurrency)
+          ? parsedCurrency
+          : defaultCurrency;
       setEditing(null);
       setActiveDraft(null);
       setRegisterCurrency(nextCurrency);
@@ -461,7 +470,7 @@ export default function SubscriptionsView({
   function openCreate() {
     setEditing(null);
     setInitialParse(null);
-    setRegisterCurrency(scope === "KRW" ? "KRW" : "CAD");
+    setRegisterCurrency(resolveScopeCurrency(scope, defaultCurrency));
     setShowRegister(true);
   }
 
@@ -530,7 +539,9 @@ export default function SubscriptionsView({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 min-w-0">
               <p className="text-sm font-semibold truncate">
-                {showFlag ? (sub.currency === "CAD" ? "🇨🇦 " : "🇰🇷 ") : ""}
+                {showFlag && currencyFlag(sub.currency)
+                  ? `${currencyFlag(sub.currency)} `
+                  : ""}
                 {sub.name}
               </p>
               {sourceLabel && (
@@ -615,8 +626,7 @@ export default function SubscriptionsView({
     );
   }
 
-  const cadSubs = subscriptions.filter((s) => s.currency === "CAD");
-  const krwSubs = subscriptions.filter((s) => s.currency === "KRW");
+  const activeCurrencies = currenciesForScope(scope, enabledCountries);
 
   function partitionSubs(list: Subscription[]) {
     const fixed = list.filter((s) => s.is_fixed_bill);
@@ -669,10 +679,16 @@ export default function SubscriptionsView({
         </button>
       </div>
 
-      <MonthlyTotalsSection scope={scope} summary={summary} t={t} />
+      <MonthlyTotalsSection
+        scope={scope}
+        enabledCountries={enabledCountries}
+        summary={summary}
+        t={t}
+      />
 
       <PendingSection
         scope={scope}
+        enabledCountries={enabledCountries}
         pending={pending}
         subscriptions={subscriptions}
         onSelectOccurrence={openFromOccurrence}
@@ -694,25 +710,20 @@ export default function SubscriptionsView({
           </div>
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-gray-700">
-            {scope === "ALL" ? (
-              <>
-                {cadSubs.length > 0 && (
-                  <>
+            {scope === "ALL" && activeCurrencies.length > 1 ? (
+              activeCurrencies.map((c) => {
+                const list = subscriptions.filter((s) => s.currency === c);
+                if (list.length === 0) return null;
+                const country = countryForCurrency(c);
+                return (
+                  <Fragment key={`subs-${c}`}>
                     <li className="px-4 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-50/80 dark:bg-gray-800/50">
-                      🇨🇦 {tCommon("canada")}
+                      {currencyFlag(c)} {tCommon(country === "KR" ? "korea" : "canada")}
                     </li>
-                    {renderGroupedList(cadSubs, false)}
-                  </>
-                )}
-                {krwSubs.length > 0 && (
-                  <>
-                    <li className="px-4 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-50/80 dark:bg-gray-800/50">
-                      🇰🇷 {tCommon("korea")}
-                    </li>
-                    {renderGroupedList(krwSubs, false)}
-                  </>
-                )}
-              </>
+                    {renderGroupedList(list, false)}
+                  </Fragment>
+                );
+              })
             ) : (
               renderGroupedList(subscriptions, false)
             )}

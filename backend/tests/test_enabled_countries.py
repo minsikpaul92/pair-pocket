@@ -46,16 +46,25 @@ def save_locales(env, locales):
     assert res.status_code == 200, res.text
 
 
-def set_countries(env, countries):
-    return env.client.put("/api/settings/countries", json={"countries": countries})
+def set_countries(env, countries, default_country=None):
+    body = {"countries": countries}
+    if default_country is not None:
+        body["default_country"] = default_country
+    return env.client.put("/api/settings/countries", json=body)
+
+
+def settings_json(env):
+    return env.client.get("/api/settings").json()
 
 
 def countries(env):
-    return env.client.get("/api/settings").json()["enabled_countries"]
+    return settings_json(env)["enabled_countries"]
 
 
-def test_new_user_has_canada_only(env):
-    assert countries(env) == ["CA"]
+def test_new_user_has_canada_only_and_default_ca(env):
+    data = settings_json(env)
+    assert data["enabled_countries"] == ["CA"]
+    assert data["default_country"] == "CA"
 
 
 @pytest.mark.parametrize(
@@ -130,19 +139,144 @@ def test_switching_language_keeps_korea_for_older_korean_documents(env):
     assert countries(env) == ["CA", "KR"]
 
 
-@pytest.mark.parametrize(
-    "locales, expected", [(["en"], ["CA"]), (["en", "ko"], ["CA", "KR"])]
-)
-def test_onboarding_sets_the_starting_countries_from_languages(env, locales, expected):
-    set_countries(env, ["CA", "KR"] if expected == ["CA"] else ["CA"])
+def test_onboarding_does_not_turn_on_korea_from_korean_language(env):
     res = env.client.post(
         "/api/settings/onboarding/basics",
-        json={"preferred_locales": locales, "ledger_start_date": "2026-11-01"},
+        json={"preferred_locales": ["ko", "en"], "ledger_start_date": "2026-11-01"},
     )
     assert res.status_code == 200, res.text
-    assert res.json()["enabled_countries"] == expected
+    assert res.json()["enabled_countries"] == ["CA"]
+    assert res.json()["default_country"] == "CA"
     stored = run(env.db.user_settings.find_one({"owner_id": env.user.id}))
-    assert stored["enabled_countries"] == expected
+    assert stored["enabled_countries"] == ["CA"]
+    assert stored["default_country"] == "CA"
+
+
+def test_onboarding_saves_explicit_countries_and_default_country(env):
+    res = env.client.post(
+        "/api/settings/onboarding/basics",
+        json={
+            "preferred_locales": ["en"],
+            "ledger_start_date": "2026-11-01",
+            "enabled_countries": ["CA", "KR"],
+            "default_country": "KR",
+        },
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["enabled_countries"] == ["CA", "KR"]
+    assert res.json()["default_country"] == "KR"
+    stored = run(env.db.user_settings.find_one({"owner_id": env.user.id}))
+    assert stored["enabled_countries"] == ["CA", "KR"]
+    assert stored["default_country"] == "KR"
+
+
+def test_onboarding_rejects_default_country_outside_enabled(env):
+    res = env.client.post(
+        "/api/settings/onboarding/basics",
+        json={
+            "preferred_locales": ["en"],
+            "ledger_start_date": "2026-11-01",
+            "enabled_countries": ["CA"],
+            "default_country": "KR",
+        },
+    )
+    assert res.status_code in (400, 422)
+
+
+def test_set_default_country_and_reject_outside_enabled(env):
+    res = set_countries(env, ["CA", "KR"], default_country="KR")
+    assert res.status_code == 200, res.text
+    assert res.json()["enabled_countries"] == ["CA", "KR"]
+    assert res.json()["default_country"] == "KR"
+
+    # Keeping both countries without sending default_country preserves KR.
+    res = set_countries(env, ["CA", "KR"])
+    assert res.status_code == 200, res.text
+    assert res.json()["default_country"] == "KR"
+
+    # Explicitly choosing a default outside enabled_countries is rejected.
+    bad = set_countries(env, ["CA"], default_country="KR")
+    assert bad.status_code in (400, 422)
+    assert settings_json(env)["default_country"] == "KR"
+
+    # Unknown default_country code is rejected.
+    unknown = set_countries(env, ["CA", "KR"], default_country="US")
+    assert unknown.status_code in (400, 422)
+
+
+def test_disabling_default_country_switches_default_to_remaining(env):
+    set_countries(env, ["CA", "KR"], default_country="KR")
+    assert settings_json(env)["default_country"] == "KR"
+
+    res = set_countries(env, ["CA"])
+    assert res.status_code == 200, res.text
+    assert res.json()["enabled_countries"] == ["CA"]
+    assert res.json()["default_country"] == "CA"
+    stored = run(env.db.user_settings.find_one({"owner_id": env.user.id}))
+    assert stored["default_country"] == "CA"
+
+
+@pytest.mark.parametrize(
+    "collection, doc",
+    [
+        ("transactions", {"currency": "KRW", "amount": 5000}),
+        ("accounts", {"currency": "KRW", "name": "KB"}),
+        ("accounts", {"currency": "USD", "country": "KR", "name": "Toss US"}),
+        ("subscriptions", {"currency": "KRW", "name": "Coupang"}),
+        ("holdings", {"currency": "KRW", "ticker": "005930.KS"}),
+    ],
+)
+def test_lazy_migration_keeps_korea_for_english_user_with_krw_data(env, collection, doc):
+    run(
+        env.db.user_settings.insert_one(
+            {
+                "owner_id": env.user.id,
+                "preferred_locale": "en",
+                "preferred_locales": ["en"],
+                "onboarding_personal_completed": True,
+            }
+        )
+    )
+    run(env.db[collection].insert_one({"owner_id": env.user.id, **doc}))
+
+    first = settings_json(env)
+    assert first["enabled_countries"] == ["CA", "KR"]
+    assert first["default_country"] == "CA"
+
+    # Running again is idempotent and persisted in MongoDB.
+    second = settings_json(env)
+    assert second["enabled_countries"] == ["CA", "KR"]
+    assert second["default_country"] == "CA"
+
+    stored = run(env.db.user_settings.find_one({"owner_id": env.user.id}))
+    assert stored["enabled_countries"] == ["CA", "KR"]
+    assert stored["default_country"] == "CA"
+
+    # Once migrated, turning Korea off stays off even though KRW data remains.
+    res = set_countries(env, ["CA"])
+    assert res.status_code == 200
+    assert settings_json(env)["enabled_countries"] == ["CA"]
+
+
+def test_lazy_migration_english_user_without_krw_data_stays_ca_only(env):
+    run(
+        env.db.user_settings.insert_one(
+            {
+                "owner_id": env.user.id,
+                "preferred_locale": "en",
+                "preferred_locales": ["en"],
+                "onboarding_personal_completed": True,
+            }
+        )
+    )
+    run(env.db.transactions.insert_one({"owner_id": env.user.id, "currency": "CAD", "amount": 12.5}))
+
+    first = settings_json(env)
+    second = settings_json(env)
+    assert first["enabled_countries"] == ["CA"]
+    assert first["default_country"] == "CA"
+    assert second["enabled_countries"] == ["CA"]
+    assert second["default_country"] == "CA"
 
 
 def test_every_supported_country_can_be_turned_on(env):

@@ -4,13 +4,17 @@ import type {
   LedgerScope,
   UserSettings,
 } from "@/lib/api";
+import type { BankCountry } from "@/lib/banks";
+import { currenciesForScope, type CountryCurrency } from "@/lib/locale-countries";
 
-export type BudgetCurrency = "CAD" | "KRW";
+export type BudgetCurrency = CountryCurrency;
 
-/** Ledger currencies a scope covers: both for ALL, otherwise just that country. */
-export function scopeCurrencies(scope: LedgerScope): BudgetCurrency[] {
-  if (scope === "ALL") return ["CAD", "KRW"];
-  return scope === "KRW" ? ["KRW"] : ["CAD"];
+/** Ledger currencies a scope covers: enabled countries for ALL, otherwise just that country. */
+export function scopeCurrencies(
+  scope: LedgerScope,
+  countries?: BankCountry[]
+): BudgetCurrency[] {
+  return currenciesForScope(scope, countries);
 }
 
 export const DASHBOARD_CARD_IDS = [
