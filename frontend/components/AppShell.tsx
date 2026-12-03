@@ -1060,12 +1060,21 @@ export default function AppShell({ user, onLogout }: Props) {
         <div
           className={`flex ${navCollapsed ? "flex-col items-center gap-2" : "items-center gap-2"} px-1`}
         >
-          <Wallet className="h-6 w-6 text-blue-500 shrink-0" />
-          {!navCollapsed && (
-            <span className="text-lg font-semibold tracking-tight truncate flex-1">
-              {tCommon("appName")}
-            </span>
-          )}
+          <button
+            type="button"
+            onClick={() => openView("dashboard")}
+            aria-label={tCommon("appName")}
+            className={`pressable flex items-center gap-2 rounded-control-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              navCollapsed ? "justify-center p-1" : "min-w-0 flex-1 text-left"
+            }`}
+          >
+            <Wallet className="h-6 w-6 text-blue-500 shrink-0" aria-hidden />
+            {!navCollapsed && (
+              <span className="text-lg font-semibold tracking-tight truncate">
+                {tCommon("appName")}
+              </span>
+            )}
+          </button>
           <button
             type="button"
             onClick={toggleNavCollapsed}
@@ -1190,8 +1199,24 @@ export default function AppShell({ user, onLogout }: Props) {
               isGlassNav ? "pb-2 pt-0.5 md:py-3" : "py-3"
             }`}
           >
-            <div className="flex items-center justify-between gap-2 min-w-0 flex-1">
-              {isGlassNav && (hasPartner || visibleLedgers.length > 1) ? (
+            <div className="flex items-center justify-between gap-1.5 min-[420px]:gap-2 min-w-0 flex-1">
+              {!hasPartner && visibleLedgers.length <= 1 ? (
+                <button
+                  type="button"
+                  onClick={() => openView("dashboard")}
+                  aria-label={tCommon("appName")}
+                  className={
+                    isGlassNav
+                      ? "pressable glass-chrome-pill flex h-11 items-center gap-2 rounded-pill px-3.5 md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      : "pressable flex items-center gap-2 rounded-control-sm md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  }
+                >
+                  <Wallet className="h-5 w-5 text-blue-500 shrink-0" aria-hidden />
+                  <span className="text-base font-semibold tracking-tight text-gray-900 dark:text-white truncate">
+                    {tCommon("appName")}
+                  </span>
+                </button>
+              ) : isGlassNav ? (
                 <button
                   type="button"
                   onClick={() => openView("dashboard")}
@@ -1201,33 +1226,20 @@ export default function AppShell({ user, onLogout }: Props) {
                   <Wallet className="h-5 w-5 text-blue-500" aria-hidden />
                 </button>
               ) : (
-                <div
-                  className={
-                    isGlassNav && !hasPartner && visibleLedgers.length <= 1
-                      ? "glass-chrome-pill flex h-11 items-center gap-2 rounded-pill px-3.5 md:hidden"
-                      : "contents"
-                  }
+                <button
+                  type="button"
+                  onClick={() => openView("dashboard")}
+                  aria-label={tCommon("appName")}
+                  className="pressable hidden min-[420px]:inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-control-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
-                  <Wallet
-                    className={`${
-                      !hasPartner && visibleLedgers.length <= 1
-                        ? "block md:hidden"
-                        : "hidden min-[420px]:block md:hidden"
-                    } h-6 w-6 text-blue-500 shrink-0`}
-                    aria-hidden
-                  />
-                  {!hasPartner && visibleLedgers.length <= 1 && (
-                    <span className="md:hidden text-base font-semibold tracking-tight text-gray-900 dark:text-white truncate">
-                      {tCommon("appName")}
-                    </span>
-                  )}
-                </div>
+                  <Wallet className="h-6 w-6 text-blue-500 shrink-0" aria-hidden />
+                </button>
               )}
               {(hasPartner || visibleLedgers.length > 1) && (
                 <div
                   className={
                     isGlassNav
-                      ? `glass-chrome-pill flex h-11 flex-1 min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-pill p-1 md:h-auto md:gap-2 md:overflow-visible md:rounded-none md:p-0 ${
+                      ? `flex flex-1 min-w-0 items-center gap-1.5 min-[420px]:gap-2 ${
                           visibleLedgers.length > 1 ? "md:flex-1" : "md:flex-none"
                         }`
                       : `flex min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
@@ -1240,13 +1252,13 @@ export default function AppShell({ user, onLogout }: Props) {
                       data-tour="ledger-type"
                       className={`flex items-stretch min-w-0 ${
                         isGlassNav
-                          ? `h-full md:h-auto glass-header-track ${
+                          ? `glass-chrome-pill glass-header-track h-11 rounded-pill p-0.5 sm:p-1 md:h-auto md:rounded-control overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
                               visibleLedgers.length > 1
-                                ? "flex-[2.15_1_0%] md:flex-1"
+                                ? "flex-[2.05_1_0%] md:flex-1"
                                 : "flex-1 md:flex-none"
                             }`
                           : `seg-track ${
-                              visibleLedgers.length > 1 ? "flex-[2.15_1_0%] sm:flex-1" : "flex-none"
+                              visibleLedgers.length > 1 ? "flex-[2.05_1_0%] sm:flex-1" : "flex-none"
                             }`
                       }`}
                     >
@@ -1255,7 +1267,7 @@ export default function AppShell({ user, onLogout }: Props) {
                           key={type}
                           type="button"
                           onClick={() => setAccountType(type)}
-                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1.5 sm:px-3 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
+                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1.5 min-[400px]:px-2 sm:px-3 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
                             isGlassNav
                               ? `h-full md:h-auto md:py-1.5 ${
                                   accountType === type
@@ -1272,24 +1284,18 @@ export default function AppShell({ user, onLogout }: Props) {
                       ))}
                     </div>
                   )}
-                  {hasPartner && visibleLedgers.length > 1 && isGlassNav && (
-                    <span
-                      aria-hidden="true"
-                      className="h-5 w-px shrink-0 bg-gray-900/10 dark:bg-white/15 md:hidden"
-                    />
-                  )}
                   {visibleLedgers.length > 1 && (
                     <div
                       className={`flex items-stretch min-w-0 ${
                         isGlassNav
-                          ? `h-full md:h-auto glass-header-track ${
+                          ? `glass-chrome-pill glass-header-track h-11 rounded-pill p-0.5 sm:p-1 md:h-auto md:rounded-control overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
                               hasPartner
-                                ? "flex-[2.85_1_0%] md:flex-[1.4]"
+                                ? "flex-[2.95_1_0%] md:flex-[1.4]"
                                 : "flex-1 md:flex-none"
                             }`
                           : `seg-track ${
                               hasPartner
-                                ? "flex-[2.85_1_0%] sm:flex-[1.4]"
+                                ? "flex-[2.95_1_0%] sm:flex-[1.4]"
                                 : "flex-1 sm:flex-none"
                             }`
                       }`}
@@ -1302,7 +1308,7 @@ export default function AppShell({ user, onLogout }: Props) {
                             userPickedScopeRef.current = true;
                             setScope(l.scope);
                           }}
-                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1.5 sm:px-3 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
+                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1.5 min-[400px]:px-2 sm:px-3 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
                             isGlassNav
                               ? `h-full md:h-auto md:py-1.5 ${
                                   scope === l.scope
