@@ -19,6 +19,7 @@ from app.models.ledger import TRANSFER_CATEGORY
 from app.models.user import UserOut
 from app.models.user_settings import (
     COUNTRY_ORDER,
+    DEFAULT_CATEGORY_PICKER_MODE,
     DEFAULT_SALES_TAX_PROVINCE,
     HOME_COUNTRY,
     LEGACY_LOCALE_COUNTRIES,
@@ -43,6 +44,7 @@ from app.models.user_settings import (
     SetCategoryColorBody,
     ShareGeminiKeyBody,
     UserSettingsOut,
+    UserSettingsPatchBody,
 )
 from app.services.access import get_partner_owner_id, resolve_owner_ids, shared_scope
 from app.services.ai import get_user_gemini_api_key, has_effective_gemini_key
@@ -238,6 +240,11 @@ async def _settings_out(db: AsyncIOMotorDatabase, doc: dict) -> dict:
         "budget_carry_skipped": doc.get("budget_carry_skipped") or {},
         "sales_tax_province": doc.get("sales_tax_province")
         or DEFAULT_SALES_TAX_PROVINCE,
+        "category_picker_mode": (
+            doc.get("category_picker_mode")
+            if doc.get("category_picker_mode") in ("dropdown", "buttons")
+            else DEFAULT_CATEGORY_PICKER_MODE
+        ),
         "dashboard_layout": {
             "order": list((doc.get("dashboard_layout") or {}).get("order", [])),
             "hidden": list((doc.get("dashboard_layout") or {}).get("hidden", [])),
@@ -269,6 +276,25 @@ async def get_settings(
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> dict:
     doc = await _get_or_create(db, current_user.id)
+    return await _settings_out(db, doc)
+
+
+@router.patch("", response_model=UserSettingsOut)
+async def patch_settings(
+    payload: UserSettingsPatchBody,
+    current_user: UserOut = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_database),
+) -> dict:
+    await _get_or_create(db, current_user.id)
+    updates: dict = {}
+    if payload.category_picker_mode is not None:
+        updates["category_picker_mode"] = payload.category_picker_mode
+    if updates:
+        await db[COLLECTION].update_one(
+            {"owner_id": current_user.id},
+            {"$set": updates},
+        )
+    doc = await db[COLLECTION].find_one({"owner_id": current_user.id})
     return await _settings_out(db, doc)
 
 

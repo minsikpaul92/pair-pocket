@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Check, ChevronDown, Loader2, SkipForward, Trash2, X, Plus, ImagePlus, Play, RotateCw } from "lucide-react";
+import { ArrowRight, Camera, Check, ChevronDown, Loader2, SkipForward, Trash2, X, Plus, ImagePlus, Play, RotateCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatTaxPercent } from "@/lib/canada-tax";
@@ -8,10 +8,12 @@ import { formatTaxPercent } from "@/lib/canada-tax";
 import AccountRegisterModal from "@/components/AccountRegisterModal";
 import AccountSelect, { ACCOUNT_NONE } from "@/components/AccountSelect";
 import AddableSelect from "@/components/AddableSelect";
+import CategoryButtonFlow, { type CategoryButtonFlowHandle } from "@/components/CategoryButtonFlow";
 import CategorySelect from "@/components/CategorySelect";
 import DayPicker from "@/components/DayPicker";
 import InstitutionSelect from "@/components/InstitutionSelect";
-import MerchantSelect from "@/components/MerchantSelect";
+import MerchantSelect, { type MerchantSelectHandle } from "@/components/MerchantSelect";
+import { hasCachedCategoryPickerMode, useCategoryPickerMode } from "@/lib/category-picker-mode";
 import { merchantLabel, realMerchant } from "@/lib/merchant";
 import { useAccountDefaults } from "@/lib/useAccountDefaults";
 import { useEscapeKey } from "@/lib/useEscapeKey";
@@ -79,6 +81,7 @@ import {
   parseReceiptsOrStatements,
   parseReceiptItems,
   fetchAllMerchants,
+  fetchUserSettings,
   lookupMerchant,
   SubscriptionDraft,
 } from "@/lib/api";
@@ -383,6 +386,40 @@ export default function TransactionModal({
   const amountInputRef = useRef<HTMLInputElement>(null);
   const amountId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const categoryPickerMode = useCategoryPickerMode();
+  const useCategoryButtons = categoryPickerMode === "buttons" && !moveTab;
+  const merchantSelectRef = useRef<MerchantSelectHandle>(null);
+  const categoryFlowRef = useRef<CategoryButtonFlowHandle>(null);
+  const afterCategoryRef = useRef<HTMLDivElement>(null);
+  const submitRowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!hasCachedCategoryPickerMode()) {
+      fetchUserSettings().catch(() => {});
+    }
+  }, []);
+
+  const handleMerchantComplete = useCallback(() => {
+    merchantSelectRef.current?.closeAndBlur();
+    requestAnimationFrame(() => {
+      categoryFlowRef.current?.scrollToMajor();
+    });
+  }, []);
+
+  const handleSubCategoryFlowSelected = useCallback(() => {
+    requestAnimationFrame(() => {
+      const behavior: ScrollBehavior = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches
+        ? "auto"
+        : "smooth";
+      const target =
+        afterCategoryRef.current && afterCategoryRef.current.offsetHeight > 140
+          ? afterCategoryRef.current
+          : submitRowRef.current ?? afterCategoryRef.current;
+      target?.scrollIntoView({ behavior, block: "nearest" });
+    });
+  }, []);
   const [amountFocused, setAmountFocused] = useState(false);
   const [modalDragY, setModalDragY] = useState(0);
   const dragYRef = useRef(0);
@@ -2932,6 +2969,18 @@ export default function TransactionModal({
                   setAmountFocused(false);
                   formatOnBlur(amount, setAmount);
                 }}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    useCategoryButtons &&
+                    !isTransfer &&
+                    !isSettlement
+                  ) {
+                    e.preventDefault();
+                    merchantSelectRef.current?.focus();
+                  }
+                }}
+                enterKeyHint={useCategoryButtons ? "next" : undefined}
                 inputMode="decimal"
                 value={amount}
                 onChange={(e) => handleTotalChange(e.target.value)}
@@ -3050,14 +3099,29 @@ export default function TransactionModal({
 
           {!isTransfer && !isSettlement && !(moveTab && !moveKind) && (
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-                {tTx(isIncomeSource ? "sourceLabel" : "merchant")}
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="block text-xs font-medium text-gray-500 dark:text-gray-400">
+                  {tTx(isIncomeSource ? "sourceLabel" : "merchant")}
+                </label>
+                {useCategoryButtons && (
+                  <button
+                    type="button"
+                    onClick={handleMerchantComplete}
+                    className="inline-flex items-center gap-0.5 text-xs font-semibold whitespace-nowrap text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                  >
+                    {merchant.trim() ? tTx("nextToCategory") : tTx("skipToCategory")}
+                    <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
               <MerchantSelect
+                ref={merchantSelectRef}
                 options={allMerchants}
                 value={merchant}
                 onChange={handleMerchantChange}
                 onAdd={handleAddMerchant}
+                onComplete={useCategoryButtons ? handleMerchantComplete : undefined}
+                enterKeyHint={useCategoryButtons ? "next" : undefined}
                 disabled={false}
                 placeholder={tTx(isIncomeSource ? "selectSource" : "selectMerchant")}
                 addLabel={tTx(isIncomeSource ? "addSource" : "addMerchant")}
@@ -3097,6 +3161,19 @@ export default function TransactionModal({
                 </div>
               )}
             </div>
+          ) : categoryPickerMode === "buttons" ? (
+            <CategoryButtonFlow
+              ref={categoryFlowRef}
+              categories={categoryOptions}
+              subCategories={subCategoryOptions}
+              category={category}
+              subCategory={subCategory}
+              onCategoryChange={handleCategoryChange}
+              onSubCategoryChange={handleSubCategoryChange}
+              onAddCategory={handleAddCategory}
+              onAddSubCategory={handleAddSubCategory}
+              onSubCategorySelected={handleSubCategoryFlowSelected}
+            />
           ) : (
             <>
             <div>
@@ -3129,7 +3206,9 @@ export default function TransactionModal({
             </>
           )}
 
-          {detailFields()}
+          <div ref={afterCategoryRef} className="scroll-mt-3">
+            {detailFields()}
+          </div>
 
           {/* Sub-items (소분류 세부항목) Expandable Section */}
           {!moveTab && (
@@ -3505,7 +3584,7 @@ export default function TransactionModal({
             </button>
           )}
 
-          <div className="flex gap-2">
+          <div ref={submitRowRef} className="flex gap-2 scroll-mb-4">
             {isEditing && (
               <button
                 type="button"

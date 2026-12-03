@@ -32,6 +32,9 @@ CanadaProvince = Literal[
 ]
 DEFAULT_SALES_TAX_PROVINCE = "ON"
 
+CategoryPickerMode = Literal["dropdown", "buttons"]
+DEFAULT_CATEGORY_PICKER_MODE: CategoryPickerMode = "dropdown"
+
 # Countries whose ledgers a user can turn on, in display order. Adding a
 # country to AccountCountry makes it selectable here. The home country is
 # always on.
@@ -102,6 +105,8 @@ class UserSettingsBase(BaseModel):
     spending_excluded_accounts: list[str] | None = None
     # Province whose sales tax rate is used to estimate tax on CAD expenses.
     sales_tax_province: CanadaProvince = DEFAULT_SALES_TAX_PROVINCE
+    # How TransactionModal presents category/sub-category selection.
+    category_picker_mode: CategoryPickerMode = DEFAULT_CATEGORY_PICKER_MODE
     tutorial: TutorialProgress = Field(default_factory=TutorialProgress)
 
 
@@ -241,3 +246,7 @@ class SpendingExclusionsBody(BaseModel):
 
 class SpendingAccountExclusionsBody(BaseModel):
     accounts: list[str] = Field(default_factory=list, max_length=200)
+
+
+class UserSettingsPatchBody(BaseModel):
+    category_picker_mode: CategoryPickerMode | None = None
