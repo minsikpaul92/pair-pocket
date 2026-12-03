@@ -75,7 +75,7 @@ export default function Dropdown({
           aria-expanded={open}
           data-tour={dataTour}
           className={cn(
-            "pressable flex w-full min-w-0 items-center gap-2 rounded-control border border-gray-200 bg-white text-left font-semibold text-gray-800 hover:border-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:pointer-events-none disabled:opacity-50 dark:border-transparent dark:bg-gray-800 dark:text-gray-100 dark:hover:border-transparent",
+            "pressable btn-raised flex w-full min-w-0 items-center gap-2 rounded-control border border-gray-200 bg-white text-left font-semibold text-gray-800 hover:border-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:pointer-events-none disabled:opacity-50 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-100 dark:hover:border-white/[0.2]",
             size === "sm" ? "h-9 rounded-control-sm px-3 text-xs" : "h-12 px-3.5 text-sm",
             className
           )}

@@ -38,6 +38,8 @@ import InstallAppCard from "@/components/InstallAppCard";
 import ExpenseRatioHiddenSettings from "@/components/ExpenseRatioHiddenSettings";
 import InfoTip from "@/components/InfoTip";
 import Dropdown from "@/components/ui/dropdown";
+import Segmented from "@/components/ui/segmented";
+import { useNavStyle, type NavStyle } from "@/lib/nav-style";
 import {
   fetchUserSettings,
   saveGeminiApiKey,
@@ -181,6 +183,7 @@ export default function SettingsView({
   const pathname = usePathname();
   const router = useRouter();
   const [changingLanguage, setChangingLanguage] = useState(false);
+  const [navStyle, setNavStyle] = useNavStyle();
 
   // Only the active language changes; the chosen countries stay as they are.
   async function changeLanguage(next: AppLocale) {
@@ -972,19 +975,36 @@ export default function SettingsView({
                     <p className="text-xs text-red-500">{t("countriesError")}</p>
                   )}
                 </section>
-                {/* Mobile-only: controls removed from the compact top bar */}
-                <section className="card-inset p-5 space-y-1 md:hidden">
-                  <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3 mb-1">
+                {/* App appearance & interface style preferences */}
+                <section className="card-inset p-5 space-y-3">
+                  <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <Settings className="h-5 w-5 text-blue-500" />
                     <h2 className="text-base font-semibold text-gray-900 dark:text-white">
                       {t("preferencesTitle")}
                     </h2>
                   </div>
-                  <div className="flex items-center justify-between gap-3 py-3">
+                  <div className="flex items-center justify-between gap-3 py-1 md:hidden">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
                       {t("themeLabel")}
                     </span>
                     <ThemeToggle />
+                  </div>
+                  <div className="space-y-2">
+                    <span className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      {t("navStyleLabel")}
+                    </span>
+                    <Segmented<NavStyle>
+                      value={navStyle}
+                      onChange={setNavStyle}
+                      ariaLabel={t("navStyleLabel")}
+                      options={[
+                        { value: "glass", label: t("navStyleGlass") },
+                        { value: "classic", label: t("navStyleClassic") },
+                      ]}
+                    />
+                    <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                      {t("navStyleHelp")}
+                    </p>
                   </div>
                 </section>
                 <section className="card-inset p-5 space-y-3">

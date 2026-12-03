@@ -970,16 +970,14 @@ export default function DashboardAnalytics({
               {t("expenseRatioInfo")}
             </InfoTip>
           </h2>
-          <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+          <div className="seg-track-sm flex">
             {expensePeriods.map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setExpenseRange(r)}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  expenseRange === r
-                    ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                    : "text-gray-500 dark:text-gray-400"
+                className={`pressable px-2.5 py-1 text-xs font-semibold ${
+                  expenseRange === r ? "seg-thumb" : "seg-item"
                 }`}
               >
                 {t(periodLabelKey(r))}
@@ -988,16 +986,14 @@ export default function DashboardAnalytics({
           </div>
         </div>
 
-        <div className="mt-3 flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5 w-fit">
+        <div className="seg-track-sm mt-3 flex w-fit">
           {(["donut", "line"] as const).map((v) => (
             <button
               key={v}
               type="button"
               onClick={() => setChartView(v)}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                chartView === v
-                  ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                  : "text-gray-500 dark:text-gray-400"
+              className={`pressable px-2.5 py-1 text-xs font-semibold ${
+                chartView === v ? "seg-thumb" : "seg-item"
               }`}
             >
               {t(v === "donut" ? "chartDonut" : "chartLine")}
@@ -1278,16 +1274,14 @@ export default function DashboardAnalytics({
             <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">
               {t("flowTitle")}
             </h3>
-            <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+            <div className="seg-track-sm flex">
               {(["expense", "income"] as const).map((k) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => setFlowSeries(k)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                    flowSeries === k
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400"
+                  className={`pressable px-2.5 py-1 text-xs font-semibold ${
+                    flowSeries === k ? "seg-thumb" : "seg-item"
                   }`}
                 >
                   {t(k)}
@@ -1446,16 +1440,14 @@ export default function DashboardAnalytics({
           <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-200">
             {t("trendTitle")}
           </h2>
-          <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+          <div className="seg-track-sm flex">
             {trendPeriods.map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setTrendRange(r)}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  trendRange === r
-                    ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                    : "text-gray-500 dark:text-gray-400"
+                className={`pressable px-2.5 py-1 text-xs font-semibold ${
+                  trendRange === r ? "seg-thumb" : "seg-item"
                 }`}
               >
                 {t(periodLabelKey(r))}

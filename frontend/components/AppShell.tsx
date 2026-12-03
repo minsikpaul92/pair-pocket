@@ -101,6 +101,7 @@ import { addMonths, dayKey, isoDayKey, monthKey, monthLabel, parseDate, scanDate
 import { translateError } from "@/lib/errors";
 import { formatSubscriptionDate } from "@/lib/subscription-i18n";
 import { hasUnseenWhatsNew } from "@/lib/whats-new";
+import { useNavStyle } from "@/lib/nav-style";
 import {
   enabledCountriesFromSettings,
   ledgerScopesForCountries,
@@ -136,12 +137,13 @@ function isView(value: string | null): value is View {
 const NAV: {
   id: View;
   labelKey: "calendar" | "list" | "dashboard" | "subscriptions" | "stocks" | "settings" | "smartImport";
+  mobileLabelKey?: "calendar" | "list" | "dashboard" | "subscriptionsShort" | "stocks";
   icon: any;
 }[] = [
   { id: "dashboard", labelKey: "dashboard", icon: LayoutDashboard },
   { id: "calendar", labelKey: "calendar", icon: CalendarDays },
   { id: "list", labelKey: "list", icon: ListOrdered },
-  { id: "subscriptions", labelKey: "subscriptions", icon: Repeat },
+  { id: "subscriptions", labelKey: "subscriptions", mobileLabelKey: "subscriptionsShort", icon: Repeat },
   { id: "stocks", labelKey: "stocks", icon: LineChart },
   { id: "import", labelKey: "smartImport", icon: Sparkles },
   { id: "settings", labelKey: "settings", icon: Settings },
@@ -982,6 +984,8 @@ export default function AppShell({ user, onLogout }: Props) {
       )
     : [];
 
+  const [navStyle] = useNavStyle();
+  const isGlassNav = navStyle === "glass";
   const sidebarWidth = navCollapsed ? "md:w-16" : "md:w-60";
   const mainPad = navCollapsed ? "md:pl-16" : "md:pl-60";
   const activeMobileIndex = MOBILE_NAV.findIndex((item) => item.id === view);
@@ -1112,68 +1116,123 @@ export default function AppShell({ user, onLogout }: Props) {
           view === "calendar" ? "max-md:flex max-md:min-h-dvh max-md:flex-col" : ""
         }`}
       >
-        <header className="sticky top-0 z-40 glass-bar border-b pt-[env(safe-area-inset-top)]">
-          <div className="mx-auto max-w-3xl px-3 sm:px-6 py-3 flex items-center gap-2 flex-nowrap">
+        <header
+          className={`sticky top-0 z-40 ${
+            isGlassNav
+              ? "glass-header-shell pt-[max(0.5rem,env(safe-area-inset-top))] md:pt-[env(safe-area-inset-top)]"
+              : "glass-bar border-b pt-[env(safe-area-inset-top)]"
+          }`}
+        >
+          <div
+            className={`mx-auto max-w-3xl px-3 sm:px-6 flex items-center gap-2 flex-nowrap ${
+              isGlassNav ? "pb-2 pt-0.5 md:py-3" : "py-3"
+            }`}
+          >
             <div className="flex items-center gap-2 min-w-0 flex-1">
-              <Wallet
-                className="hidden min-[420px]:block md:hidden h-6 w-6 text-blue-500 shrink-0"
-                aria-hidden
-              />
+              {!isGlassNav && (
+                <Wallet
+                  className="hidden min-[420px]:block md:hidden h-6 w-6 text-blue-500 shrink-0"
+                  aria-hidden
+                />
+              )}
               <div
-                data-tour="ledger-type"
-                className={`flex min-w-0 rounded-xl bg-gray-100 dark:bg-gray-800 p-1 ${
-                  visibleLedgers.length > 1 ? "flex-auto sm:flex-1" : "flex-none"
-                }`}
+                className={
+                  isGlassNav
+                    ? `glass-chrome-pill flex min-w-0 items-center gap-1 rounded-pill p-1 md:gap-2 md:rounded-none md:p-0 ${
+                        visibleLedgers.length > 1 ? "flex-1" : "flex-none"
+                      }`
+                    : `flex min-w-0 items-center gap-2 ${
+                        visibleLedgers.length > 1 ? "flex-1" : "flex-none"
+                      }`
+                }
               >
-                {(["personal", "shared"] as AccountType[]).map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => setAccountType(type)}
-                    className={`flex-1 rounded-lg px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
-                      accountType === type
-                        ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                        : "text-gray-500 dark:text-gray-400"
-                    }`}
-                  >
-                    {tAccountType(type)}
-                  </button>
-                ))}
-              </div>
-              {visibleLedgers.length > 1 && (
-                <div className="flex min-w-0 flex-[1.4_1_auto] sm:flex-[1.4] rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
-                  {visibleLedgers.map((l) => (
+                <div
+                  data-tour="ledger-type"
+                  className={`flex min-w-0 ${
+                    isGlassNav
+                      ? "glass-header-track"
+                      : "seg-track"
+                  } ${
+                    visibleLedgers.length > 1 ? "flex-auto sm:flex-1" : "flex-none"
+                  }`}
+                >
+                  {(["personal", "shared"] as AccountType[]).map((type) => (
                     <button
-                      key={l.scope}
+                      key={type}
                       type="button"
-                      onClick={() => setScope(l.scope)}
-                      className={`flex-1 rounded-lg px-1.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
-                        scope === l.scope
-                          ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                          : "text-gray-500 dark:text-gray-400"
+                      onClick={() => setAccountType(type)}
+                      className={`pressable flex-1 px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap ${
+                        isGlassNav
+                          ? accountType === type
+                            ? "glass-header-tab-active"
+                            : "glass-header-tab"
+                          : accountType === type
+                            ? "seg-thumb"
+                            : "seg-item"
                       }`}
                     >
-                      {ledgerTabLabel(l.labelKey, tLedger, tCommon)}
+                      {tAccountType(type)}
                     </button>
                   ))}
                 </div>
-              )}
-              <div className="ml-auto flex shrink-0 items-center gap-2">
+                {visibleLedgers.length > 1 && isGlassNav && (
+                  <span
+                    aria-hidden="true"
+                    className="h-5 w-px shrink-0 bg-gray-900/10 dark:bg-white/15 md:hidden"
+                  />
+                )}
+                {visibleLedgers.length > 1 && (
+                  <div
+                    className={`flex min-w-0 flex-[1.4_1_auto] sm:flex-[1.4] ${
+                      isGlassNav ? "glass-header-track" : "seg-track"
+                    }`}
+                  >
+                    {visibleLedgers.map((l) => (
+                      <button
+                        key={l.scope}
+                        type="button"
+                        onClick={() => setScope(l.scope)}
+                        className={`pressable flex-1 px-1.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap ${
+                          isGlassNav
+                            ? scope === l.scope
+                              ? "glass-header-tab-active"
+                              : "glass-header-tab"
+                            : scope === l.scope
+                              ? "seg-thumb"
+                              : "seg-item"
+                        }`}
+                      >
+                        {ledgerTabLabel(l.labelKey, tLedger, tCommon)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div
+                className={`ml-auto flex shrink-0 items-center ${
+                  isGlassNav
+                    ? "glass-chrome-pill rounded-pill p-0.5 md:rounded-none md:p-0 md:gap-2"
+                    : "gap-1.5 sm:gap-2"
+                }`}
+              >
                 <NotificationBell
                   count={unreadCount}
                   dot={whatsNewUnseen}
                   active={view === "notifications"}
                   onClick={toggleNotifications}
+                  pill={isGlassNav}
                 />
                 <button
                   type="button"
                   onClick={toggleSettings}
                   aria-label={tNav("settings")}
                   aria-pressed={view === "settings"}
-                  className={`md:hidden shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  className={`pressable md:hidden shrink-0 inline-flex h-11 w-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    isGlassNav ? "rounded-pill" : "rounded-control"
+                  } ${
                     view === "settings"
                       ? "bg-blue-500 text-white"
-                      : "text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-800 dark:hover:text-white"
+                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white"
                   }`}
                 >
                   <Settings className="h-5 w-5" />
@@ -1660,44 +1719,82 @@ export default function AppShell({ user, onLogout }: Props) {
         </div>
       )}
 
-      <nav
-        data-tour="nav"
-        className="glass-nav-pill md:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-pill p-1"
-      >
-        <div className="relative grid grid-cols-5 items-stretch">
-          {activeMobileIndex >= 0 && (
-            <span
-              aria-hidden="true"
-              className="glass-nav-indicator"
-              style={{
-                width: `${100 / MOBILE_NAV.length}%`,
-                transform: `translate3d(${activeMobileIndex * 100}%, 0, 0)`,
-              }}
-            />
-          )}
-          {MOBILE_NAV.map((item) => {
-            const active = view === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => openView(item.id)}
-                aria-current={active ? "page" : undefined}
-                className={`pressable relative z-10 flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-pill px-0.5 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                  active
-                    ? "font-semibold text-blue-600 dark:text-blue-300"
-                    : "font-medium text-gray-600 dark:text-gray-400"
-                }`}
-              >
-                <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span className="max-w-full truncate whitespace-nowrap leading-4">
-                  {tNav(item.labelKey)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {isGlassNav && (
+        <div
+          aria-hidden="true"
+          className="glass-bottom-edge pointer-events-none fixed inset-x-0 bottom-0 z-30 h-16 md:hidden"
+        />
+      )}
+
+      {isGlassNav ? (
+        <nav
+          data-tour="nav"
+          className="glass-nav-pill md:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-pill p-1"
+        >
+          <div className="relative grid grid-cols-5 items-stretch">
+            {activeMobileIndex >= 0 && (
+              <span
+                aria-hidden="true"
+                className="glass-nav-indicator"
+                style={{
+                  width: `${100 / MOBILE_NAV.length}%`,
+                  transform: `translate3d(${activeMobileIndex * 100}%, 0, 0)`,
+                }}
+              />
+            )}
+            {MOBILE_NAV.map((item) => {
+              const active = view === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => openView(item.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={`pressable relative z-10 flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-pill px-0.5 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    active
+                      ? "font-semibold text-blue-600 dark:text-blue-300"
+                      : "font-medium text-gray-600 dark:text-gray-400"
+                  }`}
+                >
+                  <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="max-w-full truncate whitespace-nowrap leading-4">
+                    {tNav(item.mobileLabelKey ?? item.labelKey)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      ) : (
+        <nav
+          data-tour="nav"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-bar border-t pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        >
+          <div className="grid grid-cols-5">
+            {MOBILE_NAV.map((item) => {
+              const active = view === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => openView(item.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={`pressable flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    active
+                      ? "font-semibold text-blue-600 dark:text-blue-300"
+                      : "font-medium text-gray-600 dark:text-gray-400"
+                  }`}
+                >
+                  <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="max-w-full truncate whitespace-nowrap leading-4">
+                    {tNav(item.mobileLabelKey ?? item.labelKey)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       {subscriptionOffer.length > 0 && (
         <SubscriptionOffer

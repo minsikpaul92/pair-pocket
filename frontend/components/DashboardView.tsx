@@ -865,16 +865,14 @@ export default function DashboardView({
                 />
               ))}
             {showCombinedToggle && (
-              <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+              <div className="seg-track-sm flex">
                 {(["CAD", "KRW"] as Currency[]).map((c) => (
                   <button
                     key={c}
                     type="button"
                     onClick={() => setDisplay(c)}
-                    className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                      display === c
-                        ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                        : "text-gray-500 dark:text-gray-400"
+                    className={`pressable px-2.5 py-1 text-xs font-semibold ${
+                      display === c ? "seg-thumb" : "seg-item"
                     }`}
                   >
                     {c}
@@ -1084,16 +1082,14 @@ export default function DashboardView({
             {tDashboard("netWorth")}
           </p>
           {showCombinedToggle && (
-            <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+            <div className="seg-track-sm flex">
               {(["CAD", "KRW"] as Currency[]).map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setDisplay(c)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                    display === c
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400"
+                  className={`pressable px-2.5 py-1 text-xs font-semibold ${
+                    display === c ? "seg-thumb" : "seg-item"
                   }`}
                 >
                   {c}
@@ -1320,7 +1316,7 @@ export default function DashboardView({
             </button>
           </div>
           <div className="flex flex-col gap-2 min-[400px]:flex-row min-[400px]:items-center min-[400px]:justify-between sm:justify-end sm:gap-2">
-            <div className="flex w-full min-[400px]:w-auto rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+            <div className="seg-track-sm flex w-full min-[400px]:w-auto">
               {(
                 [
                   ["all", tDashboard("stockTotalAll")],
@@ -1333,10 +1329,8 @@ export default function DashboardView({
                   key={mode}
                   type="button"
                   onClick={() => setStockTotalMode(mode)}
-                  className={`flex-1 min-[400px]:flex-none rounded-md px-2 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
-                    stockTotalMode === mode
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400"
+                  className={`pressable flex-1 min-[400px]:flex-none px-2 py-1 text-xs font-semibold whitespace-nowrap ${
+                    stockTotalMode === mode ? "seg-thumb" : "seg-item"
                   }`}
                 >
                   {label}

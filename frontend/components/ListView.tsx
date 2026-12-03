@@ -513,7 +513,7 @@ export default function ListView({
         </div>
       )}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="grid grid-cols-4 rounded-xl bg-gray-100 dark:bg-gray-800 p-1 sm:flex sm:shrink-0">
+        <div className="seg-track grid grid-cols-4 sm:flex sm:shrink-0">
           {TYPE_TABS.map((t) => (
             <button
               key={t}
@@ -523,10 +523,8 @@ export default function ListView({
                 setCategoryFilter("all");
                 setSubCategoryFilter("all");
               }}
-              className={`min-w-0 truncate rounded-lg px-1 py-2.5 text-xs min-[360px]:py-2 min-[360px]:text-sm sm:px-3 sm:py-1.5 font-medium whitespace-nowrap transition-colors ${
-                typeFilter === t
-                  ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                  : "text-gray-500 dark:text-gray-400"
+              className={`pressable min-w-0 truncate px-1 py-2.5 text-xs min-[360px]:py-2 min-[360px]:text-sm sm:px-3 sm:py-1.5 font-medium whitespace-nowrap ${
+                typeFilter === t ? "seg-thumb" : "seg-item"
               }`}
             >
               {t === "move" ? tList("tabMove") : tCommon(t)}

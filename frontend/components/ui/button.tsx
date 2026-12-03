@@ -10,11 +10,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-blue-500 text-white hover:bg-blue-600 active:bg-blue-700",
+          "btn-raised border border-blue-600/20 bg-blue-500 text-white hover:bg-blue-600 active:bg-blue-700 dark:border-blue-400/25",
         secondary:
-          "bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700",
+          "btn-raised border border-gray-200/80 bg-gray-100 text-gray-900 hover:bg-gray-200 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700",
         outline:
-          "border border-gray-200 bg-white text-gray-900 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800",
+          "btn-raised border border-gray-200 bg-white text-gray-900 hover:bg-gray-50 dark:border-white/[0.14] dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800",
         ghost:
           "text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800",
         link: "text-blue-500 underline-offset-4 hover:underline",

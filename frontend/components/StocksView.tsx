@@ -1082,14 +1082,12 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
           </h3>
           <div className="flex items-center gap-2">
             {ledgerScope === "ALL" && (
-              <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+              <div className="seg-track-sm flex">
                 <button
                   type="button"
                   onClick={() => setAllNative(true)}
-                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
-                    allNative
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400"
+                  className={`pressable px-2 py-1 text-xs font-semibold ${
+                    allNative ? "seg-thumb" : "seg-item"
                   }`}
                 >
                   {t("displayNativeAll")}
@@ -1102,10 +1100,8 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
                       setAllNative(false);
                       setDisplayCurrency(code);
                     }}
-                    className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
-                      !allNative && displayCurrency === code
-                        ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                        : "text-gray-500 dark:text-gray-400"
+                    className={`pressable px-2 py-1 text-xs font-semibold ${
+                      !allNative && displayCurrency === code ? "seg-thumb" : "seg-item"
                     }`}
                   >
                     {t(
@@ -1120,14 +1116,12 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
               </div>
             )}
             {ledgerScope === "KRW" && (
-              <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+              <div className="seg-track-sm flex">
                 <button
                   type="button"
                   onClick={() => setDisplayCurrency("KRW")}
-                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
-                    displayCurrency === "KRW"
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400"
+                  className={`pressable px-2 py-1 text-xs font-semibold ${
+                    displayCurrency === "KRW" ? "seg-thumb" : "seg-item"
                   }`}
                 >
                   {t("displayKrw")}
@@ -1135,10 +1129,8 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
                 <button
                   type="button"
                   onClick={() => setDisplayCurrency("USD")}
-                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
-                    displayCurrency === "USD"
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400"
+                  className={`pressable px-2 py-1 text-xs font-semibold ${
+                    displayCurrency === "USD" ? "seg-thumb" : "seg-item"
                   }`}
                 >
                   {t("displayUsd")}
@@ -1146,14 +1138,12 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
               </div>
             )}
             {ledgerScope === "CAD" && (
-              <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+              <div className="seg-track-sm flex">
                 <button
                   type="button"
                   onClick={() => setCadViewMode("ALL")}
-                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
-                    cadViewMode === "ALL"
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400"
+                  className={`pressable px-2 py-1 text-xs font-semibold ${
+                    cadViewMode === "ALL" ? "seg-thumb" : "seg-item"
                   }`}
                 >
                   {t("displayNativeAll")}
@@ -1161,10 +1151,8 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
                 <button
                   type="button"
                   onClick={() => setCadViewMode("CAD")}
-                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
-                    cadViewMode === "CAD"
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400"
+                  className={`pressable px-2 py-1 text-xs font-semibold ${
+                    cadViewMode === "CAD" ? "seg-thumb" : "seg-item"
                   }`}
                 >
                   {t("displayCad")}
@@ -1172,10 +1160,8 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
                 <button
                   type="button"
                   onClick={() => setCadViewMode("USD")}
-                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
-                    cadViewMode === "USD"
-                      ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                      : "text-gray-500 dark:text-gray-400"
+                  className={`pressable px-2 py-1 text-xs font-semibold ${
+                    cadViewMode === "USD" ? "seg-thumb" : "seg-item"
                   }`}
                 >
                   {t("displayUsd")}
@@ -1236,23 +1222,19 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
             {t("holdingsTitle")}
           </h2>
           {/* Value / Price toggle */}
-          <div className="flex shrink-0 rounded-xl bg-gray-100 dark:bg-gray-800 p-0.5 shadow-inner">
+          <div className="seg-track-sm flex shrink-0">
             <button
               onClick={() => setViewMode("valuation")}
-              className={`whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold transition ${
-                viewMode === "valuation"
-                  ? "bg-white dark:bg-gray-700 shadow-sm text-gray-800 dark:text-white"
-                  : "text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-300"
+              className={`pressable whitespace-nowrap px-2 py-1 text-xs font-semibold ${
+                viewMode === "valuation" ? "seg-thumb" : "seg-item"
               }`}
             >
               {t("evaluatedAmount")}
             </button>
             <button
               onClick={() => setViewMode("price")}
-              className={`whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold transition ${
-                viewMode === "price"
-                  ? "bg-white dark:bg-gray-700 shadow-sm text-gray-800 dark:text-white"
-                  : "text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-300"
+              className={`pressable whitespace-nowrap px-2 py-1 text-xs font-semibold ${
+                viewMode === "price" ? "seg-thumb" : "seg-item"
               }`}
             >
               {t("currentPrice")}

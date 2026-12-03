@@ -132,16 +132,14 @@ export default function NotificationsView({
         )}
       </div>
 
-      <div className="flex rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
+      <div className="seg-track flex">
         {(["alerts", "whatsNew"] as Tab[]).map((k) => (
           <button
             key={k}
             type="button"
             onClick={() => showTab(k)}
-            className={`relative flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-              tab === k
-                ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                : "text-gray-500 dark:text-gray-400"
+            className={`pressable relative flex-1 whitespace-nowrap px-3 py-1.5 text-sm font-medium ${
+              tab === k ? "seg-thumb" : "seg-item"
             }`}
           >
             {t(k === "alerts" ? "tabAlerts" : "tabWhatsNew")}

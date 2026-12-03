@@ -22,6 +22,7 @@ const config: Config = {
       },
       borderRadius: {
         "control-sm": "var(--radius-control-sm)",
+        "track-sm": "var(--radius-track-sm)",
         control: "var(--radius-control)",
         card: "var(--radius-card)",
         sheet: "var(--radius-sheet)",

@@ -28,10 +28,10 @@ export default function Segmented<T extends string>({
           disabled={disabled}
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`pressable whitespace-nowrap border font-semibold ${size === "sm" ? "h-7 rounded-control-sm px-2 text-xs" : "h-12 flex-1 rounded-control px-2 text-sm shadow-sm"} enabled:active:shadow-none disabled:cursor-not-allowed ${
+          className={`pressable btn-raised whitespace-nowrap border font-semibold ${size === "sm" ? "h-7 rounded-control-sm px-2 text-xs" : "h-12 flex-1 rounded-control px-2 text-sm"} disabled:cursor-not-allowed ${
             value === o.value
-              ? "border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-500"
-              : "border-gray-200 bg-white text-gray-600 enabled:hover:bg-gray-50 dark:border-transparent dark:bg-gray-800 dark:text-gray-300 dark:enabled:hover:bg-gray-700"
+              ? "border-blue-600 bg-blue-600 text-white dark:border-blue-400/35 dark:bg-blue-500"
+              : "border-gray-200 bg-white text-gray-600 enabled:hover:bg-gray-50 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-200 dark:enabled:hover:bg-gray-700"
           } ${disabled && value !== o.value ? "opacity-50" : ""}`}
         >
           {o.label}
