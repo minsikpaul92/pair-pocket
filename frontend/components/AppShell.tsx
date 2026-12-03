@@ -1190,12 +1190,12 @@ export default function AppShell({ user, onLogout }: Props) {
               isGlassNav ? "pb-2 pt-0.5 md:py-3" : "py-3"
             }`}
           >
-            <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2 min-w-0 flex-1">
               {(!isGlassNav || (!hasPartner && visibleLedgers.length <= 1)) && (
                 <div
                   className={
                     isGlassNav && !hasPartner && visibleLedgers.length <= 1
-                      ? "glass-chrome-pill flex items-center gap-2 rounded-pill px-3 py-2 md:hidden"
+                      ? "glass-chrome-pill flex h-11 items-center gap-2 rounded-pill px-3.5 md:hidden"
                       : "contents"
                   }
                 >
@@ -1218,10 +1218,10 @@ export default function AppShell({ user, onLogout }: Props) {
                 <div
                   className={
                     isGlassNav
-                      ? `glass-chrome-pill flex min-w-0 items-center gap-1 rounded-pill p-1 md:gap-2 md:rounded-none md:p-0 ${
-                          visibleLedgers.length > 1 ? "flex-1" : "flex-none"
+                      ? `glass-chrome-pill flex h-11 min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-pill p-1 md:h-auto md:gap-2 md:overflow-visible md:rounded-none md:p-0 ${
+                          visibleLedgers.length > 1 ? "md:flex-1" : "flex-none"
                         }`
-                      : `flex min-w-0 items-center gap-2 ${
+                      : `flex min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
                           visibleLedgers.length > 1 ? "flex-1" : "flex-none"
                         }`
                   }
@@ -1229,10 +1229,12 @@ export default function AppShell({ user, onLogout }: Props) {
                   {hasPartner && (
                     <div
                       data-tour="ledger-type"
-                      className={`flex min-w-0 ${
-                        isGlassNav ? "glass-header-track" : "seg-track"
+                      className={`flex items-stretch ${
+                        isGlassNav
+                          ? "h-full shrink-0 md:h-auto md:min-w-0 glass-header-track"
+                          : "min-w-0 seg-track"
                       } ${
-                        visibleLedgers.length > 1 ? "flex-auto sm:flex-1" : "flex-none"
+                        visibleLedgers.length > 1 ? "md:flex-1" : "flex-none"
                       }`}
                     >
                       {(["personal", "shared"] as AccountType[]).map((type) => (
@@ -1240,14 +1242,16 @@ export default function AppShell({ user, onLogout }: Props) {
                           key={type}
                           type="button"
                           onClick={() => setAccountType(type)}
-                          className={`pressable flex-1 px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap ${
+                          className={`pressable inline-flex items-center justify-center flex-1 px-2 sm:px-3 text-xs sm:text-sm font-medium whitespace-nowrap ${
                             isGlassNav
-                              ? accountType === type
-                                ? "glass-header-tab-active"
-                                : "glass-header-tab"
-                              : accountType === type
-                                ? "seg-thumb"
-                                : "seg-item"
+                              ? `h-full md:h-auto md:py-1.5 ${
+                                  accountType === type
+                                    ? "glass-header-tab-active"
+                                    : "glass-header-tab"
+                                }`
+                              : `py-1.5 ${
+                                  accountType === type ? "seg-thumb" : "seg-item"
+                                }`
                           }`}
                         >
                           {tAccountType(type)}
@@ -1263,11 +1267,13 @@ export default function AppShell({ user, onLogout }: Props) {
                   )}
                   {visibleLedgers.length > 1 && (
                     <div
-                      className={`flex min-w-0 ${
-                        isGlassNav ? "glass-header-track" : "seg-track"
+                      className={`flex items-stretch ${
+                        isGlassNav
+                          ? "h-full shrink-0 md:h-auto md:min-w-0 glass-header-track"
+                          : "min-w-0 seg-track"
                       } ${
                         hasPartner
-                          ? "flex-[1.4_1_auto] sm:flex-[1.4]"
+                          ? "md:flex-[1.4]"
                           : "flex-auto sm:flex-none"
                       }`}
                     >
@@ -1279,14 +1285,16 @@ export default function AppShell({ user, onLogout }: Props) {
                             userPickedScopeRef.current = true;
                             setScope(l.scope);
                           }}
-                          className={`pressable flex-1 px-1.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap ${
+                          className={`pressable inline-flex items-center justify-center flex-1 px-1.5 sm:px-3 text-xs sm:text-sm font-medium whitespace-nowrap ${
                             isGlassNav
-                              ? scope === l.scope
-                                ? "glass-header-tab-active"
-                                : "glass-header-tab"
-                              : scope === l.scope
-                                ? "seg-thumb"
-                                : "seg-item"
+                              ? `h-full md:h-auto md:py-1.5 ${
+                                  scope === l.scope
+                                    ? "glass-header-tab-active"
+                                    : "glass-header-tab"
+                                }`
+                              : `py-1.5 ${
+                                  scope === l.scope ? "seg-thumb" : "seg-item"
+                                }`
                           }`}
                         >
                           {ledgerTabLabel(l.labelKey, tLedger, tCommon)}
@@ -1299,7 +1307,7 @@ export default function AppShell({ user, onLogout }: Props) {
               <div
                 className={`ml-auto flex shrink-0 items-center ${
                   isGlassNav
-                    ? "glass-chrome-pill rounded-pill p-0.5 md:rounded-none md:p-0 md:gap-2"
+                    ? "glass-chrome-pill h-11 rounded-pill p-0.5 md:h-auto md:rounded-none md:p-0 md:gap-2"
                     : "gap-1 sm:gap-2"
                 }`}
               >
@@ -1309,8 +1317,8 @@ export default function AppShell({ user, onLogout }: Props) {
                     onClick={handleInvite}
                     aria-label={tNav("invite")}
                     title={tNav("invite")}
-                    className={`pressable md:hidden shrink-0 inline-flex h-11 w-11 items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                      isGlassNav ? "rounded-pill" : "rounded-control"
+                    className={`pressable md:hidden shrink-0 inline-flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                      isGlassNav ? "h-10 w-10 rounded-pill" : "h-11 w-11 rounded-control"
                     }`}
                   >
                     <UserPlus className="h-5 w-5" />
@@ -1328,8 +1336,8 @@ export default function AppShell({ user, onLogout }: Props) {
                   onClick={toggleSettings}
                   aria-label={tNav("settings")}
                   aria-pressed={view === "settings"}
-                  className={`pressable md:hidden shrink-0 inline-flex h-11 w-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                    isGlassNav ? "rounded-pill" : "rounded-control"
+                  className={`pressable md:hidden shrink-0 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    isGlassNav ? "h-10 w-10 rounded-pill" : "h-11 w-11 rounded-control"
                   } ${
                     view === "settings"
                       ? "bg-blue-500 text-white"

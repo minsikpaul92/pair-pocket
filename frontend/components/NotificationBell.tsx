@@ -29,7 +29,7 @@ export default function NotificationBell({
       aria-pressed={active}
       className={`pressable relative flex shrink-0 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
         pill
-          ? "h-11 w-11 md:h-9 md:w-9 rounded-pill md:rounded-control"
+          ? "h-10 w-10 md:h-9 md:w-9 rounded-pill md:rounded-control"
           : "h-11 w-11 md:h-9 md:w-9 rounded-control"
       } ${
         active
