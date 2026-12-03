@@ -55,7 +55,7 @@ export function Toaster() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(4.35rem+max(0.5rem,env(safe-area-inset-bottom)))] z-[110] flex flex-col items-center gap-2 md:bottom-8">
+    <div className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--mobile-nav-clearance)+0.75rem)] z-[110] flex flex-col items-center gap-2 md:bottom-8">
       {toasts.map((t) => {
         const ok = t.kind === "success";
         const Icon = ok ? CheckCircle2 : AlertCircle;
@@ -63,7 +63,7 @@ export function Toaster() {
           <div
             key={t.id}
             role={ok ? "status" : "alert"}
-            className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-gray-100 bg-white p-3 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-200 motion-reduce:animate-none dark:border-gray-800 dark:bg-gray-900"
+            className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-card border border-gray-100 bg-white p-3 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-200 motion-reduce:animate-none dark:border-gray-800 dark:bg-gray-900"
           >
             <Icon
               className={`mt-0.5 h-5 w-5 shrink-0 ${ok ? "text-emerald-500" : "text-red-500"}`}

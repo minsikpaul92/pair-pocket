@@ -2,16 +2,116 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+
+  /* Corner radius tokens with concentric nesting (design.md §4-D) */
+  --radius-control-sm: 0.5rem;   /* 8px: dense controls & nested segmented thumbs */
+  --radius-track-sm: 0.625rem;   /* 10px: compact segmented tracks (p-0.5 -> 8px thumb) */
+  --radius-control: 0.75rem;     /* 12px: inputs, buttons, dropdowns, standard tracks (p-1 -> 8px thumb) */
+  --radius-card: 1rem;           /* 16px: inset cards, popovers, toasts */
+  --radius-sheet: 1.5rem;        /* 24px: modal sheets and dialogs */
+  --radius-pill: 9999px;         /* full capsule: Liquid Glass bars, active lens, FABs */
+
+  /* Spring easing curves with graceful fallback where linear() is unsupported */
+  --spring-press: linear(
+    0,
+    0.02 1.5%,
+    0.08 3.2%,
+    0.28 7.5%,
+    0.64 16%,
+    0.91 26%,
+    1.02 38%,
+    1.03 46%,
+    1.01 62%,
+    1
+  );
+  --spring-slide: linear(
+    0,
+    0.012 1.2%,
+    0.048 2.5%,
+    0.18 5.5%,
+    0.52 13%,
+    0.79 21%,
+    0.945 29%,
+    1.018 38%,
+    1.032 45%,
+    1.018 56%,
+    1.003 70%,
+    0.999 84%,
+    1
+  );
+
+  /* Floating mobile nav bar vertical clearance: ~3.75rem pill + safe bottom inset */
+  --mobile-nav-clearance: calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom)));
+
+  /* Dashboard income/expense line chart colors (readable on light and dark cards). */
+  --flow-expense: #DC2626;
+  --flow-income: #2563EB;
+}
+html[data-nav-style="classic"] {
+  /* Edge-to-edge docked bottom bar height + safe bottom inset */
+  --mobile-nav-clearance: calc(3.85rem + max(0.5rem, env(safe-area-inset-bottom)));
+}
+.dark {
+  color-scheme: dark;
+  --flow-expense: #F87171;
+  --flow-income: #60A5FA;
+}
+
 html,
 body {
   @apply bg-gray-50 dark:bg-black text-gray-900 dark:text-white;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Subtle dark-mode scrollbars so horizontal tables/strips do not render bright white tracks */
+.dark * {
+  scrollbar-color: rgba(156, 163, 175, 0.35) transparent;
+}
+.dark ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.dark ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.3);
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.48);
+}
+
 @layer components {
   /* design.md §4-A inset grouped card */
   .card-inset {
-    @apply bg-white dark:bg-gray-800 rounded-2xl shadow-sm;
+    @apply bg-white dark:bg-gray-800 rounded-card shadow-sm;
+  }
+
+  /* design.md §4-E shared tactile press feedback (Button, Segmented, Dropdown trigger, nav items) */
+  .pressable {
+    transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pressable {
+      transition-duration: 220ms;
+      transition-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
+      transition-timing-function: var(--spring-press);
+    }
+    .pressable:active:not(:disabled):not([aria-disabled="true"]) {
+      transform: scale(0.96);
+      transition-duration: 90ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pressable:active:not(:disabled):not([aria-disabled="true"]) {
+      transform: none;
+    }
   }
 
   /* Floating action buttons: translucent 3D water droplets (tinted glass, blur, inner highlight, soft shadow). Layered CSS, no images. */
@@ -25,8 +125,13 @@ body {
       inset 0 0 0 1px rgba(60, 120, 210, 0.5),
       0 6px 12px -6px rgba(30, 80, 150, 0.35);
     transition:
-      transform 120ms ease-out,
-      box-shadow 120ms ease-out;
+      transform 200ms cubic-bezier(0.34, 1.4, 0.64, 1),
+      box-shadow 150ms ease-out;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .glass-fab {
+      transition-timing-function: var(--spring-press), ease-out;
+    }
   }
   /* Specular highlight, top left. */
   .glass-fab::before {
@@ -148,7 +253,79 @@ body {
     }
   }
 
-  /* design.md §4-B glass header / tab bar */
+  /* design.md §4-E tactile raised button elevation (subtle lift in light & dark, depresses on press) */
+  .btn-raised {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+  .dark .btn-raised {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 1px 3px rgba(0, 0, 0, 0.45);
+  }
+  .btn-raised:active:not(:disabled):not([aria-disabled="true"]) {
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.16);
+  }
+  .dark .btn-raised:active:not(:disabled):not([aria-disabled="true"]) {
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+
+  /* design.md §4-C recessed segmented tracks & raised thumbs with concentric radii */
+  .seg-track,
+  .seg-track-sm {
+    background: rgba(229, 231, 235, 0.78);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+  .seg-track {
+    border-radius: var(--radius-control);
+    padding: 0.25rem;
+  }
+  .seg-track-sm {
+    border-radius: var(--radius-track-sm);
+    padding: 0.125rem;
+  }
+  .dark .seg-track,
+  .dark .seg-track-sm {
+    background: rgba(0, 0, 0, 0.34);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+  .seg-thumb {
+    border-radius: var(--radius-control-sm);
+    background: #ffffff;
+    color: #111827;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 3px rgba(15, 23, 42, 0.1),
+      0 1px 1px rgba(15, 23, 42, 0.05);
+  }
+  .dark .seg-thumb {
+    background: #374151;
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+  .seg-item {
+    border-radius: var(--radius-control-sm);
+    border: 1px solid transparent;
+    color: #4b5563;
+  }
+  .seg-item:hover:not(:disabled) {
+    color: #111827;
+  }
+  .dark .seg-item {
+    color: #9ca3af;
+  }
+  .dark .seg-item:hover:not(:disabled) {
+    color: #f3f4f6;
+  }
+
+  /* design.md §4-B glass header / desktop sidebar / classic mobile bar */
   .glass-bar {
     @apply bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-gray-200/50 dark:border-gray-800/50;
   }
@@ -158,9 +335,286 @@ body {
     }
   }
 
+  /* design.md §4-B Liquid-Glass scroll-edge gradient fades (glass mode, mobile & desktop) */
+  .glass-header-shell {
+    background: linear-gradient(
+      180deg,
+      rgba(249, 250, 251, 0.94) 0%,
+      rgba(249, 250, 251, 0.68) 64%,
+      rgba(249, 250, 251, 0) 100%
+    );
+  }
+  .dark .glass-header-shell {
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.94) 0%,
+      rgba(0, 0, 0, 0.68) 64%,
+      rgba(0, 0, 0, 0) 100%
+    );
+  }
+  .glass-bottom-edge {
+    background: linear-gradient(
+      0deg,
+      rgba(249, 250, 251, 0.78) 0%,
+      rgba(249, 250, 251, 0.35) 55%,
+      rgba(249, 250, 251, 0) 100%
+    );
+  }
+  .dark .glass-bottom-edge {
+    background: linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.82) 0%,
+      rgba(0, 0, 0, 0.38) 55%,
+      rgba(0, 0, 0, 0) 100%
+    );
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-header-shell {
+      background: #f9fafb;
+    }
+    .dark .glass-header-shell {
+      background: #000000;
+    }
+    .glass-bottom-edge {
+      display: none;
+    }
+  }
+
+  /* design.md §4-B floating Liquid-Glass desktop sidebar (slightly more opaque for rich navigation legibility) */
+  .glass-sidebar {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(246, 249, 255, 0.76) 100%
+    );
+    -webkit-backdrop-filter: blur(28px) saturate(1.45);
+    backdrop-filter: blur(28px) saturate(1.45);
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.96),
+      inset 0 -1px 1px rgba(15, 23, 42, 0.04),
+      0 0 0 1px rgba(15, 23, 42, 0.08),
+      0 14px 36px -10px rgba(15, 23, 42, 0.14),
+      0 2px 8px -2px rgba(15, 23, 42, 0.06);
+  }
+  .dark .glass-sidebar {
+    background: linear-gradient(
+      180deg,
+      rgba(26, 31, 42, 0.82) 0%,
+      rgba(18, 22, 30, 0.78) 100%
+    );
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.18),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.35),
+      0 0 0 1px rgba(255, 255, 255, 0.12),
+      0 16px 38px -8px rgba(0, 0, 0, 0.65),
+      0 2px 10px -2px rgba(0, 0, 0, 0.45);
+  }
+
+  /* design.md §4-B floating Liquid-Glass mobile navigation pill */
+  .glass-nav-pill {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.8) 0%,
+      rgba(246, 249, 255, 0.72) 100%
+    );
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.94),
+      inset 0 -1px 1px rgba(15, 23, 42, 0.05),
+      0 0 0 1px rgba(15, 23, 42, 0.08),
+      0 10px 28px -8px rgba(15, 23, 42, 0.16),
+      0 2px 8px -2px rgba(15, 23, 42, 0.08);
+  }
+  .dark .glass-nav-pill {
+    background: linear-gradient(
+      180deg,
+      rgba(31, 41, 55, 0.78) 0%,
+      rgba(17, 24, 39, 0.72) 100%
+    );
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.35),
+      0 0 0 1px rgba(255, 255, 255, 0.14),
+      0 12px 32px -6px rgba(0, 0, 0, 0.65),
+      0 2px 8px -2px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Floating Liquid-Glass header toolbar capsules (mobile & desktop glass mode) */
+  .glass-chrome-pill {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.8) 0%,
+      rgba(246, 249, 255, 0.72) 100%
+    );
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.94),
+      inset 0 -1px 1px rgba(15, 23, 42, 0.05),
+      0 0 0 1px rgba(15, 23, 42, 0.08),
+      0 8px 22px -6px rgba(15, 23, 42, 0.14),
+      0 2px 6px -2px rgba(15, 23, 42, 0.07);
+  }
+  .dark .glass-chrome-pill {
+    background: linear-gradient(
+      180deg,
+      rgba(31, 41, 55, 0.78) 0%,
+      rgba(17, 24, 39, 0.72) 100%
+    );
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.35),
+      0 0 0 1px rgba(255, 255, 255, 0.14),
+      0 10px 26px -6px rgba(0, 0, 0, 0.6),
+      0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  }
+  .glass-header-tab-active {
+    border-radius: var(--radius-pill);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(241, 245, 249, 0.9) 100%
+    );
+    color: #111827;
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.98),
+      0 0 0 1px rgba(15, 23, 42, 0.08),
+      0 1px 4px rgba(15, 23, 42, 0.1);
+  }
+  .dark .glass-header-tab-active {
+    background: linear-gradient(
+      180deg,
+      rgba(75, 85, 99, 0.88) 0%,
+      rgba(55, 65, 81, 0.82) 100%
+    );
+    color: #ffffff;
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+      0 0 0 1px rgba(255, 255, 255, 0.16),
+      0 1px 4px rgba(0, 0, 0, 0.45);
+  }
+  .glass-header-tab {
+    border-radius: var(--radius-pill);
+    color: #4b5563;
+  }
+  .glass-header-tab:hover:not(:disabled) {
+    color: #111827;
+  }
+  .dark .glass-header-tab {
+    color: #d1d5db;
+  }
+  .dark .glass-header-tab:hover:not(:disabled) {
+    color: #ffffff;
+  }
+
+  /* Sliding frosted lens behind the active mobile navigation tab */
+  .glass-nav-indicator {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-radius: var(--radius-pill);
+    pointer-events: none;
+    will-change: transform;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(235, 244, 255, 0.86) 100%
+    );
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.98),
+      inset 0 0 0 1px rgba(37, 99, 235, 0.14),
+      0 2px 8px -2px rgba(37, 99, 235, 0.18),
+      0 1px 2px rgba(15, 23, 42, 0.06);
+  }
+  .dark .glass-nav-indicator {
+    background: linear-gradient(
+      180deg,
+      rgba(96, 165, 250, 0.22) 0%,
+      rgba(59, 130, 246, 0.15) 100%
+    );
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+      inset 0 0 0 1px rgba(147, 197, 253, 0.24),
+      0 2px 10px -2px rgba(0, 0, 0, 0.4);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .glass-nav-indicator {
+      transition: transform 320ms cubic-bezier(0.32, 1.18, 0.56, 1);
+      transition-timing-function: var(--spring-slide);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-nav-indicator {
+      transition: none;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-nav-pill,
+    .glass-chrome-pill,
+    .glass-sidebar {
+      background: #ffffff;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow:
+        0 0 0 1px #d1d5db,
+        0 8px 20px -6px rgba(15, 23, 42, 0.18);
+    }
+    .dark .glass-nav-pill,
+    .dark .glass-chrome-pill,
+    .dark .glass-sidebar {
+      background: #111827;
+      box-shadow:
+        0 0 0 1px #374151,
+        0 8px 20px -6px rgba(0, 0, 0, 0.65);
+    }
+    .glass-nav-indicator {
+      background: #eff6ff;
+      box-shadow: inset 0 0 0 1px #bfdbfe;
+    }
+    .dark .glass-nav-indicator {
+      background: #1e3a5f;
+      box-shadow: inset 0 0 0 1px #3b82f6;
+    }
+  }
+  @media (prefers-contrast: more) {
+    .glass-nav-pill,
+    .glass-chrome-pill,
+    .glass-sidebar {
+      background: #ffffff;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: 0 0 0 2px #111827;
+    }
+    .dark .glass-nav-pill,
+    .dark .glass-chrome-pill,
+    .dark .glass-sidebar {
+      background: #111827;
+      box-shadow: 0 0 0 2px #f9fafb;
+    }
+    .glass-nav-indicator {
+      background: #dbeafe;
+      box-shadow: inset 0 0 0 2px #1d4ed8;
+    }
+    .dark .glass-nav-indicator {
+      background: #1e3a8a;
+      box-shadow: inset 0 0 0 2px #93c5fd;
+    }
+  }
+  @media (forced-colors: active) {
+    .glass-nav-pill,
+    .glass-chrome-pill,
+    .glass-sidebar {
+      border: 1px solid CanvasText;
+    }
+    .glass-nav-indicator {
+      border: 2px solid Highlight;
+    }
+  }
+
   /* design.md §4-C inputs; at least 16px on phones so iOS does not zoom on focus */
   .input-field {
-    @apply w-full min-h-12 bg-gray-50 dark:bg-gray-900 border border-transparent dark:border-gray-600 rounded-xl px-4 py-2.5 max-sm:text-base focus:ring-2 focus:ring-blue-500 outline-none;
+    @apply w-full min-h-12 bg-gray-50 dark:bg-gray-900 border border-transparent dark:border-gray-600 rounded-control px-4 py-2.5 max-sm:text-base focus:ring-2 focus:ring-blue-500 outline-none;
   }
 
   /* design.md §6 placeholders use the secondary text color */
@@ -175,7 +629,7 @@ body {
 
   /* design.md §4-C primary button */
   .btn-primary {
-    @apply bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white font-semibold rounded-xl px-4 py-2.5 min-h-12 transition-colors;
+    @apply pressable btn-raised border border-blue-600/20 dark:border-blue-400/25 bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white font-semibold rounded-control px-4 py-2.5 min-h-12;
   }
 }
 
@@ -195,7 +649,3 @@ body {
     animation-delay: 0s !important;
   }
 }
-
-/* Dashboard income/expense line chart colors (readable on light and dark cards). */
-:root { --flow-expense: #DC2626; --flow-income: #2563EB; }
-.dark { --flow-expense: #F87171; --flow-income: #60A5FA; }

@@ -101,6 +101,7 @@ import { addMonths, dayKey, isoDayKey, monthKey, monthLabel, parseDate, scanDate
 import { translateError } from "@/lib/errors";
 import { formatSubscriptionDate } from "@/lib/subscription-i18n";
 import { hasUnseenWhatsNew } from "@/lib/whats-new";
+import { useNavStyle } from "@/lib/nav-style";
 import type { BankCountry } from "@/lib/banks";
 import {
   HOME_COUNTRY,
@@ -143,12 +144,13 @@ function isView(value: string | null): value is View {
 const NAV: {
   id: View;
   labelKey: "calendar" | "list" | "dashboard" | "subscriptions" | "stocks" | "settings" | "smartImport";
+  mobileLabelKey?: "calendar" | "list" | "dashboard" | "subscriptionsShort" | "stocks";
   icon: any;
 }[] = [
   { id: "dashboard", labelKey: "dashboard", icon: LayoutDashboard },
   { id: "calendar", labelKey: "calendar", icon: CalendarDays },
   { id: "list", labelKey: "list", icon: ListOrdered },
-  { id: "subscriptions", labelKey: "subscriptions", icon: Repeat },
+  { id: "subscriptions", labelKey: "subscriptions", mobileLabelKey: "subscriptionsShort", icon: Repeat },
   { id: "stocks", labelKey: "stocks", icon: LineChart },
   { id: "import", labelKey: "smartImport", icon: Sparkles },
   { id: "settings", labelKey: "settings", icon: Settings },
@@ -1044,30 +1046,56 @@ export default function AppShell({ user, onLogout }: Props) {
       )
     : [];
 
+  const [navStyle] = useNavStyle();
+  const isGlassNav = navStyle === "glass";
   const sidebarWidth = navCollapsed ? "md:w-16" : "md:w-60";
-  const mainPad = navCollapsed ? "md:pl-16" : "md:pl-60";
+  const mainPad = isGlassNav
+    ? navCollapsed
+      ? "md:pl-[5.5rem]"
+      : "md:pl-[16.5rem]"
+    : navCollapsed
+      ? "md:pl-16"
+      : "md:pl-60";
+  const activeMobileIndex = MOBILE_NAV.findIndex((item) => item.id === view);
 
   return (
     <div className="min-h-dvh bg-gray-50 dark:bg-black">
       <aside
-        className={`hidden md:flex fixed inset-y-0 left-0 ${sidebarWidth} flex-col border-r glass-bar bg-white/60 dark:bg-gray-900/40 backdrop-blur-xl px-3 py-6 transition-[width] duration-200`}
+        className={`hidden md:flex fixed ${sidebarWidth} flex-col px-3 transition-[width] duration-200 ${
+          isGlassNav
+            ? "inset-y-3 left-3 z-40 rounded-[20px] glass-sidebar py-5"
+            : "inset-y-0 left-0 border-r glass-bar bg-white/60 dark:bg-gray-900/40 backdrop-blur-xl py-6"
+        }`}
       >
         <div
           className={`flex ${navCollapsed ? "flex-col items-center gap-2" : "items-center gap-2"} px-1`}
         >
-          <Wallet className="h-6 w-6 text-blue-500 shrink-0" />
-          {!navCollapsed && (
-            <span className="text-lg font-semibold tracking-tight truncate flex-1">
-              {tCommon("appName")}
-            </span>
-          )}
+          <button
+            type="button"
+            onClick={() => openView("dashboard")}
+            aria-label={tCommon("appName")}
+            className={`pressable flex items-center gap-2 rounded-control-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              navCollapsed ? "justify-center p-1" : "min-w-0 flex-1 text-left"
+            }`}
+          >
+            <Wallet className="h-6 w-6 text-blue-500 shrink-0" aria-hidden />
+            {!navCollapsed && (
+              <span className="text-lg font-semibold tracking-tight truncate">
+                {tCommon("appName")}
+              </span>
+            )}
+          </button>
           <button
             type="button"
             onClick={toggleNavCollapsed}
             aria-label={
               navCollapsed ? tNav("expandSidebar") : tNav("collapseSidebar")
             }
-            className="rounded-lg p-1.5 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-white transition-colors shrink-0"
+            className={`pressable rounded-control-sm p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white shrink-0 ${
+              isGlassNav
+                ? "hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                : "hover:bg-gray-100 dark:hover:bg-gray-800"
+            }`}
           >
             {navCollapsed ? (
               <PanelLeftOpen className="h-5 w-5" />
@@ -1087,12 +1115,14 @@ export default function AppShell({ user, onLogout }: Props) {
                 onClick={() => openView(item.id)}
                 aria-current={view === item.id ? "page" : undefined}
                 title={navCollapsed ? label : undefined}
-                className={`w-full flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium transition-colors ${
+                className={`pressable w-full flex items-center gap-3 rounded-control py-2.5 text-sm font-medium ${
                   navCollapsed ? "justify-center px-2" : "px-3"
                 } ${
                   view === item.id
-                    ? "bg-blue-500 text-white"
-                    : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    ? "bg-blue-500 text-white shadow-sm"
+                    : isGlassNav
+                      ? "text-gray-700 dark:text-gray-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                 }`}
               >
                 <item.icon className="h-5 w-5 shrink-0" />
@@ -1108,7 +1138,11 @@ export default function AppShell({ user, onLogout }: Props) {
               type="button"
               onClick={handleInvite}
               title={navCollapsed ? partner.name : undefined}
-              className={`w-full flex items-center gap-2 rounded-xl py-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${
+              className={`pressable w-full flex items-center gap-2 rounded-control py-2 text-sm font-medium text-gray-600 dark:text-gray-300 ${
+                isGlassNav
+                  ? "hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                  : "hover:bg-gray-100 dark:hover:bg-gray-800"
+              } ${
                 navCollapsed ? "justify-center px-2" : "px-3"
               }`}
             >
@@ -1135,7 +1169,11 @@ export default function AppShell({ user, onLogout }: Props) {
               type="button"
               onClick={handleInvite}
               title={navCollapsed ? tNav("invite") : undefined}
-              className={`w-full flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${
+              className={`pressable w-full flex items-center gap-3 rounded-control py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 ${
+                isGlassNav
+                  ? "hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                  : "hover:bg-gray-100 dark:hover:bg-gray-800"
+              } ${
                 navCollapsed ? "justify-center px-2" : "px-3"
               }`}
             >
@@ -1144,7 +1182,7 @@ export default function AppShell({ user, onLogout }: Props) {
             </button>
           )}
           {!navCollapsed && (
-            <div className="flex items-center gap-2 rounded-xl px-3 py-2">
+            <div className="flex items-center gap-2 rounded-control px-3 py-2">
               {currentUser.picture && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -1158,7 +1196,7 @@ export default function AppShell({ user, onLogout }: Props) {
                 type="button"
                 onClick={handleLogout}
                 aria-label={tNav("logout")}
-                className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors"
+                className="pressable rounded-control-sm p-1 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white"
               >
                 <LogOut className="h-5 w-5" />
               </button>
@@ -1173,80 +1211,164 @@ export default function AppShell({ user, onLogout }: Props) {
           view === "calendar" ? "max-md:flex max-md:min-h-dvh max-md:flex-col" : ""
         }`}
       >
-        <header className="sticky top-0 z-40 glass-bar border-b pt-[env(safe-area-inset-top)]">
-          <div className="mx-auto max-w-3xl px-3 sm:px-6 py-3 flex items-center gap-2 flex-nowrap">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <Wallet
-                className={`${
-                  !hasPartner && visibleLedgers.length <= 1
-                    ? "block md:hidden"
-                    : "hidden min-[420px]:block md:hidden"
-                } h-6 w-6 text-blue-500 shrink-0`}
-                aria-hidden
-              />
-              {!hasPartner && visibleLedgers.length <= 1 && (
-                <span className="md:hidden text-base font-semibold tracking-tight text-gray-900 dark:text-white truncate">
-                  {tCommon("appName")}
-                </span>
-              )}
-              {hasPartner && (
-                <div
-                  data-tour="ledger-type"
-                  className={`flex min-w-0 rounded-xl bg-gray-100 dark:bg-gray-800 p-1 ${
-                    visibleLedgers.length > 1 ? "flex-auto sm:flex-1" : "flex-none"
-                  }`}
+        <header
+          className={`sticky top-0 z-40 ${
+            isGlassNav
+              ? "glass-header-shell pt-[max(0.5rem,env(safe-area-inset-top))] md:pt-3"
+              : "glass-bar border-b pt-[env(safe-area-inset-top)]"
+          }`}
+        >
+          <div
+            className={`mx-auto max-w-3xl px-3 sm:px-6 flex items-center gap-2 flex-nowrap ${
+              isGlassNav ? "pb-2 pt-0.5 md:pb-2.5 md:pt-0" : "py-3"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-1.5 min-[420px]:gap-2 min-w-0 flex-1">
+              {!hasPartner && visibleLedgers.length <= 1 ? (
+                <button
+                  type="button"
+                  onClick={() => openView("dashboard")}
+                  aria-label={tCommon("appName")}
+                  className={
+                    isGlassNav
+                      ? "pressable glass-chrome-pill flex h-11 items-center gap-2 rounded-pill px-3.5 md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      : "pressable flex items-center gap-2 rounded-control-sm md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  }
                 >
-                  {(["personal", "shared"] as AccountType[]).map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => setAccountType(type)}
-                      className={`flex-1 rounded-lg px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
-                        accountType === type
-                          ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                          : "text-gray-500 dark:text-gray-400"
+                  <Wallet className="h-5 w-5 text-blue-500 shrink-0" aria-hidden />
+                  <span className="text-base font-semibold tracking-tight text-gray-900 dark:text-white truncate">
+                    {tCommon("appName")}
+                  </span>
+                </button>
+              ) : isGlassNav ? (
+                <button
+                  type="button"
+                  onClick={() => openView("dashboard")}
+                  aria-label={tCommon("appName")}
+                  className="pressable glass-chrome-pill hidden min-[420px]:inline-flex md:hidden h-11 w-11 shrink-0 items-center justify-center rounded-pill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <Wallet className="h-5 w-5 text-blue-500" aria-hidden />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openView("dashboard")}
+                  aria-label={tCommon("appName")}
+                  className="pressable hidden min-[420px]:inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-control-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <Wallet className="h-6 w-6 text-blue-500 shrink-0" aria-hidden />
+                </button>
+              )}
+              {(hasPartner || visibleLedgers.length > 1) && (
+                <div
+                  className={
+                    isGlassNav
+                      ? `flex flex-1 min-w-0 items-center gap-1.5 min-[420px]:gap-2 ${
+                          visibleLedgers.length > 1 ? "md:flex-1" : "md:flex-none"
+                        }`
+                      : `flex min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
+                          visibleLedgers.length > 1 ? "flex-1" : "flex-none"
+                        }`
+                  }
+                >
+                  {hasPartner && (
+                    <div
+                      data-tour="ledger-type"
+                      className={`flex items-stretch min-w-0 ${
+                        isGlassNav
+                          ? `glass-chrome-pill h-11 rounded-pill p-0.5 sm:p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
+                              visibleLedgers.length > 1
+                                ? "flex-auto md:flex-1"
+                                : "flex-1 md:flex-none"
+                            }`
+                          : `seg-track ${
+                              visibleLedgers.length > 1 ? "flex-auto sm:flex-1" : "flex-none"
+                            }`
                       }`}
                     >
-                      {tAccountType(type)}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {visibleLedgers.length > 1 && (
-                <div
-                  className={`flex min-w-0 rounded-xl bg-gray-100 dark:bg-gray-800 p-1 ${
-                    hasPartner
-                      ? "flex-[1.4_1_auto] sm:flex-[1.4]"
-                      : "flex-auto sm:flex-none"
-                  }`}
-                >
-                  {visibleLedgers.map((l) => (
-                    <button
-                      key={l.scope}
-                      type="button"
-                      onClick={() => {
-                        userPickedScopeRef.current = true;
-                        setScope(l.scope);
-                      }}
-                      className={`flex-1 rounded-lg px-1.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
-                        scope === l.scope
-                          ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                          : "text-gray-500 dark:text-gray-400"
+                      {(["personal", "shared"] as AccountType[]).map((type) => (
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => setAccountType(type)}
+                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1 min-[400px]:px-2 md:px-4 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
+                            isGlassNav
+                              ? `h-full ${
+                                  accountType === type
+                                    ? "glass-header-tab-active"
+                                    : "glass-header-tab"
+                                }`
+                              : `py-1.5 ${
+                                  accountType === type ? "seg-thumb" : "seg-item"
+                                }`
+                          }`}
+                        >
+                          {tAccountType(type)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {visibleLedgers.length > 1 && (
+                    <div
+                      className={`flex items-stretch min-w-0 ${
+                        isGlassNav
+                          ? `glass-chrome-pill h-11 rounded-pill p-0.5 sm:p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
+                              hasPartner
+                                ? "flex-auto md:flex-[1.4]"
+                                : "flex-1 md:flex-none"
+                            }`
+                          : `seg-track ${
+                              hasPartner
+                                ? "flex-auto sm:flex-[1.4]"
+                                : "flex-1 sm:flex-none"
+                            }`
                       }`}
                     >
-                      {ledgerTabLabel(l.labelKey, tLedger, tCommon)}
-                    </button>
-                  ))}
+                      {visibleLedgers.map((l) => (
+                        <button
+                          key={l.scope}
+                          type="button"
+                          onClick={() => {
+                            userPickedScopeRef.current = true;
+                            setScope(l.scope);
+                          }}
+                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1 min-[400px]:px-2 md:px-4 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
+                            isGlassNav
+                              ? `h-full ${
+                                  scope === l.scope
+                                    ? "glass-header-tab-active"
+                                    : "glass-header-tab"
+                                }`
+                              : `py-1.5 ${
+                                  scope === l.scope ? "seg-thumb" : "seg-item"
+                                }`
+                          }`}
+                        >
+                          {ledgerTabLabel(l.labelKey, tLedger, tCommon)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
-              <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+              <div
+                className={`flex shrink-0 items-center ${
+                  !hasPartner && visibleLedgers.length <= 1 ? "ml-auto" : "md:ml-auto"
+                } ${
+                  isGlassNav
+                    ? "glass-chrome-pill h-11 rounded-pill p-0.5"
+                    : "gap-1 sm:gap-2"
+                }`}
+              >
                 {!hasPartner && (
                   <button
                     type="button"
                     onClick={handleInvite}
                     aria-label={tNav("invite")}
                     title={tNav("invite")}
-                    className="md:hidden shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-800 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    className={`pressable md:hidden shrink-0 inline-flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                      isGlassNav ? "h-10 w-10 rounded-pill" : "h-11 w-11 rounded-control"
+                    }`}
                   >
                     <UserPlus className="h-5 w-5" />
                   </button>
@@ -1256,26 +1378,36 @@ export default function AppShell({ user, onLogout }: Props) {
                   dot={whatsNewUnseen}
                   active={view === "notifications"}
                   onClick={toggleNotifications}
+                  pill={isGlassNav}
                 />
                 <button
                   type="button"
                   onClick={toggleSettings}
                   aria-label={tNav("settings")}
                   aria-pressed={view === "settings"}
-                  className={`md:hidden shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  className={`pressable md:hidden shrink-0 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    isGlassNav ? "h-10 w-10 rounded-pill" : "h-11 w-11 rounded-control"
+                  } ${
                     view === "settings"
                       ? "bg-blue-500 text-white"
-                      : "text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-800 dark:hover:text-white"
+                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white"
                   }`}
                 >
                   <Settings className="h-5 w-5" />
                 </button>
+                {isGlassNav && (
+                  <div className="hidden md:inline-flex items-center">
+                    <ThemeToggle pill />
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="hidden md:flex items-center gap-2 shrink-0">
-              <ThemeToggle />
-            </div>
+            {!isGlassNav && (
+              <div className="hidden md:flex items-center gap-2 shrink-0">
+                <ThemeToggle />
+              </div>
+            )}
           </div>
         </header>
 
@@ -1283,10 +1415,10 @@ export default function AppShell({ user, onLogout }: Props) {
           className={`mx-auto w-full max-w-3xl px-4 sm:px-6 ${
             view === "settings" ? "pt-5" : "pt-1 sm:pt-5"
           } md:pb-10 ${
-            // Calendar on phones: only clear the fixed tab bar so the grid can fill the screen.
+            // Calendar on phones: only clear the floating tab pill so the grid can fill the screen.
             view === "calendar"
-              ? "max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col pb-[calc(4.1rem+max(0.5rem,env(safe-area-inset-bottom)))]"
-              : "pb-32"
+              ? "max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col pb-[calc(var(--mobile-nav-clearance)+0.5rem)]"
+              : "pb-[calc(var(--mobile-nav-clearance)+4.25rem)]"
           }`}
         >
           <PullToRefresh
@@ -1562,7 +1694,7 @@ export default function AppShell({ user, onLogout }: Props) {
           }}
         >
           <div
-            className="w-full sm:max-w-md bg-white dark:bg-gray-900 rounded-t-3xl sm:rounded-2xl shadow-xl p-5 space-y-4 max-h-[88dvh] overflow-auto"
+            className="w-full sm:max-w-md bg-white dark:bg-gray-900 rounded-t-sheet sm:rounded-sheet shadow-xl p-5 space-y-4 max-h-[88dvh] overflow-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -1693,14 +1825,14 @@ export default function AppShell({ user, onLogout }: Props) {
 
       {/* Scan Options Popover */}
       {scanMenuOpen && (
-        <div className={`fixed ${fabCorner[0] === "t" ? "top-[calc(env(safe-area-inset-top)+15.5rem)]" : "bottom-[calc(14.6rem+max(0.5rem,env(safe-area-inset-bottom)))]"} ${fabCorner[1] === "l" ? "left-4" : "right-4"} md:top-auto md:left-auto md:bottom-28 md:right-5 z-40 w-52 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-2xl p-1.5 space-y-0.5 animate-in fade-in slide-in-from-bottom-2 duration-200`}>
+        <div className={`fixed ${fabCorner[0] === "t" ? "top-[calc(env(safe-area-inset-top)+15.5rem)]" : "bottom-[calc(var(--mobile-nav-clearance)+11rem)]"} ${fabCorner[1] === "l" ? "left-4" : "right-4"} md:top-auto md:left-auto md:bottom-28 md:right-5 z-40 w-52 rounded-card bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-2xl p-1.5 space-y-0.5 animate-in fade-in slide-in-from-bottom-2 duration-200`}>
           <button
             type="button"
             onClick={() => {
               setScanMenuOpen(false);
               cameraInputRef.current?.click();
             }}
-            className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2"
+            className="pressable w-full text-left px-3 py-2.5 rounded-control-sm text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
           >
             <Camera className="h-4.5 w-4.5 text-blue-500" />
             {tScan("takePhoto")}
@@ -1711,7 +1843,7 @@ export default function AppShell({ user, onLogout }: Props) {
               setScanMenuOpen(false);
               fileInputRef.current?.click();
             }}
-            className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2"
+            className="pressable w-full text-left px-3 py-2.5 rounded-control-sm text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
           >
             <Plus className="h-4.5 w-4.5 text-green-500" />
             {tScan("uploadFile")}
@@ -1723,7 +1855,7 @@ export default function AppShell({ user, onLogout }: Props) {
                 setScanMenuOpen(false);
                 setScanQueueOpen(true);
               }}
-              className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2"
+              className="pressable w-full text-left px-3 py-2.5 rounded-control-sm text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
             >
               <Repeat className="h-4.5 w-4.5 text-gray-500 dark:text-gray-400" />
               {tScan("openRecent", { count: recentScans.length })}
@@ -1750,7 +1882,7 @@ export default function AppShell({ user, onLogout }: Props) {
       )}
       {aiParsing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-2xl flex flex-col items-center space-y-4 max-w-xs text-center border border-gray-100 dark:border-gray-700">
+          <div className="bg-white dark:bg-gray-800 rounded-card p-6 shadow-2xl flex flex-col items-center space-y-4 max-w-xs text-center border border-gray-100 dark:border-gray-700">
             <Loader2 className="h-10 w-10 animate-spin text-blue-500" />
             <div>
               <p className="text-sm font-bold text-gray-900 dark:text-white">{tScan("loadingTitle")}</p>
@@ -1760,28 +1892,82 @@ export default function AppShell({ user, onLogout }: Props) {
         </div>
       )}
 
-      <nav data-tour="nav" className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-bar border-t pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <div className="flex">
-          {MOBILE_NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => openView(item.id)}
-              aria-current={view === item.id ? "page" : undefined}
-              className={`flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-xs font-medium transition-colors ${
-                view === item.id
-                  ? "text-blue-500"
-                  : "text-gray-500 dark:text-gray-400"
-              }`}
-            >
-              <item.icon className="h-6 w-6" />
-              <span className="whitespace-nowrap truncate max-w-full px-0.5">
-                {tNav(item.labelKey)}
-              </span>
-            </button>
-          ))}
-        </div>
-      </nav>
+      {isGlassNav && (
+        <div
+          aria-hidden="true"
+          className="glass-bottom-edge pointer-events-none fixed inset-x-0 bottom-0 z-30 h-16 md:hidden"
+        />
+      )}
+
+      {isGlassNav ? (
+        <nav
+          data-tour="nav"
+          className="glass-nav-pill md:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-pill p-1"
+        >
+          <div className="relative grid grid-cols-5 items-stretch">
+            {activeMobileIndex >= 0 && (
+              <span
+                aria-hidden="true"
+                className="glass-nav-indicator"
+                style={{
+                  width: `${100 / MOBILE_NAV.length}%`,
+                  transform: `translate3d(${activeMobileIndex * 100}%, 0, 0)`,
+                }}
+              />
+            )}
+            {MOBILE_NAV.map((item) => {
+              const active = view === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => openView(item.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={`pressable relative z-10 flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-pill px-0.5 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    active
+                      ? "font-semibold text-blue-600 dark:text-blue-300"
+                      : "font-medium text-gray-600 dark:text-gray-400"
+                  }`}
+                >
+                  <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="max-w-full truncate whitespace-nowrap leading-4">
+                    {tNav(item.mobileLabelKey ?? item.labelKey)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      ) : (
+        <nav
+          data-tour="nav"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-bar border-t pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        >
+          <div className="grid grid-cols-5">
+            {MOBILE_NAV.map((item) => {
+              const active = view === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => openView(item.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={`pressable flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    active
+                      ? "font-semibold text-blue-600 dark:text-blue-300"
+                      : "font-medium text-gray-600 dark:text-gray-400"
+                  }`}
+                >
+                  <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="max-w-full truncate whitespace-nowrap leading-4">
+                    {tNav(item.mobileLabelKey ?? item.labelKey)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       {subscriptionOffer.length > 0 && (
         <SubscriptionOffer

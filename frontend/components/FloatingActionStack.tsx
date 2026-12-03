@@ -256,7 +256,7 @@ export default function FloatingActionStack({
             }
           : undefined
       }
-      className="fixed bottom-[calc(4.35rem+max(0.5rem,env(safe-area-inset-bottom)))] md:bottom-8 right-4 md:right-5 z-40 flex select-none flex-col items-center gap-2 md:flex-row md:gap-3 [-webkit-touch-callout:none]"
+      className="fixed bottom-[calc(var(--mobile-nav-clearance)+0.75rem)] md:bottom-8 right-4 md:right-5 z-40 flex select-none flex-col items-center gap-2 md:flex-row md:gap-3 [-webkit-touch-callout:none]"
     >
       <button
         type="button"

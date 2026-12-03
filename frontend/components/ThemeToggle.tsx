@@ -31,7 +31,12 @@ function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle("dark", dark);
 }
 
-export default function ThemeToggle() {
+interface ThemeToggleProps {
+  /** Use capsule pill styling inside the Liquid Glass header utility pill. */
+  pill?: boolean;
+}
+
+export default function ThemeToggle({ pill = false }: ThemeToggleProps) {
   const t = useTranslations("common");
   const [theme, setTheme] = useState<Theme>("system");
 
@@ -68,7 +73,11 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={cycleTheme}
-      className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors"
+      className={
+        pill
+          ? "pressable flex h-10 w-10 shrink-0 items-center justify-center rounded-pill text-gray-600 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          : "pressable btn-raised flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-gray-200/80 dark:border-white/[0.14] bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      }
       aria-label={label}
       title={label}
     >

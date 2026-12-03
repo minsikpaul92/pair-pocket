@@ -85,7 +85,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('pairpocket_theme');var isDark=false;if(t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches)){isDark=true;}document.documentElement.classList.toggle('dark',isDark);}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('pairpocket_theme');var isDark=false;if(t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches)){isDark=true;}document.documentElement.classList.toggle('dark',isDark);var n=localStorage.getItem('pairpocket.navStyle');document.documentElement.dataset.navStyle=n==='classic'?'classic':'glass';}catch(e){}})();`,
           }}
         />
       </head>

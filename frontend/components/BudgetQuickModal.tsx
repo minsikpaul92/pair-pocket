@@ -92,7 +92,7 @@ export default function BudgetQuickModal({
     >
       <form
         onSubmit={submit}
-        className="w-full max-w-xs space-y-4 rounded-2xl bg-white p-5 shadow-xl dark:bg-gray-900"
+        className="w-full max-w-xs space-y-4 rounded-sheet bg-white p-5 shadow-xl dark:bg-gray-900"
       >
         <h3 id={titleId} className="text-base font-bold tracking-tight text-gray-900 dark:text-white">
           {t("budgetModalTitle")}
