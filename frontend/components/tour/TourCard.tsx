@@ -68,10 +68,10 @@ export default function TourCard({
       style={style}
       className={cn(
         "pointer-events-auto fixed border border-gray-200 bg-white text-left shadow-2xl outline-none dark:border-gray-700 dark:bg-gray-900",
-        layout === "float" && "w-[340px] max-w-[calc(100vw-24px)] rounded-2xl p-4",
+        layout === "float" && "w-[340px] max-w-[calc(100vw-24px)] rounded-card p-4",
         layout === "sheet-bottom" &&
-          "inset-x-0 bottom-0 rounded-t-2xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]",
-        layout === "sheet-lifted" && "inset-x-2 rounded-2xl px-4 pt-3 pb-4"
+          "inset-x-0 bottom-0 rounded-t-sheet px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]",
+        layout === "sheet-lifted" && "inset-x-2 rounded-card px-4 pt-3 pb-4"
       )}
     >
       <div className="flex items-start gap-2">

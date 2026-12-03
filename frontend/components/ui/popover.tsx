@@ -19,7 +19,7 @@ const PopoverContent = React.forwardRef<
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        "z-50 w-auto rounded-2xl border border-gray-100 bg-white p-3 text-gray-900 shadow-lg outline-none dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100",
+        "z-50 w-auto rounded-card border border-gray-100 bg-white p-3 text-gray-900 shadow-lg outline-none dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
         className
       )}

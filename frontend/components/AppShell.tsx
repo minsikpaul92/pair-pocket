@@ -984,6 +984,7 @@ export default function AppShell({ user, onLogout }: Props) {
 
   const sidebarWidth = navCollapsed ? "md:w-16" : "md:w-60";
   const mainPad = navCollapsed ? "md:pl-16" : "md:pl-60";
+  const activeMobileIndex = MOBILE_NAV.findIndex((item) => item.id === view);
 
   return (
     <div className="min-h-dvh bg-gray-50 dark:bg-black">
@@ -1025,7 +1026,7 @@ export default function AppShell({ user, onLogout }: Props) {
                 onClick={() => openView(item.id)}
                 aria-current={view === item.id ? "page" : undefined}
                 title={navCollapsed ? label : undefined}
-                className={`w-full flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium transition-colors ${
+                className={`pressable w-full flex items-center gap-3 rounded-control py-2.5 text-sm font-medium ${
                   navCollapsed ? "justify-center px-2" : "px-3"
                 } ${
                   view === item.id
@@ -1190,10 +1191,10 @@ export default function AppShell({ user, onLogout }: Props) {
           className={`mx-auto w-full max-w-3xl px-4 sm:px-6 ${
             view === "settings" ? "pt-5" : "pt-1 sm:pt-5"
           } md:pb-10 ${
-            // Calendar on phones: only clear the fixed tab bar so the grid can fill the screen.
+            // Calendar on phones: only clear the floating tab pill so the grid can fill the screen.
             view === "calendar"
-              ? "max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col pb-[calc(4.1rem+max(0.5rem,env(safe-area-inset-bottom)))]"
-              : "pb-32"
+              ? "max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col pb-[calc(var(--mobile-nav-clearance)+0.5rem)]"
+              : "pb-[calc(var(--mobile-nav-clearance)+4.25rem)]"
           }`}
         >
           <PullToRefresh
@@ -1461,7 +1462,7 @@ export default function AppShell({ user, onLogout }: Props) {
           }}
         >
           <div
-            className="w-full sm:max-w-md bg-white dark:bg-gray-900 rounded-t-3xl sm:rounded-2xl shadow-xl p-5 space-y-4 max-h-[88dvh] overflow-auto"
+            className="w-full sm:max-w-md bg-white dark:bg-gray-900 rounded-t-sheet sm:rounded-sheet shadow-xl p-5 space-y-4 max-h-[88dvh] overflow-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -1592,14 +1593,14 @@ export default function AppShell({ user, onLogout }: Props) {
 
       {/* Scan Options Popover */}
       {scanMenuOpen && (
-        <div className={`fixed ${fabCorner[0] === "t" ? "top-[calc(env(safe-area-inset-top)+15.5rem)]" : "bottom-[calc(14.6rem+max(0.5rem,env(safe-area-inset-bottom)))]"} ${fabCorner[1] === "l" ? "left-4" : "right-4"} md:top-auto md:left-auto md:bottom-28 md:right-5 z-40 w-52 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-2xl p-1.5 space-y-0.5 animate-in fade-in slide-in-from-bottom-2 duration-200`}>
+        <div className={`fixed ${fabCorner[0] === "t" ? "top-[calc(env(safe-area-inset-top)+15.5rem)]" : "bottom-[calc(var(--mobile-nav-clearance)+11rem)]"} ${fabCorner[1] === "l" ? "left-4" : "right-4"} md:top-auto md:left-auto md:bottom-28 md:right-5 z-40 w-52 rounded-card bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-2xl p-1.5 space-y-0.5 animate-in fade-in slide-in-from-bottom-2 duration-200`}>
           <button
             type="button"
             onClick={() => {
               setScanMenuOpen(false);
               cameraInputRef.current?.click();
             }}
-            className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2"
+            className="pressable w-full text-left px-3 py-2.5 rounded-control-sm text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
           >
             <Camera className="h-4.5 w-4.5 text-blue-500" />
             {tScan("takePhoto")}
@@ -1610,7 +1611,7 @@ export default function AppShell({ user, onLogout }: Props) {
               setScanMenuOpen(false);
               fileInputRef.current?.click();
             }}
-            className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2"
+            className="pressable w-full text-left px-3 py-2.5 rounded-control-sm text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
           >
             <Plus className="h-4.5 w-4.5 text-green-500" />
             {tScan("uploadFile")}
@@ -1622,7 +1623,7 @@ export default function AppShell({ user, onLogout }: Props) {
                 setScanMenuOpen(false);
                 setScanQueueOpen(true);
               }}
-              className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2"
+              className="pressable w-full text-left px-3 py-2.5 rounded-control-sm text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
             >
               <Repeat className="h-4.5 w-4.5 text-gray-500 dark:text-gray-400" />
               {tScan("openRecent", { count: recentScans.length })}
@@ -1649,7 +1650,7 @@ export default function AppShell({ user, onLogout }: Props) {
       )}
       {aiParsing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-2xl flex flex-col items-center space-y-4 max-w-xs text-center border border-gray-100 dark:border-gray-700">
+          <div className="bg-white dark:bg-gray-800 rounded-card p-6 shadow-2xl flex flex-col items-center space-y-4 max-w-xs text-center border border-gray-100 dark:border-gray-700">
             <Loader2 className="h-10 w-10 animate-spin text-blue-500" />
             <div>
               <p className="text-sm font-bold text-gray-900 dark:text-white">{tScan("loadingTitle")}</p>
@@ -1659,26 +1660,42 @@ export default function AppShell({ user, onLogout }: Props) {
         </div>
       )}
 
-      <nav data-tour="nav" className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-bar border-t pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <div className="flex">
-          {MOBILE_NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => openView(item.id)}
-              aria-current={view === item.id ? "page" : undefined}
-              className={`flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-xs font-medium transition-colors ${
-                view === item.id
-                  ? "text-blue-500"
-                  : "text-gray-500 dark:text-gray-400"
-              }`}
-            >
-              <item.icon className="h-6 w-6" />
-              <span className="whitespace-nowrap truncate max-w-full px-0.5">
-                {tNav(item.labelKey)}
-              </span>
-            </button>
-          ))}
+      <nav
+        data-tour="nav"
+        className="glass-nav-pill md:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-pill p-1"
+      >
+        <div className="relative grid grid-cols-5 items-stretch">
+          {activeMobileIndex >= 0 && (
+            <span
+              aria-hidden="true"
+              className="glass-nav-indicator"
+              style={{
+                width: `${100 / MOBILE_NAV.length}%`,
+                transform: `translate3d(${activeMobileIndex * 100}%, 0, 0)`,
+              }}
+            />
+          )}
+          {MOBILE_NAV.map((item) => {
+            const active = view === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => openView(item.id)}
+                aria-current={active ? "page" : undefined}
+                className={`pressable relative z-10 flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-pill px-0.5 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  active
+                    ? "font-semibold text-blue-600 dark:text-blue-300"
+                    : "font-medium text-gray-600 dark:text-gray-400"
+                }`}
+              >
+                <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span className="max-w-full truncate whitespace-nowrap leading-4">
+                  {tNav(item.labelKey)}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </nav>
 

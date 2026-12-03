@@ -75,8 +75,8 @@ export default function Dropdown({
           aria-expanded={open}
           data-tour={dataTour}
           className={cn(
-            "flex w-full min-w-0 items-center gap-2 rounded-xl border border-gray-200 bg-white text-left font-semibold text-gray-800 transition-colors hover:border-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:pointer-events-none disabled:opacity-50 dark:border-transparent dark:bg-gray-800 dark:text-gray-100 dark:hover:border-transparent",
-            size === "sm" ? "h-9 px-3 text-xs" : "h-12 px-3.5 text-sm",
+            "pressable flex w-full min-w-0 items-center gap-2 rounded-control border border-gray-200 bg-white text-left font-semibold text-gray-800 hover:border-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:pointer-events-none disabled:opacity-50 dark:border-transparent dark:bg-gray-800 dark:text-gray-100 dark:hover:border-transparent",
+            size === "sm" ? "h-9 rounded-control-sm px-3 text-xs" : "h-12 px-3.5 text-sm",
             className
           )}
         >
@@ -122,7 +122,7 @@ export default function Dropdown({
                   if (!active) onChange(option.value);
                 }}
                 className={cn(
-                  "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+                  "flex w-full items-center gap-2 rounded-control-sm px-3 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
                   active
                     ? "bg-blue-50 font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-200"
                     : "text-gray-800 hover:bg-gray-50 dark:text-gray-100 dark:hover:bg-gray-800"

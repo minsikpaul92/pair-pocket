@@ -2366,7 +2366,7 @@ export default function TransactionModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full sm:max-w-md bg-white dark:bg-gray-900 rounded-t-3xl sm:rounded-2xl shadow-xl p-4 sm:p-5 max-h-[92dvh] overflow-auto select-none"
+        className="w-full sm:max-w-md bg-white dark:bg-gray-900 rounded-t-sheet sm:rounded-sheet shadow-xl p-4 sm:p-5 max-h-[92dvh] overflow-auto select-none"
         style={{
           transform: modalDragY > 0 ? `translateY(${modalDragY}px)` : undefined,
           transition: modalDragY === 0 ? "transform 0.2s ease-out" : "none",

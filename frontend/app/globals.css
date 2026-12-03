@@ -2,6 +2,55 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Corner radius tokens (design.md §4-D) */
+  --radius-control-sm: 0.75rem;
+  --radius-control: 1rem;
+  --radius-card: 1.25rem;
+  --radius-sheet: 1.75rem;
+  --radius-pill: 9999px;
+
+  /* Spring easing curves with graceful fallback where linear() is unsupported */
+  --spring-press: linear(
+    0,
+    0.02 1.5%,
+    0.08 3.2%,
+    0.28 7.5%,
+    0.64 16%,
+    0.91 26%,
+    1.02 38%,
+    1.03 46%,
+    1.01 62%,
+    1
+  );
+  --spring-slide: linear(
+    0,
+    0.012 1.2%,
+    0.048 2.5%,
+    0.18 5.5%,
+    0.52 13%,
+    0.79 21%,
+    0.945 29%,
+    1.018 38%,
+    1.032 45%,
+    1.018 56%,
+    1.003 70%,
+    0.999 84%,
+    1
+  );
+
+  /* Floating mobile nav bar vertical clearance: ~3.75rem pill + safe bottom inset */
+  --mobile-nav-clearance: calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom)));
+
+  /* Dashboard income/expense line chart colors (readable on light and dark cards). */
+  --flow-expense: #DC2626;
+  --flow-income: #2563EB;
+}
+.dark {
+  --flow-expense: #F87171;
+  --flow-income: #60A5FA;
+}
+
 html,
 body {
   @apply bg-gray-50 dark:bg-black text-gray-900 dark:text-white;
@@ -11,7 +60,31 @@ body {
 @layer components {
   /* design.md §4-A inset grouped card */
   .card-inset {
-    @apply bg-white dark:bg-gray-800 rounded-2xl shadow-sm;
+    @apply bg-white dark:bg-gray-800 rounded-card shadow-sm;
+  }
+
+  /* design.md §4-E shared tactile press feedback (Button, Segmented, Dropdown trigger, nav items) */
+  .pressable {
+    transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pressable {
+      transition-duration: 220ms;
+      transition-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
+      transition-timing-function: var(--spring-press);
+    }
+    .pressable:active:not(:disabled):not([aria-disabled="true"]) {
+      transform: scale(0.96);
+      transition-duration: 90ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pressable:active:not(:disabled):not([aria-disabled="true"]) {
+      transform: none;
+    }
   }
 
   /* Floating action buttons: translucent 3D water droplets (tinted glass, blur, inner highlight, soft shadow). Layered CSS, no images. */
@@ -25,8 +98,13 @@ body {
       inset 0 0 0 1px rgba(60, 120, 210, 0.5),
       0 6px 12px -6px rgba(30, 80, 150, 0.35);
     transition:
-      transform 120ms ease-out,
-      box-shadow 120ms ease-out;
+      transform 200ms cubic-bezier(0.34, 1.4, 0.64, 1),
+      box-shadow 150ms ease-out;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .glass-fab {
+      transition-timing-function: var(--spring-press), ease-out;
+    }
   }
   /* Specular highlight, top left. */
   .glass-fab::before {
@@ -148,7 +226,7 @@ body {
     }
   }
 
-  /* design.md §4-B glass header / tab bar */
+  /* design.md §4-B glass header / desktop sidebar */
   .glass-bar {
     @apply bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-gray-200/50 dark:border-gray-800/50;
   }
@@ -158,9 +236,133 @@ body {
     }
   }
 
+  /* design.md §4-B floating Liquid-Glass mobile bottom navigation pill */
+  .glass-nav-pill {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.8) 0%,
+      rgba(246, 249, 255, 0.72) 100%
+    );
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.94),
+      inset 0 -1px 1px rgba(15, 23, 42, 0.05),
+      0 0 0 1px rgba(15, 23, 42, 0.08),
+      0 10px 28px -8px rgba(15, 23, 42, 0.16),
+      0 2px 8px -2px rgba(15, 23, 42, 0.08);
+  }
+  .dark .glass-nav-pill {
+    background: linear-gradient(
+      180deg,
+      rgba(31, 41, 55, 0.78) 0%,
+      rgba(17, 24, 39, 0.72) 100%
+    );
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.35),
+      0 0 0 1px rgba(255, 255, 255, 0.14),
+      0 12px 32px -6px rgba(0, 0, 0, 0.65),
+      0 2px 8px -2px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Sliding frosted lens behind the active mobile navigation tab */
+  .glass-nav-indicator {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-radius: var(--radius-pill);
+    pointer-events: none;
+    will-change: transform;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(235, 244, 255, 0.86) 100%
+    );
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.98),
+      inset 0 0 0 1px rgba(37, 99, 235, 0.14),
+      0 2px 8px -2px rgba(37, 99, 235, 0.18),
+      0 1px 2px rgba(15, 23, 42, 0.06);
+  }
+  .dark .glass-nav-indicator {
+    background: linear-gradient(
+      180deg,
+      rgba(96, 165, 250, 0.22) 0%,
+      rgba(59, 130, 246, 0.15) 100%
+    );
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+      inset 0 0 0 1px rgba(147, 197, 253, 0.24),
+      0 2px 10px -2px rgba(0, 0, 0, 0.4);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .glass-nav-indicator {
+      transition: transform 320ms cubic-bezier(0.32, 1.18, 0.56, 1);
+      transition-timing-function: var(--spring-slide);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-nav-indicator {
+      transition: none;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-nav-pill {
+      background: #ffffff;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow:
+        0 0 0 1px #d1d5db,
+        0 8px 20px -6px rgba(15, 23, 42, 0.18);
+    }
+    .dark .glass-nav-pill {
+      background: #111827;
+      box-shadow:
+        0 0 0 1px #374151,
+        0 8px 20px -6px rgba(0, 0, 0, 0.65);
+    }
+    .glass-nav-indicator {
+      background: #eff6ff;
+      box-shadow: inset 0 0 0 1px #bfdbfe;
+    }
+    .dark .glass-nav-indicator {
+      background: #1e3a5f;
+      box-shadow: inset 0 0 0 1px #3b82f6;
+    }
+  }
+  @media (prefers-contrast: more) {
+    .glass-nav-pill {
+      background: #ffffff;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: 0 0 0 2px #111827;
+    }
+    .dark .glass-nav-pill {
+      background: #111827;
+      box-shadow: 0 0 0 2px #f9fafb;
+    }
+    .glass-nav-indicator {
+      background: #dbeafe;
+      box-shadow: inset 0 0 0 2px #1d4ed8;
+    }
+    .dark .glass-nav-indicator {
+      background: #1e3a8a;
+      box-shadow: inset 0 0 0 2px #93c5fd;
+    }
+  }
+  @media (forced-colors: active) {
+    .glass-nav-pill {
+      border: 1px solid CanvasText;
+    }
+    .glass-nav-indicator {
+      border: 2px solid Highlight;
+    }
+  }
+
   /* design.md §4-C inputs; at least 16px on phones so iOS does not zoom on focus */
   .input-field {
-    @apply w-full min-h-12 bg-gray-50 dark:bg-gray-900 border border-transparent dark:border-gray-600 rounded-xl px-4 py-2.5 max-sm:text-base focus:ring-2 focus:ring-blue-500 outline-none;
+    @apply w-full min-h-12 bg-gray-50 dark:bg-gray-900 border border-transparent dark:border-gray-600 rounded-control px-4 py-2.5 max-sm:text-base focus:ring-2 focus:ring-blue-500 outline-none;
   }
 
   /* design.md §6 placeholders use the secondary text color */
@@ -175,7 +377,7 @@ body {
 
   /* design.md §4-C primary button */
   .btn-primary {
-    @apply bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white font-semibold rounded-xl px-4 py-2.5 min-h-12 transition-colors;
+    @apply pressable bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white font-semibold rounded-control px-4 py-2.5 min-h-12;
   }
 }
 
@@ -195,7 +397,3 @@ body {
     animation-delay: 0s !important;
   }
 }
-
-/* Dashboard income/expense line chart colors (readable on light and dark cards). */
-:root { --flow-expense: #DC2626; --flow-income: #2563EB; }
-.dark { --flow-expense: #F87171; --flow-income: #60A5FA; }

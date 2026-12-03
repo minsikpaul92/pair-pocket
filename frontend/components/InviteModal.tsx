@@ -149,7 +149,7 @@ export default function InviteModal({ onClose, onLinked, onUnlinked }: Props) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-white dark:bg-gray-900 shadow-xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-md rounded-t-sheet sm:rounded-sheet bg-white dark:bg-gray-900 shadow-xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between gap-3 mb-4">
           <h2 id={titleId} className="text-xl font-bold tracking-tight text-gray-900 dark:text-white truncate">
             {t("title")}

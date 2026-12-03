@@ -101,15 +101,15 @@ export default function AppUpdateWatcher() {
   if (!available) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-6 z-[60] flex justify-center px-4 pointer-events-none">
-      <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-2xl py-2 pl-4 pr-2">
+    <div className="fixed inset-x-0 bottom-[calc(var(--mobile-nav-clearance)+0.75rem)] md:bottom-6 z-[60] flex justify-center px-4 pointer-events-none">
+      <div className="pointer-events-auto flex items-center gap-3 rounded-card border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-2xl py-2 pl-4 pr-2">
         <span className="text-sm font-medium text-gray-800 dark:text-gray-100">
           {t("updateAvailable")}
         </span>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 px-3 py-1.5 text-sm font-semibold text-white transition-colors"
+          className="pressable flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control bg-blue-600 hover:bg-blue-700 active:bg-blue-800 px-3 py-1.5 text-sm font-semibold text-white"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           {t("updateRefresh")}

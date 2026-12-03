@@ -20,6 +20,13 @@ const config: Config = {
           "sans-serif",
         ],
       },
+      borderRadius: {
+        "control-sm": "var(--radius-control-sm)",
+        control: "var(--radius-control)",
+        card: "var(--radius-card)",
+        sheet: "var(--radius-sheet)",
+        pill: "var(--radius-pill)",
+      },
     },
   },
   plugins: [animate],
