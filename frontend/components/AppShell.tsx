@@ -1191,7 +1191,16 @@ export default function AppShell({ user, onLogout }: Props) {
             }`}
           >
             <div className="flex items-center justify-between gap-2 min-w-0 flex-1">
-              {(!isGlassNav || (!hasPartner && visibleLedgers.length <= 1)) && (
+              {isGlassNav && (hasPartner || visibleLedgers.length > 1) ? (
+                <button
+                  type="button"
+                  onClick={() => openView("dashboard")}
+                  aria-label={tCommon("appName")}
+                  className="pressable glass-chrome-pill hidden min-[420px]:inline-flex md:hidden h-11 w-11 shrink-0 items-center justify-center rounded-pill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <Wallet className="h-5 w-5 text-blue-500" aria-hidden />
+                </button>
+              ) : (
                 <div
                   className={
                     isGlassNav && !hasPartner && visibleLedgers.length <= 1
