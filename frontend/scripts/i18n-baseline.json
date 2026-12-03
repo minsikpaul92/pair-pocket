@@ -2,12 +2,11 @@
   "hangul": {
     "components/CategoryIcon.tsx": 18,
     "components/DashboardAnalytics.tsx": 12,
-    "components/ImportView.tsx": 5,
+    "components/ImportView.tsx": 2,
     "components/OnboardingWizard.tsx": 22,
-    "components/StocksView.tsx": 2,
     "components/SubscriptionRegisterModal.tsx": 9,
-    "components/TransactionModal.tsx": 61,
-    "lib/api.ts": 37,
+    "components/TransactionModal.tsx": 23,
+    "lib/api.ts": 13,
     "lib/banks.ts": 51,
     "lib/category-i18n.ts": 158,
     "i18n/locales.ts": 1

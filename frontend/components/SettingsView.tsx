@@ -65,7 +65,7 @@ import {
   salesTaxPercent,
 } from "@/lib/canada-tax";
 import { dayKey } from "@/lib/date";
-import { translateError } from "@/lib/errors";
+import { isApiError, translateError } from "@/lib/errors";
 import { rememberUserLocale } from "@/lib/user-locale";
 import type { BankCountry } from "@/lib/banks";
 import {
@@ -299,8 +299,12 @@ export default function SettingsView({
       setSuccessMsg(t("saveSuccess"));
       onChanged();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t("saveError");
-      setErrorMsg(message || t("saveError"));
+      const message = isApiError(err)
+        ? translateError(err, tErrors)
+        : err instanceof Error && err.message
+          ? err.message
+          : t("saveError");
+      setErrorMsg(message);
     } finally {
       setSavingKey(false);
     }
@@ -516,8 +520,12 @@ export default function SettingsView({
       onChanged();
       await loadSettings();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t("resetError");
-      setErrorMsg(message || t("resetError"));
+      const message = isApiError(err)
+        ? translateError(err, tErrors)
+        : err instanceof Error && err.message
+          ? err.message
+          : t("resetError");
+      setErrorMsg(message);
     } finally {
       setResetting(false);
     }
