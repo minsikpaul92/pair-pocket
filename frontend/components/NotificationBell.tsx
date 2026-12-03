@@ -29,7 +29,7 @@ export default function NotificationBell({
       aria-pressed={active}
       className={`pressable relative flex shrink-0 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
         pill
-          ? "h-10 w-10 md:h-9 md:w-9 rounded-pill md:rounded-control"
+          ? "h-10 w-10 rounded-pill"
           : "h-11 w-11 md:h-9 md:w-9 rounded-control"
       } ${
         active
@@ -39,14 +39,20 @@ export default function NotificationBell({
     >
       <Bell className="h-5 w-5" />
       {count > 0 && (
-        <span className="absolute right-0.5 top-0.5 md:-right-1 md:-top-1 flex h-4 min-w-4 items-center justify-center whitespace-nowrap rounded-full bg-red-500 px-1 text-xs font-bold leading-none tabular-nums text-white">
+        <span
+          className={`absolute flex h-4 min-w-4 items-center justify-center whitespace-nowrap rounded-full bg-red-500 px-1 text-xs font-bold leading-none tabular-nums text-white ${
+            pill ? "right-0.5 top-0.5" : "right-0.5 top-0.5 md:-right-1 md:-top-1"
+          }`}
+        >
           {count > 99 ? "99+" : count}
         </span>
       )}
       {count === 0 && dot && (
         <span
           aria-hidden
-          className="absolute right-2 top-2 md:right-1 md:top-1 h-2 w-2 rounded-full bg-red-500"
+          className={`absolute h-2 w-2 rounded-full bg-red-500 ${
+            pill ? "right-2 top-2" : "right-2 top-2 md:right-1 md:top-1"
+          }`}
         />
       )}
     </button>

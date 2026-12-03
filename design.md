@@ -25,7 +25,9 @@
   * Each mobile tab slot is at least `48px` tall (`min-h-[48px]`) and `~68px` wide at `375px`, meeting Apple HIG `44pt` touch-target minimums.
   * Reserve vertical clearance via `--mobile-nav-clearance` (`calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom)))` in `glass` mode; `calc(3.85rem + max(0.5rem, env(safe-area-inset-bottom)))` in `classic` mode). Main scroll padding, `FloatingActionStack`, the scan options popover, `Toaster`, `AppUpdateWatcher`, and `SubscriptionOffer` all anchor above `--mobile-nav-clearance` so nothing overlaps the bottom bar.
 * **Tablet & Desktop Environment (`>= md`):**
-  * Hide the mobile bottom bar and display a fixed Sidebar on the left (similar to macOS Finder or iPad Settings).
+  * Hide the mobile bottom bar and display a left Sidebar.
+  * In **Liquid Glass mode (`glass`)**, the sidebar floats cleanly off the window edges (`inset-y-3 left-3 rounded-[20px]`, `.glass-sidebar` with `blur(28px) saturate(1.45)` and slightly higher surface opacity for rich list legibility) and the sticky header uses `.glass-header-shell` with separated `h-11` `.glass-chrome-pill` capsules for partner/country toggles and the trailing notification + theme utility capsule.
+  * In **Classic mode (`classic`)**, both the desktop sidebar and header remain edge-to-edge docked `.glass-bar` panels (`border-r` / `border-b`).
   * Center the main content area with max-width and side padding to prevent it from stretching too far.
 
 ## 4. Core Component Styles
@@ -37,14 +39,15 @@ Group lists (like transaction histories or settings) inside rounded cards with s
   * *Classes:* `divide-y divide-gray-100 dark:divide-gray-700`
 
 ### B. Glassmorphism & Liquid-Glass Navigation
-Liquid Glass is strictly reserved for the floating functional layer (mobile header pills, floating bottom tab bar, FABs) and is never applied to content cards or list rows.
-* **Desktop Header, Sidebar & Classic Mobile Bars (`.glass-bar`):** Translucent frosted backdrop (`bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-gray-200/50 dark:border-gray-800/50`).
-* **Floating Mobile Capsules (`.glass-nav-pill` & `.glass-chrome-pill`):** Capsule (`rounded-pill`) with `backdrop-filter: blur(24px) saturate(1.4)`, subtle tinted glass gradient (`rgba(255,255,255,0.80)` to `rgba(246,249,255,0.72)` in light mode; `rgba(31,41,55,0.78)` to `rgba(17,24,39,0.72)` in dark mode), crisp 1px specular top catchlight and perimeter hairline, and soft elevation shadow.
+Liquid Glass is strictly reserved for the floating functional layer (floating desktop sidebar, header capsules, mobile bottom tab bar, FABs) and is never applied to content cards or list rows.
+* **Classic Docked Bars (`.glass-bar`):** Translucent frosted backdrop (`bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-gray-200/50 dark:border-gray-800/50`).
+* **Floating Desktop Sidebar (`.glass-sidebar`):** `rounded-[20px]` floating panel with `backdrop-filter: blur(28px) saturate(1.45)`, slightly higher opacity (`rgba(255,255,255,0.82)` to `0.76` in light mode; `rgba(26,31,42,0.82)` to `rgba(18,22,30,0.78)` in dark mode), 1px hairline border, top specular catchlight, and ambient shadow.
+* **Floating Header & Mobile Nav Capsules (`.glass-nav-pill` & `.glass-chrome-pill`):** Capsule (`rounded-pill`) with `backdrop-filter: blur(24px) saturate(1.4)`, subtle tinted glass gradient (`rgba(255,255,255,0.80)` to `rgba(246,249,255,0.72)` in light mode; `rgba(31,41,55,0.78)` to `rgba(17,24,39,0.72)` in dark mode), crisp 1px specular top catchlight and perimeter hairline, and soft elevation shadow.
 * **Sliding Selection Indicator (`.glass-nav-indicator`):** Frosted inner lens pill that glides between tabs on the compositor thread using `transform: translate3d(...)` and `--spring-slide` easing (pure CSS, zero JS measurement). Active tab text/icon uses `text-blue-600 dark:text-blue-300 font-semibold`; inactive tabs use `text-gray-600 dark:text-gray-400 font-medium`, keeping contrast above 4.5:1 in both themes.
 * **Reduced Transparency, High Contrast & Forced Colors:**
-  * `@media (prefers-reduced-transparency: reduce)` switches `.glass-bar`, `.glass-nav-pill`, `.glass-chrome-pill`, `.glass-nav-indicator`, and `.glass-fab` to solid, high-contrast surfaces with `backdrop-filter: none`.
+  * `@media (prefers-reduced-transparency: reduce)` switches `.glass-bar`, `.glass-sidebar`, `.glass-nav-pill`, `.glass-chrome-pill`, `.glass-nav-indicator`, and `.glass-fab` to solid, high-contrast surfaces with `backdrop-filter: none`.
   * `@media (prefers-contrast: more)` reinforces borders to 2px with solid surfaces.
-  * `@media (forced-colors: active)` draws explicit `CanvasText` / `Highlight` outlines on the floating pills and active indicator.
+  * `@media (forced-colors: active)` draws explicit `CanvasText` / `Highlight` outlines on the floating sidebar, pills, and active indicator.
 
 ### C. Buttons, Inputs & Segmented Controls
 Apply Apple-balanced squircle corners and tactile depth to interactive controls.

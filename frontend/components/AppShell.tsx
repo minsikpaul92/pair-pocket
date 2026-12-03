@@ -1049,13 +1049,23 @@ export default function AppShell({ user, onLogout }: Props) {
   const [navStyle] = useNavStyle();
   const isGlassNav = navStyle === "glass";
   const sidebarWidth = navCollapsed ? "md:w-16" : "md:w-60";
-  const mainPad = navCollapsed ? "md:pl-16" : "md:pl-60";
+  const mainPad = isGlassNav
+    ? navCollapsed
+      ? "md:pl-[5.5rem]"
+      : "md:pl-[16.5rem]"
+    : navCollapsed
+      ? "md:pl-16"
+      : "md:pl-60";
   const activeMobileIndex = MOBILE_NAV.findIndex((item) => item.id === view);
 
   return (
     <div className="min-h-dvh bg-gray-50 dark:bg-black">
       <aside
-        className={`hidden md:flex fixed inset-y-0 left-0 ${sidebarWidth} flex-col border-r glass-bar bg-white/60 dark:bg-gray-900/40 backdrop-blur-xl px-3 py-6 transition-[width] duration-200`}
+        className={`hidden md:flex fixed ${sidebarWidth} flex-col px-3 transition-[width] duration-200 ${
+          isGlassNav
+            ? "inset-y-3 left-3 z-40 rounded-[20px] glass-sidebar py-5"
+            : "inset-y-0 left-0 border-r glass-bar bg-white/60 dark:bg-gray-900/40 backdrop-blur-xl py-6"
+        }`}
       >
         <div
           className={`flex ${navCollapsed ? "flex-col items-center gap-2" : "items-center gap-2"} px-1`}
@@ -1081,7 +1091,11 @@ export default function AppShell({ user, onLogout }: Props) {
             aria-label={
               navCollapsed ? tNav("expandSidebar") : tNav("collapseSidebar")
             }
-            className="rounded-lg p-1.5 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-white transition-colors shrink-0"
+            className={`pressable rounded-control-sm p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white shrink-0 ${
+              isGlassNav
+                ? "hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                : "hover:bg-gray-100 dark:hover:bg-gray-800"
+            }`}
           >
             {navCollapsed ? (
               <PanelLeftOpen className="h-5 w-5" />
@@ -1105,8 +1119,10 @@ export default function AppShell({ user, onLogout }: Props) {
                   navCollapsed ? "justify-center px-2" : "px-3"
                 } ${
                   view === item.id
-                    ? "bg-blue-500 text-white"
-                    : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    ? "bg-blue-500 text-white shadow-sm"
+                    : isGlassNav
+                      ? "text-gray-700 dark:text-gray-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                 }`}
               >
                 <item.icon className="h-5 w-5 shrink-0" />
@@ -1122,7 +1138,11 @@ export default function AppShell({ user, onLogout }: Props) {
               type="button"
               onClick={handleInvite}
               title={navCollapsed ? partner.name : undefined}
-              className={`w-full flex items-center gap-2 rounded-xl py-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${
+              className={`pressable w-full flex items-center gap-2 rounded-control py-2 text-sm font-medium text-gray-600 dark:text-gray-300 ${
+                isGlassNav
+                  ? "hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                  : "hover:bg-gray-100 dark:hover:bg-gray-800"
+              } ${
                 navCollapsed ? "justify-center px-2" : "px-3"
               }`}
             >
@@ -1149,7 +1169,11 @@ export default function AppShell({ user, onLogout }: Props) {
               type="button"
               onClick={handleInvite}
               title={navCollapsed ? tNav("invite") : undefined}
-              className={`w-full flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${
+              className={`pressable w-full flex items-center gap-3 rounded-control py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 ${
+                isGlassNav
+                  ? "hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                  : "hover:bg-gray-100 dark:hover:bg-gray-800"
+              } ${
                 navCollapsed ? "justify-center px-2" : "px-3"
               }`}
             >
@@ -1158,7 +1182,7 @@ export default function AppShell({ user, onLogout }: Props) {
             </button>
           )}
           {!navCollapsed && (
-            <div className="flex items-center gap-2 rounded-xl px-3 py-2">
+            <div className="flex items-center gap-2 rounded-control px-3 py-2">
               {currentUser.picture && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -1172,7 +1196,7 @@ export default function AppShell({ user, onLogout }: Props) {
                 type="button"
                 onClick={handleLogout}
                 aria-label={tNav("logout")}
-                className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors"
+                className="pressable rounded-control-sm p-1 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white"
               >
                 <LogOut className="h-5 w-5" />
               </button>
@@ -1190,13 +1214,13 @@ export default function AppShell({ user, onLogout }: Props) {
         <header
           className={`sticky top-0 z-40 ${
             isGlassNav
-              ? "glass-header-shell pt-[max(0.5rem,env(safe-area-inset-top))] md:pt-[env(safe-area-inset-top)]"
+              ? "glass-header-shell pt-[max(0.5rem,env(safe-area-inset-top))] md:pt-3"
               : "glass-bar border-b pt-[env(safe-area-inset-top)]"
           }`}
         >
           <div
             className={`mx-auto max-w-3xl px-3 sm:px-6 flex items-center gap-2 flex-nowrap ${
-              isGlassNav ? "pb-2 pt-0.5 md:py-3" : "py-3"
+              isGlassNav ? "pb-2 pt-0.5 md:pb-2.5 md:pt-0" : "py-3"
             }`}
           >
             <div className="flex items-center justify-between gap-1.5 min-[420px]:gap-2 min-w-0 flex-1">
@@ -1252,13 +1276,13 @@ export default function AppShell({ user, onLogout }: Props) {
                       data-tour="ledger-type"
                       className={`flex items-stretch min-w-0 ${
                         isGlassNav
-                          ? `glass-chrome-pill glass-header-track h-11 rounded-pill p-0.5 sm:p-1 md:h-auto md:rounded-control overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
+                          ? `glass-chrome-pill h-11 rounded-pill p-0.5 sm:p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
                               visibleLedgers.length > 1
-                                ? "flex-[2.05_1_0%] md:flex-1"
+                                ? "flex-auto md:flex-1"
                                 : "flex-1 md:flex-none"
                             }`
                           : `seg-track ${
-                              visibleLedgers.length > 1 ? "flex-[2.05_1_0%] sm:flex-1" : "flex-none"
+                              visibleLedgers.length > 1 ? "flex-auto sm:flex-1" : "flex-none"
                             }`
                       }`}
                     >
@@ -1267,9 +1291,9 @@ export default function AppShell({ user, onLogout }: Props) {
                           key={type}
                           type="button"
                           onClick={() => setAccountType(type)}
-                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1.5 min-[400px]:px-2 sm:px-3 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
+                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1 min-[400px]:px-2 md:px-4 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
                             isGlassNav
-                              ? `h-full md:h-auto md:py-1.5 ${
+                              ? `h-full ${
                                   accountType === type
                                     ? "glass-header-tab-active"
                                     : "glass-header-tab"
@@ -1288,14 +1312,14 @@ export default function AppShell({ user, onLogout }: Props) {
                     <div
                       className={`flex items-stretch min-w-0 ${
                         isGlassNav
-                          ? `glass-chrome-pill glass-header-track h-11 rounded-pill p-0.5 sm:p-1 md:h-auto md:rounded-control overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
+                          ? `glass-chrome-pill h-11 rounded-pill p-0.5 sm:p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
                               hasPartner
-                                ? "flex-[2.95_1_0%] md:flex-[1.4]"
+                                ? "flex-auto md:flex-[1.4]"
                                 : "flex-1 md:flex-none"
                             }`
                           : `seg-track ${
                               hasPartner
-                                ? "flex-[2.95_1_0%] sm:flex-[1.4]"
+                                ? "flex-auto sm:flex-[1.4]"
                                 : "flex-1 sm:flex-none"
                             }`
                       }`}
@@ -1308,9 +1332,9 @@ export default function AppShell({ user, onLogout }: Props) {
                             userPickedScopeRef.current = true;
                             setScope(l.scope);
                           }}
-                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1.5 min-[400px]:px-2 sm:px-3 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
+                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1 min-[400px]:px-2 md:px-4 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
                             isGlassNav
-                              ? `h-full md:h-auto md:py-1.5 ${
+                              ? `h-full ${
                                   scope === l.scope
                                     ? "glass-header-tab-active"
                                     : "glass-header-tab"
@@ -1332,7 +1356,7 @@ export default function AppShell({ user, onLogout }: Props) {
                   !hasPartner && visibleLedgers.length <= 1 ? "ml-auto" : "md:ml-auto"
                 } ${
                   isGlassNav
-                    ? "glass-chrome-pill h-11 rounded-pill p-0.5 md:h-auto md:rounded-none md:p-0 md:gap-2"
+                    ? "glass-chrome-pill h-11 rounded-pill p-0.5"
                     : "gap-1 sm:gap-2"
                 }`}
               >
@@ -1371,12 +1395,19 @@ export default function AppShell({ user, onLogout }: Props) {
                 >
                   <Settings className="h-5 w-5" />
                 </button>
+                {isGlassNav && (
+                  <div className="hidden md:inline-flex items-center">
+                    <ThemeToggle pill />
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="hidden md:flex items-center gap-2 shrink-0">
-              <ThemeToggle />
-            </div>
+            {!isGlassNav && (
+              <div className="hidden md:flex items-center gap-2 shrink-0">
+                <ThemeToggle />
+              </div>
+            )}
           </div>
         </header>
 

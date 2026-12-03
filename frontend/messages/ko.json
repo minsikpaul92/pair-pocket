@@ -1174,7 +1174,7 @@
     "languageLabel": "언어",
     "themeLabel": "화면 모드",
     "navStyleLabel": "인터페이스 스타일",
-    "navStyleHelp": "모바일 상단과 하단 바에 리퀴드 글래스 또는 클래식 스타일을 적용합니다.",
+    "navStyleHelp": "내비게이션 바에 리퀴드 글래스 또는 클래식 스타일을 적용합니다.",
     "navStyleGlass": "리퀴드 글래스",
     "navStyleClassic": "클래식",
     "invitePartner": "파트너 초대",
