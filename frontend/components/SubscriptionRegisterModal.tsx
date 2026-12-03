@@ -1020,7 +1020,7 @@ export default function SubscriptionRegisterModal({
             />
           </div>
 
-          {isEditing && (
+          {isEditing && (hasPartner || accountType === "shared") && (
             <div>
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
                 {t("ledgerScope")}

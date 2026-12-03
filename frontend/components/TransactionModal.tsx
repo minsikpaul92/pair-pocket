@@ -87,6 +87,14 @@ import { showToast } from "@/components/ui/toast";
 import { dayKey, parseDate, scanDate } from "@/lib/date";
 import { isApiError, translateError } from "@/lib/errors";
 import { translateSubscriptionSource } from "@/lib/subscription-i18n";
+import type { BankCountry } from "@/lib/banks";
+import {
+  COUNTRIES,
+  countryForCurrency,
+  currenciesForCountries,
+  currencyFlag,
+  isCountryCurrency,
+} from "@/lib/locale-countries";
 
 const TIP_SUB_CATEGORIES = new Set(["외식/배달", "카페/간식"]);
 const NO_SPIN =
@@ -111,6 +119,7 @@ interface Props {
   /** Sales tax percent of the province chosen in Settings. */
   taxPercent?: number;
   ledgerScope?: LedgerScope;
+  enabledCountries?: BankCountry[];
   accountType?: AccountType;
   /** Personal ↔ shared transfers need a linked partner. */
   hasPartner?: boolean;
@@ -179,6 +188,7 @@ export default function TransactionModal({
   currency,
   taxPercent = 13,
   ledgerScope = "ALL",
+  enabledCountries,
   accountType = "personal",
   hasPartner = false,
   parsedTransactions = null,
@@ -2086,9 +2096,9 @@ export default function TransactionModal({
                     s.account_id === accountId
                 ) ?? false
               }
-              disabled={currency !== "CAD" && currency !== "KRW"}
+              disabled={!isCountryCurrency(currency)}
               onChange={async (e) => {
-                if (currency !== "CAD" && currency !== "KRW") return;
+                if (!isCountryCurrency(currency)) return;
                 try {
                   setAccountDefaults(
                     await setAccountDefault(
@@ -2104,7 +2114,7 @@ export default function TransactionModal({
               }}
               className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
             />
-            {currency === "KRW"
+            {countryForCurrency(currency) === "KR"
               ? tTx("setDefaultStockAccountKR")
               : tTx("setDefaultStockAccountCA")}
           </label>
@@ -2391,10 +2401,16 @@ export default function TransactionModal({
                 {isEditing ? tTx("edit") : tTx("new")}
               </h2>
               <p className="min-w-0 text-sm text-gray-500 dark:text-gray-400 truncate">
-                {currency === "CAD"
-                  ? tLedger("canadaLedgerShort")
-                  : tLedger("koreaLedgerShort")}{" "}
-                · {currency}
+                {(!enabledCountries || enabledCountries.length > 1) &&
+                  countryForCurrency(currency) && (
+                    <>
+                      {countryForCurrency(currency) === "KR"
+                        ? tLedger("koreaLedgerShort")
+                        : tLedger("canadaLedgerShort")}{" "}
+                      ·{" "}
+                    </>
+                  )}
+                {currency}
               </p>
             </div>
             <button
@@ -2410,7 +2426,11 @@ export default function TransactionModal({
             <div className="flex items-center gap-2 min-w-0">
               {allowCurrencyPick && onCurrencyChange && (
                 <div className="flex shrink-0 rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
-                  {(["CAD", "KRW"] as Currency[]).map((c) => (
+                  {currenciesForCountries(
+                    enabledCountries?.length
+                      ? enabledCountries
+                      : COUNTRIES.map((c) => c.code)
+                  ).map((c) => (
                     <button
                       key={c}
                       type="button"
@@ -2562,7 +2582,10 @@ export default function TransactionModal({
                           isSubscription ? "text-red-500" : ""
                         }`}
                       >
-                        {tx.currency === "CAD" ? "🇨🇦" : "🇰🇷"}{" "}
+                        {(!enabledCountries || enabledCountries.length > 1) &&
+                        currencyFlag(tx.currency)
+                          ? `${currencyFlag(tx.currency)} `
+                          : ""}
                         {translateCategory(tx.category, tCategories)} ›{" "}
                         {tx.sub_category
                           ? translateSubCategory(
@@ -3438,8 +3461,12 @@ export default function TransactionModal({
                     month: "numeric",
                     day: "numeric",
                   }).format(parseDate(editingTransaction.origin.date))}
-                  {" · "}
-                  {tAccountType(editingTransaction.origin.account_type)}
+                  {hasPartner && (
+                    <>
+                      {" · "}
+                      {tAccountType(editingTransaction.origin.account_type)}
+                    </>
+                  )}
                   {" · "}
                   {translateCategory(editingTransaction.origin.category, tCategories)}
                   {editingTransaction.origin.sub_category

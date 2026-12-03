@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   CreditCard,
   ExternalLink,
+  Globe,
   KeyRound,
   Loader2,
   PiggyBank,
@@ -20,6 +21,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import LanguagePicker from "@/components/LanguagePicker";
 import CountryToggle from "@/components/CountryToggle";
+import Segmented from "@/components/ui/segmented";
 import OnboardingField from "@/components/OnboardingField";
 import GeminiKeyGuide from "@/components/GeminiKeyGuide";
 import OnboardingScreenshotScan from "@/components/OnboardingScreenshotScan";
@@ -33,13 +35,16 @@ import SubCategorySelect from "@/components/SubCategorySelect";
 import { useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/locales";
 import {
-  currencyForCountry,
   currencySymbol,
   type BankCountry,
 } from "@/lib/banks";
 import {
-  countriesForLocales,
+  COUNTRIES,
+  HOME_COUNTRY,
+  countryForCurrency,
+  currencyForCountry,
   defaultCountry,
+  enabledCountriesFromSettings,
 } from "@/lib/locale-countries";
 import {
   CanadaSubscriptionChip,
@@ -68,7 +73,6 @@ import {
   normalizeLastFour,
   OnboardingParseResult,
   parseAmountInput,
-  preferredLocalesList,
   removeInstitution,
   resolveAccountCountry,
   saveOnboardingBasics,
@@ -235,9 +239,9 @@ function matchesBrokerCountry(
   country: BankCountry
 ): boolean {
   const resolved = resolveAccountCountry(acc);
-  if (resolved === "CA" || resolved === "KR") return resolved === country;
-  if (acc.currency === "KRW") return country === "KR";
-  if (acc.currency === "CAD") return country === "CA";
+  if (resolved) return resolved === country;
+  const fromCurrency = countryForCurrency(acc.currency);
+  if (fromCurrency) return fromCurrency === country;
   // USD (and other) without country — show on both tabs.
   return true;
 }
@@ -349,6 +353,8 @@ const LOCALES_STORAGE_KEY = "pairpocket_onboarding_locales";
 const ACCOUNTS_STORAGE_KEY = "pairpocket_onboarding_accounts";
 const SUBS_STORAGE_KEY = "pairpocket_onboarding_subs";
 const HOLDINGS_STORAGE_KEY = "pairpocket_onboarding_holdings";
+const COUNTRIES_STORAGE_KEY = "pairpocket_onboarding_countries";
+const DEFAULT_COUNTRY_STORAGE_KEY = "pairpocket_onboarding_default_country";
 
 function readStoredStep(): Step | null {
   if (typeof window === "undefined") return null;
@@ -413,16 +419,14 @@ function clearDraftStorage() {
   sessionStorage.removeItem(ACCOUNTS_STORAGE_KEY);
   sessionStorage.removeItem(SUBS_STORAGE_KEY);
   sessionStorage.removeItem(HOLDINGS_STORAGE_KEY);
+  sessionStorage.removeItem(COUNTRIES_STORAGE_KEY);
+  sessionStorage.removeItem(DEFAULT_COUNTRY_STORAGE_KEY);
 }
 
 function accountToDraft(acc: FinancialAccount): DraftAccount {
   const resolved = resolveAccountCountry(acc);
   const country: BankCountry =
-    resolved === "KR" || resolved === "CA"
-      ? resolved
-      : acc.currency === "KRW"
-        ? "KR"
-        : "CA";
+    resolved ?? countryForCurrency(acc.currency) ?? HOME_COUNTRY;
   return {
     key: acc.id,
     serverId: acc.id,
@@ -487,6 +491,7 @@ function holdingToDraft(h: StockHolding): DraftHolding {
 
 export default function OnboardingWizard() {
   const t = useTranslations("onboarding");
+  const tSettings = useTranslations("settingsPage");
   const tTx = useTranslations("transaction");
   const locale = useLocale() as AppLocale;
   const router = useRouter();
@@ -502,26 +507,55 @@ export default function OnboardingWizard() {
   const [sharedStartDate, setSharedStartDate] = useState<string | null>(null);
   const [apiKey, setApiKey] = useState("");
   const [selectedLocales, setSelectedLocales] = useState<AppLocale[]>([]);
+  const [selectedCountries, setSelectedCountries] = useState<BankCountry[]>([
+    HOME_COUNTRY,
+  ]);
+  const [selectedDefaultCountry, setSelectedDefaultCountry] =
+    useState<BankCountry>(HOME_COUNTRY);
 
   const [accounts, setAccounts] = useState<DraftAccount[]>([]);
-  const [assetCountry, setAssetCountry] = useState<BankCountry>("CA");
-  const [subsCountry, setSubsCountry] = useState<BankCountry>("CA");
-  const [brokerCountry, setBrokerCountry] = useState<BankCountry>("CA");
+  const [assetCountry, setAssetCountry] = useState<BankCountry>(HOME_COUNTRY);
+  const [subsCountry, setSubsCountry] = useState<BankCountry>(HOME_COUNTRY);
+  const [brokerCountry, setBrokerCountry] = useState<BankCountry>(HOME_COUNTRY);
 
-  const enabledCountries = useMemo(() => {
-    const locales =
-      selectedLocales.length > 0
-        ? selectedLocales
-        : preferredLocalesList(settings);
-    return countriesForLocales(locales);
-  }, [selectedLocales, settings]);
+  const enabledCountries = selectedCountries;
+
+  function toggleOnboardingCountry(code: BankCountry) {
+    if (code === HOME_COUNTRY) return;
+    const nextSet = selectedCountries.includes(code)
+      ? selectedCountries.filter((c) => c !== code)
+      : [...selectedCountries, code];
+    const next = COUNTRIES.map((c) => c.code).filter(
+      (c) => c === HOME_COUNTRY || nextSet.includes(c)
+    );
+    const nextDefault = defaultCountry(next, selectedDefaultCountry);
+    setSelectedCountries(next);
+    setSelectedDefaultCountry(nextDefault);
+    writeJsonSession(COUNTRIES_STORAGE_KEY, next);
+    writeJsonSession(DEFAULT_COUNTRY_STORAGE_KEY, nextDefault);
+  }
+
+  function changeOnboardingDefaultCountry(code: BankCountry) {
+    if (!selectedCountries.includes(code)) return;
+    setSelectedDefaultCountry(code);
+    writeJsonSession(DEFAULT_COUNTRY_STORAGE_KEY, code);
+    setAssetCountry(code);
+    setSubsCountry(code);
+    setBrokerCountry(code);
+  }
 
   useEffect(() => {
-    const fallback = defaultCountry(enabledCountries);
+    const fallback = defaultCountry(enabledCountries, selectedDefaultCountry);
     if (!enabledCountries.includes(assetCountry)) setAssetCountry(fallback);
     if (!enabledCountries.includes(subsCountry)) setSubsCountry(fallback);
     if (!enabledCountries.includes(brokerCountry)) setBrokerCountry(fallback);
-  }, [enabledCountries, assetCountry, subsCountry, brokerCountry]);
+  }, [
+    enabledCountries,
+    selectedDefaultCountry,
+    assetCountry,
+    subsCountry,
+    brokerCountry,
+  ]);
 
   const [customInstitutions, setCustomInstitutions] = useState<string[]>([]);
   const [subs, setSubs] = useState<DraftSub[]>([]);
@@ -611,6 +645,30 @@ export default function OnboardingWizard() {
               : [];
         setSelectedLocales(initialLocales);
         if (initialLocales.length) writeStoredLocales(initialLocales);
+
+        const storedCountries = freshStart
+          ? null
+          : readJsonSession<BankCountry[]>(COUNTRIES_STORAGE_KEY);
+        const initialCountries: BankCountry[] =
+          storedCountries && storedCountries.length
+            ? COUNTRIES.map((c) => c.code).filter(
+                (c) => c === HOME_COUNTRY || storedCountries.includes(c)
+              )
+            : s.enabled_countries?.length
+              ? enabledCountriesFromSettings(s)
+              : [HOME_COUNTRY];
+        const storedDefaultCountry = freshStart
+          ? null
+          : readJsonSession<BankCountry>(DEFAULT_COUNTRY_STORAGE_KEY);
+        const initialDefaultCountry = defaultCountry(
+          initialCountries,
+          storedDefaultCountry ?? s.default_country
+        );
+        setSelectedCountries(initialCountries);
+        setSelectedDefaultCountry(initialDefaultCountry);
+        setAssetCountry(initialDefaultCountry);
+        setSubsCountry(initialDefaultCountry);
+        setBrokerCountry(initialDefaultCountry);
 
         // Restore drafts after locale remount so Back/Continue keep user input.
         if (!freshStart) {
@@ -900,10 +958,17 @@ export default function OnboardingWizard() {
         preferred_locales: selectedLocales,
         ledger_start_date: startDate,
         api_key: apiKey.trim() || undefined,
+        enabled_countries: selectedCountries,
+        default_country: selectedDefaultCountry,
       });
       setSettings(updated);
       setApiKey("");
       writeStoredLocales(selectedLocales);
+      writeJsonSession(COUNTRIES_STORAGE_KEY, selectedCountries);
+      writeJsonSession(DEFAULT_COUNTRY_STORAGE_KEY, selectedDefaultCountry);
+      setAssetCountry(selectedDefaultCountry);
+      setSubsCountry(selectedDefaultCountry);
+      setBrokerCountry(selectedDefaultCountry);
       await ensureDraftsForStep(1);
       await goStep(1);
     } catch (err: unknown) {
@@ -1396,7 +1461,7 @@ export default function OnboardingWizard() {
             ["CAD", "KRW", "USD"].includes(String(h.currency || "").toUpperCase())
               ? String(h.currency).toUpperCase()
               : pool.find((a) => a.id === matchedId)?.currency ||
-                (brokerCountry === "KR" ? "KRW" : "CAD")
+                currencyForCountry(brokerCountry)
           ) as Currency;
           return {
             key: newKey(),
@@ -1432,7 +1497,7 @@ export default function OnboardingWizard() {
     "";
   const defaultVisibleBrokerCurrency = (
     visibleInvestmentAccounts.find((a) => a.id === defaultVisibleBrokerId)
-      ?.currency || (brokerCountry === "KR" ? "KRW" : "CAD")
+      ?.currency || currencyForCountry(brokerCountry)
   ) as Currency;
   const expenseCategoryOptions = useMemo(() => {
     if (!presets) return [];
@@ -1500,6 +1565,84 @@ export default function OnboardingWizard() {
                   writeStoredLocales(next);
                 }}
               />
+            </section>
+
+            <section className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-5 space-y-3">
+              <div className="flex items-center gap-2">
+                <Globe className="h-5 w-5 text-blue-500" />
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  {t("countriesTitle")}
+                </h2>
+              </div>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                {t("countriesHelp")}
+              </p>
+              <div className="divide-y divide-gray-100 dark:divide-gray-700">
+                {COUNTRIES.map(({ code }) => {
+                  const isHome = code === HOME_COUNTRY;
+                  const on = isHome || selectedCountries.includes(code);
+                  return (
+                    <div
+                      key={code}
+                      className="flex items-center justify-between gap-3 py-2.5"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-sm font-medium text-gray-800 dark:text-gray-100 whitespace-nowrap">
+                          {tSettings(`countryList.${code}.name`)}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {isHome
+                            ? t("countryRequiredHint")
+                            : tSettings(`countryList.${code}.hint`)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={on}
+                        aria-label={tSettings(`countryList.${code}.name`)}
+                        onClick={() => toggleOnboardingCountry(code)}
+                        disabled={isHome}
+                        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${
+                          on ? "bg-blue-500" : "bg-gray-200 dark:bg-gray-700"
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${
+                            on ? "translate-x-5" : "translate-x-0"
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+              {selectedCountries.length >= 2 && (
+                <div className="space-y-2 border-t border-gray-100 pt-3 dark:border-gray-700">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-sm font-medium text-gray-800 dark:text-gray-100">
+                        {t("defaultCountryTitle")}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {t("defaultCountryHelp")}
+                      </p>
+                    </div>
+                    <div className="shrink-0">
+                      <Segmented
+                        size="sm"
+                        value={selectedDefaultCountry}
+                        ariaLabel={t("defaultCountryTitle")}
+                        onChange={changeOnboardingDefaultCountry}
+                        options={selectedCountries.map((code) => ({
+                          value: code,
+                          label: tSettings(`countryList.${code}.name`),
+                        }))}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </section>
 
             <section className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-5 space-y-3">

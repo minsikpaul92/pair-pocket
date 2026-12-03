@@ -1,5 +1,5 @@
 import type { BankCountry } from "@/lib/banks";
-import type { LedgerScope, UserSettings } from "@/lib/api";
+import type { Currency, LedgerScope, UserSettings } from "@/lib/api";
 import { preferredLocalesList } from "@/lib/api";
 
 /** Ledger currency of each country. */
@@ -8,6 +8,7 @@ export type CountryCurrency = "CAD" | "KRW";
 export interface CountryInfo {
   code: BankCountry;
   currency: CountryCurrency;
+  flag: string;
   /** UI language that turned this country on before countries were stored. */
   legacyLocale?: string;
 }
@@ -19,19 +20,19 @@ export interface CountryInfo {
  * country toggle and onboarding read from this list.
  */
 export const COUNTRIES: CountryInfo[] = [
-  { code: "CA", currency: "CAD" },
-  { code: "KR", currency: "KRW", legacyLocale: "ko" },
+  { code: "CA", currency: "CAD", flag: "🇨🇦" },
+  { code: "KR", currency: "KRW", flag: "🇰🇷", legacyLocale: "ko" },
 ];
 
 /** PairPocket is Canada-first: the home country is always on. */
 export const HOME_COUNTRY: BankCountry = "CA";
 
 const COUNTRY_ORDER: BankCountry[] = COUNTRIES.map((c) => c.code);
+const COUNTRY_CURRENCIES: CountryCurrency[] = COUNTRIES.map((c) => c.currency);
 
 /**
- * Countries implied by preferred UI languages (for settings saved before
- * countries were stored, and for onboarding's starting choice): the home
- * country plus any country whose language is chosen.
+ * Countries implied by preferred UI languages (fallback only for older
+ * settings saved before countries were stored).
  */
 export function countriesForLocales(locales: string[]): BankCountry[] {
   return COUNTRIES.filter(
@@ -59,21 +60,119 @@ export function enabledCountriesFromSettings(
   return countriesForLocales(preferredLocalesList(settings));
 }
 
+export function currencyForCountry(country: BankCountry): CountryCurrency {
+  return COUNTRIES.find((c) => c.code === country)?.currency ?? "CAD";
+}
+
+export function countryForCurrency(currency: string): BankCountry | null {
+  return COUNTRIES.find((c) => c.currency === currency)?.code ?? null;
+}
+
+export function isCountryCurrency(value: string): value is CountryCurrency {
+  return COUNTRY_CURRENCIES.includes(value as CountryCurrency);
+}
+
+export function currencyFlag(currency: string): string {
+  const match = COUNTRIES.find((c) => c.currency === currency);
+  if (match) return match.flag;
+  if (currency === "USD") return "🇺🇸";
+  return "";
+}
+
+export function countryFlag(country: BankCountry): string {
+  return COUNTRIES.find((c) => c.code === country)?.flag ?? "";
+}
+
+export function currenciesForCountries(
+  countries: BankCountry[]
+): CountryCurrency[] {
+  const list = COUNTRIES.filter((c) => countries.includes(c.code)).map(
+    (c) => c.currency
+  );
+  return list.length > 0 ? list : [currencyForCountry(HOME_COUNTRY)];
+}
+
 /** Header ledger scopes for the enabled countries ("All" once there are two). */
 export function ledgerScopesForCountries(
   countries: BankCountry[]
 ): LedgerScope[] {
-  const scopes: LedgerScope[] = COUNTRIES.filter((c) =>
-    countries.includes(c.code)
-  ).map((c) => c.currency);
-  if (scopes.length === 0) return [countryToLedgerScope(HOME_COUNTRY)];
+  const scopes: LedgerScope[] = currenciesForCountries(countries);
   return scopes.length >= 2 ? ["ALL", ...scopes] : scopes;
 }
 
-export function defaultCountry(countries: BankCountry[]): BankCountry {
-  return countries[0] ?? HOME_COUNTRY;
+/** Ledger currencies covered by a scope, constrained to enabled countries when given. */
+export function currenciesForScope(
+  scope: LedgerScope,
+  countries?: BankCountry[]
+): CountryCurrency[] {
+  if (isCountryCurrency(scope)) return [scope];
+  return countries?.length
+    ? currenciesForCountries(countries)
+    : [...COUNTRY_CURRENCIES];
+}
+
+/**
+ * Default country from user settings (falls back to the first enabled country
+ * or Canada). Accepts either UserSettings or a plain country list.
+ */
+export function defaultCountry(
+  source:
+    | Pick<
+        UserSettings,
+        "enabled_countries" | "default_country" | "preferred_locales" | "preferred_locale"
+      >
+    | BankCountry[]
+    | null
+    | undefined,
+  preferred?: BankCountry | null
+): BankCountry {
+  if (Array.isArray(source)) {
+    if (preferred && source.includes(preferred)) return preferred;
+    return source[0] ?? HOME_COUNTRY;
+  }
+  const enabled = enabledCountriesFromSettings(source);
+  const chosen = preferred ?? source?.default_country;
+  if (chosen && enabled.includes(chosen)) return chosen;
+  return enabled[0] ?? HOME_COUNTRY;
+}
+
+export function primaryCurrencyForCountries(
+  countries: BankCountry[],
+  preferred?: BankCountry | null
+): CountryCurrency {
+  return currencyForCountry(defaultCountry(countries, preferred));
+}
+
+export function defaultCurrency(
+  settings: Pick<
+    UserSettings,
+    "enabled_countries" | "default_country" | "preferred_locales" | "preferred_locale"
+  > | null | undefined
+): CountryCurrency {
+  return currencyForCountry(defaultCountry(settings));
+}
+
+/**
+ * Resolve a concrete country currency from a LedgerScope. Uses the scope itself
+ * when it is a country currency, otherwise falls back to the given default.
+ */
+export function resolveScopeCurrency(
+  scope: LedgerScope,
+  fallback?: CountryCurrency
+): CountryCurrency {
+  if (isCountryCurrency(scope)) return scope;
+  return fallback ?? currencyForCountry(HOME_COUNTRY);
+}
+
+/** Resolve any Currency/LedgerScope into a concrete CountryCurrency when needed. */
+export function normalizeCountryCurrency(
+  currency: Currency | LedgerScope | string | null | undefined,
+  fallback?: CountryCurrency
+): CountryCurrency {
+  if (currency && isCountryCurrency(currency)) return currency;
+  return fallback ?? currencyForCountry(HOME_COUNTRY);
 }
 
 export function countryToLedgerScope(country: BankCountry): CountryCurrency {
-  return COUNTRIES.find((c) => c.code === country)?.currency ?? "CAD";
+  return currencyForCountry(country);
 }

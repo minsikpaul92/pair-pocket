@@ -20,6 +20,13 @@ import {
   saveSpendingAccountExclusions,
   saveSpendingExclusions,
 } from "@/lib/api";
+import type { BankCountry } from "@/lib/banks";
+import {
+  COUNTRIES,
+  countryForCurrency,
+  currenciesForCountries,
+  enabledCountriesFromSettings,
+} from "@/lib/locale-countries";
 import {
   BALANCE_OPTIONAL_KINDS,
   BudgetCurrency,
@@ -31,9 +38,14 @@ import {
 interface Props {
   accountType: AccountType;
   scope: LedgerScope;
+  enabledCountries?: BankCountry[];
 }
 
-export default function DashboardSettings({ accountType, scope }: Props) {
+export default function DashboardSettings({
+  accountType,
+  scope,
+  enabledCountries,
+}: Props) {
   const t = useTranslations("settingsPage");
   const tDashboard = useTranslations("dashboard");
   const tKinds = useTranslations("accountKinds");
@@ -50,10 +62,14 @@ export default function DashboardSettings({ accountType, scope }: Props) {
     fetchUserSettings()
       .then((s) => {
         setSettings(s);
-        setLayouts({
-          CAD: resolveLayout(s.dashboard_layouts?.CAD ?? s.dashboard_layout),
-          KRW: resolveLayout(s.dashboard_layouts?.KRW ?? s.dashboard_layout),
-        });
+        const countries = enabledCountriesFromSettings(s);
+        const nextLayouts: Partial<Record<BudgetCurrency, ResolvedLayout>> = {};
+        for (const c of currenciesForCountries(countries)) {
+          nextLayouts[c] = resolveLayout(
+            s.dashboard_layouts?.[c] ?? s.dashboard_layout
+          );
+        }
+        setLayouts(nextLayouts);
       })
       .catch(() => setError(t("budgetError")));
   }, [t]);
@@ -205,16 +221,21 @@ export default function DashboardSettings({ accountType, scope }: Props) {
         />
       </section>
 
-      {scopeCurrencies(scope).map((country) => {
+      {scopeCurrencies(
+        scope,
+        enabledCountries ??
+          (settings ? enabledCountriesFromSettings(settings) : COUNTRIES.map((c) => c.code))
+      ).map((country) => {
         const layout = layouts[country];
+        const countryCode = countryForCurrency(country);
         return (
           <section key={country} className="card-inset space-y-3 p-5">
             <div>
               <h2 className="text-base font-semibold text-gray-900 dark:text-white">
                 {t("layoutTitle")}
-                {scope === "ALL" && (
+                {scope === "ALL" && countryCode && (
                   <span className="ml-2 text-sm font-medium text-gray-500 dark:text-gray-400">
-                    {t(country === "CAD" ? "budgetCanada" : "budgetKorea")}
+                    {t(`countryList.${countryCode}.name`)}
                   </span>
                 )}
               </h2>

@@ -101,9 +101,16 @@ import { addMonths, dayKey, isoDayKey, monthKey, monthLabel, parseDate, scanDate
 import { translateError } from "@/lib/errors";
 import { formatSubscriptionDate } from "@/lib/subscription-i18n";
 import { hasUnseenWhatsNew } from "@/lib/whats-new";
+import type { BankCountry } from "@/lib/banks";
 import {
+  HOME_COUNTRY,
+  currencyForCountry,
+  defaultCurrency,
   enabledCountriesFromSettings,
+  isCountryCurrency,
   ledgerScopesForCountries,
+  resolveScopeCurrency,
+  type CountryCurrency,
 } from "@/lib/locale-countries";
 
 type View =
@@ -224,28 +231,43 @@ export default function AppShell({ user, onLogout }: Props) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [whatsNewUnseen, setWhatsNewUnseen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("accounts");
-  const [scope, setScope] = useState<LedgerScope>("CAD");
+  const [enabledCountries, setEnabledCountries] = useState<BankCountry[]>([
+    HOME_COUNTRY,
+  ]);
+  const [defaultUserCurrency, setDefaultUserCurrency] =
+    useState<CountryCurrency>(() => currencyForCountry(HOME_COUNTRY));
+  const [scope, setScope] = useState<LedgerScope>(() =>
+    currencyForCountry(HOME_COUNTRY)
+  );
   // Per-country settings tabs cannot use "All", so they fall back to the
-  // Canada/Korea tab picked most recently.
-  const [lastCountry, setLastCountry] = useState<"CAD" | "KRW">(() => {
+  // country tab picked most recently (or the default country).
+  const [lastCountry, setLastCountry] = useState<CountryCurrency>(() => {
     try {
-      return window.localStorage.getItem(LAST_COUNTRY_KEY) === "KRW" ? "KRW" : "CAD";
+      const raw = window.localStorage.getItem(LAST_COUNTRY_KEY);
+      return raw && isCountryCurrency(raw)
+        ? raw
+        : currencyForCountry(HOME_COUNTRY);
     } catch {
-      return "CAD";
+      return currencyForCountry(HOME_COUNTRY);
     }
   });
   const scopeChanged = useRef(false);
-  const [enabledScopes, setEnabledScopes] = useState<LedgerScope[]>([
-    "ALL",
-    "CAD",
-    "KRW",
+  const hasStoredScopeRef = useRef(false);
+  const userPickedScopeRef = useRef(false);
+  const lastDefaultCurrencyRef = useRef<CountryCurrency | null>(null);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [enabledScopes, setEnabledScopes] = useState<LedgerScope[]>(() => [
+    currencyForCountry(HOME_COUNTRY),
   ]);
   const fallbackCountryScope: LedgerScope =
     scope !== "ALL"
       ? scope
       : enabledScopes.includes(lastCountry)
         ? lastCountry
-        : (enabledScopes.find((s) => s === "CAD" || s === "KRW") ?? "CAD");
+        : enabledScopes.includes(defaultUserCurrency)
+          ? defaultUserCurrency
+          : (enabledScopes.find(isCountryCurrency) ??
+            currencyForCountry(HOME_COUNTRY));
   // Account and dashboard settings are per country, so "All" is not offered there.
   const countryOnly =
     view === "settings" &&
@@ -260,6 +282,7 @@ export default function AppShell({ user, onLogout }: Props) {
   );
   const [accountType, setAccountType] = useState<AccountType>("personal");
   const [currentUser, setCurrentUser] = useState(user);
+  const hasPartner = Boolean(currentUser.shared_group_id);
   // Remembered tabs are read after mount so server and first client render match.
   const [tabsReady, setTabsReady] = useState(false);
   const [partner, setPartner] = useState<PartnerSummary | null>(null);
@@ -461,7 +484,7 @@ export default function AppShell({ user, onLogout }: Props) {
         const parsed = flat[0];
         setParsedData(flat);
         setModalDate(scanDate(parsed.date).date);
-        setModalCurrency(parsed.currency || "CAD");
+        setModalCurrency(parsed.currency || defaultUserCurrency);
         setScanQueueOpen(false);
         clearScanQueue(true);
       } else {
@@ -558,6 +581,7 @@ export default function AppShell({ user, onLogout }: Props) {
     }
     const storedScope = readStored(SCOPE_KEY) as LedgerScope | null;
     if (storedScope && REMEMBERED_SCOPES.includes(storedScope)) {
+      hasStoredScopeRef.current = true;
       setScope(storedScope);
     }
     const storedSettingsTab = readStored(SETTINGS_TAB_KEY) as SettingsTab | null;
@@ -569,14 +593,22 @@ export default function AppShell({ user, onLogout }: Props) {
   }, []);
 
   useEffect(() => {
+    if (!hasPartner && accountType === "shared") {
+      setAccountType("personal");
+    }
+  }, [hasPartner, accountType]);
+
+  useEffect(() => {
     if (!tabsReady) return;
     writeStored(ACCOUNT_TYPE_KEY, accountType);
   }, [tabsReady, accountType]);
 
   useEffect(() => {
-    if (!tabsReady) return;
-    writeStored(SCOPE_KEY, scope);
-  }, [tabsReady, scope]);
+    if (!tabsReady || !settingsLoaded) return;
+    if (hasStoredScopeRef.current || userPickedScopeRef.current) {
+      writeStored(SCOPE_KEY, scope);
+    }
+  }, [tabsReady, settingsLoaded, scope]);
 
   useEffect(() => {
     if (!tabsReady) return;
@@ -604,18 +636,46 @@ export default function AppShell({ user, onLogout }: Props) {
         if (!active) return;
         const countries = enabledCountriesFromSettings(s);
         const scopes = ledgerScopesForCountries(countries);
+        const defCurrency = defaultCurrency(s);
+        const prevDefault = lastDefaultCurrencyRef.current;
+        const defaultChanged =
+          prevDefault !== null && prevDefault !== defCurrency;
+        lastDefaultCurrencyRef.current = defCurrency;
+
+        setEnabledCountries(countries);
         setEnabledScopes(scopes);
+        setDefaultUserCurrency(defCurrency);
         setTaxPercent(salesTaxPercent(s.sales_tax_province));
-        setScope((prev) => (scopes.includes(prev) ? prev : scopes[0]));
-        if (scopes[0] === "CAD" || scopes[0] === "KRW") {
-          const firstCurrency: Currency = scopes[0];
-          setModalCurrency((prev) =>
-            scopes.includes(prev) ? prev : firstCurrency
-          );
+        setScope((prev) => {
+          if (!scopes.includes(prev)) return defCurrency;
+          if (defaultChanged) {
+            userPickedScopeRef.current = false;
+            hasStoredScopeRef.current = false;
+            try {
+              window.localStorage.removeItem(SCOPE_KEY);
+            } catch {
+              /* ignore */
+            }
+            return defCurrency;
+          }
+          if (!hasStoredScopeRef.current && !userPickedScopeRef.current) {
+            return defCurrency;
+          }
+          return prev;
+        });
+        setModalCurrency((prev) =>
+          defaultChanged || !scopes.includes(prev) ? defCurrency : prev
+        );
+        if (defaultChanged) {
+          setLastCountry(defCurrency);
+          writeStored(LAST_COUNTRY_KEY, defCurrency);
         }
       })
       .catch(() => {
         /* keep defaults */
+      })
+      .finally(() => {
+        if (active) setSettingsLoaded(true);
       });
     return () => {
       active = false;
@@ -691,8 +751,10 @@ export default function AppShell({ user, onLogout }: Props) {
   }, []);
 
   function openNotification(item: AppNotification) {
-    const target: LedgerScope = item.currency === "KRW" ? "KRW" : "CAD";
-    setAccountType("shared");
+    const target: LedgerScope = isCountryCurrency(item.currency)
+      ? item.currency
+      : defaultUserCurrency;
+    if (hasPartner) setAccountType("shared");
     if (enabledScopes.includes(target)) setScope(target);
     if (item.tx_date) setMonth(parseDate(item.tx_date));
     setView("list");
@@ -728,7 +790,7 @@ export default function AppShell({ user, onLogout }: Props) {
       scopeChanged.current = true;
       return;
     }
-    if (scope !== "CAD" && scope !== "KRW") return;
+    if (!isCountryCurrency(scope)) return;
     setLastCountry(scope);
     try {
       window.localStorage.setItem(LAST_COUNTRY_KEY, scope);
@@ -769,7 +831,7 @@ export default function AppShell({ user, onLogout }: Props) {
 
   // Load ledger transactions / pending for the selected month & scope.
   useEffect(() => {
-    if (!tabsReady) return;
+    if (!tabsReady || !settingsLoaded) return;
     let active = true;
     setLoading(true);
     const monthStr = monthKey(month);
@@ -796,7 +858,7 @@ export default function AppShell({ user, onLogout }: Props) {
     return () => {
       active = false;
     };
-  }, [scope, accountType, month, version, tabsReady]);
+  }, [scope, accountType, month, version, tabsReady, settingsLoaded]);
 
   function toggleNavCollapsed() {
     setNavCollapsed((v) => {
@@ -888,7 +950,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setSettleExpense(null);
     setEditingTransaction(null);
     setModalDate(date);
-    if (scope !== "ALL") setModalCurrency(scope);
+    setModalCurrency(resolveScopeCurrency(scope, defaultUserCurrency));
   }
 
   function openSubscriptionById(subscriptionId: string, currency?: Currency) {
@@ -1115,37 +1177,57 @@ export default function AppShell({ user, onLogout }: Props) {
           <div className="mx-auto max-w-3xl px-3 sm:px-6 py-3 flex items-center gap-2 flex-nowrap">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <Wallet
-                className="hidden min-[420px]:block md:hidden h-6 w-6 text-blue-500 shrink-0"
+                className={`${
+                  !hasPartner && visibleLedgers.length <= 1
+                    ? "block md:hidden"
+                    : "hidden min-[420px]:block md:hidden"
+                } h-6 w-6 text-blue-500 shrink-0`}
                 aria-hidden
               />
-              <div
-                data-tour="ledger-type"
-                className={`flex min-w-0 rounded-xl bg-gray-100 dark:bg-gray-800 p-1 ${
-                  visibleLedgers.length > 1 ? "flex-auto sm:flex-1" : "flex-none"
-                }`}
-              >
-                {(["personal", "shared"] as AccountType[]).map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => setAccountType(type)}
-                    className={`flex-1 rounded-lg px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
-                      accountType === type
-                        ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                        : "text-gray-500 dark:text-gray-400"
-                    }`}
-                  >
-                    {tAccountType(type)}
-                  </button>
-                ))}
-              </div>
+              {!hasPartner && visibleLedgers.length <= 1 && (
+                <span className="md:hidden text-base font-semibold tracking-tight text-gray-900 dark:text-white truncate">
+                  {tCommon("appName")}
+                </span>
+              )}
+              {hasPartner && (
+                <div
+                  data-tour="ledger-type"
+                  className={`flex min-w-0 rounded-xl bg-gray-100 dark:bg-gray-800 p-1 ${
+                    visibleLedgers.length > 1 ? "flex-auto sm:flex-1" : "flex-none"
+                  }`}
+                >
+                  {(["personal", "shared"] as AccountType[]).map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setAccountType(type)}
+                      className={`flex-1 rounded-lg px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
+                        accountType === type
+                          ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
+                          : "text-gray-500 dark:text-gray-400"
+                      }`}
+                    >
+                      {tAccountType(type)}
+                    </button>
+                  ))}
+                </div>
+              )}
               {visibleLedgers.length > 1 && (
-                <div className="flex min-w-0 flex-[1.4_1_auto] sm:flex-[1.4] rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
+                <div
+                  className={`flex min-w-0 rounded-xl bg-gray-100 dark:bg-gray-800 p-1 ${
+                    hasPartner
+                      ? "flex-[1.4_1_auto] sm:flex-[1.4]"
+                      : "flex-auto sm:flex-none"
+                  }`}
+                >
                   {visibleLedgers.map((l) => (
                     <button
                       key={l.scope}
                       type="button"
-                      onClick={() => setScope(l.scope)}
+                      onClick={() => {
+                        userPickedScopeRef.current = true;
+                        setScope(l.scope);
+                      }}
                       className={`flex-1 rounded-lg px-1.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
                         scope === l.scope
                           ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
@@ -1157,7 +1239,18 @@ export default function AppShell({ user, onLogout }: Props) {
                   ))}
                 </div>
               )}
-              <div className="ml-auto flex shrink-0 items-center gap-2">
+              <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+                {!hasPartner && (
+                  <button
+                    type="button"
+                    onClick={handleInvite}
+                    aria-label={tNav("invite")}
+                    title={tNav("invite")}
+                    className="md:hidden shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-800 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    <UserPlus className="h-5 w-5" />
+                  </button>
+                )}
                 <NotificationBell
                   count={unreadCount}
                   dot={whatsNewUnseen}
@@ -1263,10 +1356,12 @@ export default function AppShell({ user, onLogout }: Props) {
                   {monthLabel(month, locale)}
                 </h1>
               )}
-              <p className="min-w-0 truncate text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                <span aria-hidden>· </span>
-                {scopeLabel}
-              </p>
+              {enabledCountries.length > 1 && (
+                <p className="min-w-0 truncate text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                  <span aria-hidden>· </span>
+                  {scopeLabel}
+                </p>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <button
@@ -1303,11 +1398,12 @@ export default function AppShell({ user, onLogout }: Props) {
 
           {view === "notifications" ? (
             <NotificationsView
+              hasPartner={hasPartner}
               onUnreadChange={setUnreadCount}
               onWhatsNewSeen={() => setWhatsNewUnseen(false)}
               onOpenNotification={openNotification}
             />
-          ) : accountType === "shared" && !currentUser.shared_group_id ? (
+          ) : accountType === "shared" && !hasPartner ? (
             <div className="card-inset p-6 text-center space-y-4">
               <p className="text-base text-gray-700 dark:text-gray-300">
                 {tInvite("sharedEmpty")}
@@ -1329,6 +1425,7 @@ export default function AppShell({ user, onLogout }: Props) {
             <CalendarView
               month={month}
               scope={scope}
+              enabledCountries={enabledCountries}
               transactions={transactions}
               pendingOccurrences={pendingOccurrences}
               onDayClick={openModal}
@@ -1358,8 +1455,10 @@ export default function AppShell({ user, onLogout }: Props) {
           ) : view === "subscriptions" ? (
             <SubscriptionsView
               scope={scope}
+              enabledCountries={enabledCountries}
+              defaultCurrency={defaultUserCurrency}
               accountType={accountType}
-              hasPartner={Boolean(currentUser.shared_group_id)}
+              hasPartner={hasPartner}
               month={month}
               version={version}
               presets={presets}
@@ -1379,6 +1478,8 @@ export default function AppShell({ user, onLogout }: Props) {
             <StocksView
               accountType={accountType}
               ledgerScope={scope}
+              enabledCountries={enabledCountries}
+              defaultCurrency={defaultUserCurrency}
               version={version}
               onChanged={bumpVersion}
             />
@@ -1698,10 +1799,11 @@ export default function AppShell({ user, onLogout }: Props) {
           currency={modalCurrency}
           taxPercent={taxPercent}
           ledgerScope={scope}
+          enabledCountries={enabledCountries}
           accountType={accountType}
-          hasPartner={Boolean(partner)}
+          hasPartner={hasPartner}
           parsedTransactions={parsedData}
-          allowCurrencyPick={scope === "ALL" && !editingTransaction}
+          allowCurrencyPick={scope === "ALL" && !editingTransaction && enabledCountries.length > 1}
           onCurrencyChange={setModalCurrency}
           presets={presets}
           defaultDate={modalDate}

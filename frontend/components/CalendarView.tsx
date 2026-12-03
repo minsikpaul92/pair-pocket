@@ -21,6 +21,12 @@ import {
   isSameMonth,
   isoDayKey,
 } from "@/lib/date";
+import type { BankCountry } from "@/lib/banks";
+import {
+  currenciesForScope,
+  resolveScopeCurrency,
+  type CountryCurrency,
+} from "@/lib/locale-countries";
 
 /** Short amount for a narrow day cell: $1.2K, ₩12M, $45. */
 function formatDayAmount(amount: number, currency: Currency): string {
@@ -38,6 +44,7 @@ function formatDayAmount(amount: number, currency: Currency): string {
 interface Props {
   month: Date;
   scope: LedgerScope;
+  enabledCountries?: BankCountry[];
   transactions: Transaction[];
   pendingOccurrences?: SubscriptionOccurrence[];
   onDayClick: (date: Date) => void;
@@ -58,10 +65,8 @@ interface SingleDayTotals extends DayCounts {
 }
 
 interface AllDayTotals extends DayCounts {
-  cadIncome: number;
-  krwIncome: number;
-  cadExpense: number;
-  krwExpense: number;
+  incomeByCurrency: Partial<Record<Currency, number>>;
+  expenseByCurrency: Partial<Record<Currency, number>>;
 }
 
 function dayEntryCount(totals: DayCounts): number {
@@ -82,7 +87,7 @@ function accumulate(
   const entry: SingleDayTotals | AllDayTotals =
     existing ??
     (scope === "ALL"
-      ? { ...counts, cadIncome: 0, krwIncome: 0, cadExpense: 0, krwExpense: 0 }
+      ? { ...counts, incomeByCurrency: {}, expenseByCurrency: {} }
       : { ...counts, income: 0, expense: 0 });
   map.set(key, entry);
 
@@ -95,12 +100,14 @@ function accumulate(
   if (tx.type === "income") entry.incomeCount += 1;
   else entry.expenseCount += 1;
 
-  if ("cadIncome" in entry) {
+  if ("incomeByCurrency" in entry) {
     if (tx.type === "income") {
-      if (tx.currency === "CAD") entry.cadIncome += amt;
-      else entry.krwIncome += amt;
-    } else if (tx.currency === "CAD") entry.cadExpense += amt;
-    else entry.krwExpense += amt;
+      entry.incomeByCurrency[tx.currency] =
+        (entry.incomeByCurrency[tx.currency] ?? 0) + amt;
+    } else {
+      entry.expenseByCurrency[tx.currency] =
+        (entry.expenseByCurrency[tx.currency] ?? 0) + amt;
+    }
   } else if (tx.type === "income") entry.income += amt;
   else entry.expense += amt;
 }
@@ -108,6 +115,7 @@ function accumulate(
 export default function CalendarView({
   month,
   scope,
+  enabledCountries,
   transactions,
   pendingOccurrences = [],
   onDayClick,
@@ -122,7 +130,11 @@ export default function CalendarView({
 
   const cells = useMemo(() => buildCalendarGrid(month, true), [month]);
   const today = new Date();
-  const displayCurrency = scope === "ALL" ? "CAD" : scope;
+  const displayCurrency = resolveScopeCurrency(scope);
+  const allCurrencies: CountryCurrency[] = useMemo(
+    () => currenciesForScope("ALL", enabledCountries),
+    [enabledCountries]
+  );
 
   const perDay = useMemo(() => {
     const map = new Map<string, SingleDayTotals | AllDayTotals>();
@@ -280,26 +292,30 @@ export default function CalendarView({
                   <div className="mt-0.5 sm:mt-auto flex w-full flex-col items-center gap-0.5 px-0.5">
                     {hasTx && totals && scope === "ALL" ? (
                       <>
-                        {(totals as AllDayTotals).cadIncome > 0 && (
-                          <span className="max-w-full truncate text-[10px] sm:text-xs font-semibold tracking-tight whitespace-nowrap text-blue-500">
-                            {formatDayAmount((totals as AllDayTotals).cadIncome, "CAD")}
-                          </span>
-                        )}
-                        {(totals as AllDayTotals).krwIncome > 0 && (
-                          <span className="max-w-full truncate text-[10px] sm:text-xs font-semibold tracking-tight whitespace-nowrap text-blue-500">
-                            {formatDayAmount((totals as AllDayTotals).krwIncome, "KRW")}
-                          </span>
-                        )}
-                        {(totals as AllDayTotals).cadExpense > 0 && (
-                          <span className="max-w-full truncate text-[10px] sm:text-xs font-semibold tracking-tight whitespace-nowrap text-red-500">
-                            {formatDayAmount((totals as AllDayTotals).cadExpense, "CAD")}
-                          </span>
-                        )}
-                        {(totals as AllDayTotals).krwExpense > 0 && (
-                          <span className="max-w-full truncate text-[10px] sm:text-xs font-semibold tracking-tight whitespace-nowrap text-red-500">
-                            {formatDayAmount((totals as AllDayTotals).krwExpense, "KRW")}
-                          </span>
-                        )}
+                        {allCurrencies.map((c) => {
+                          const inc = (totals as AllDayTotals).incomeByCurrency[c] ?? 0;
+                          if (inc <= 0) return null;
+                          return (
+                            <span
+                              key={`inc-${c}`}
+                              className="max-w-full truncate text-[10px] sm:text-xs font-semibold tracking-tight whitespace-nowrap text-blue-500"
+                            >
+                              {formatDayAmount(inc, c)}
+                            </span>
+                          );
+                        })}
+                        {allCurrencies.map((c) => {
+                          const exp = (totals as AllDayTotals).expenseByCurrency[c] ?? 0;
+                          if (exp <= 0) return null;
+                          return (
+                            <span
+                              key={`exp-${c}`}
+                              className="max-w-full truncate text-[10px] sm:text-xs font-semibold tracking-tight whitespace-nowrap text-red-500"
+                            >
+                              {formatDayAmount(exp, c)}
+                            </span>
+                          );
+                        })}
                       </>
                     ) : hasTx && totals ? (
                       <>
