@@ -1218,8 +1218,8 @@ export default function AppShell({ user, onLogout }: Props) {
                 <div
                   className={
                     isGlassNav
-                      ? `glass-chrome-pill flex h-11 min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-pill p-1 md:h-auto md:gap-2 md:overflow-visible md:rounded-none md:p-0 ${
-                          visibleLedgers.length > 1 ? "md:flex-1" : "flex-none"
+                      ? `glass-chrome-pill flex h-11 flex-1 min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-pill p-1 md:h-auto md:gap-2 md:overflow-visible md:rounded-none md:p-0 ${
+                          visibleLedgers.length > 1 ? "md:flex-1" : "md:flex-none"
                         }`
                       : `flex min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
                           visibleLedgers.length > 1 ? "flex-1" : "flex-none"
@@ -1229,12 +1229,16 @@ export default function AppShell({ user, onLogout }: Props) {
                   {hasPartner && (
                     <div
                       data-tour="ledger-type"
-                      className={`flex items-stretch ${
+                      className={`flex items-stretch min-w-0 ${
                         isGlassNav
-                          ? "h-full shrink-0 md:h-auto md:min-w-0 glass-header-track"
-                          : "min-w-0 seg-track"
-                      } ${
-                        visibleLedgers.length > 1 ? "md:flex-1" : "flex-none"
+                          ? `h-full md:h-auto glass-header-track ${
+                              visibleLedgers.length > 1
+                                ? "flex-[2.15_1_0%] md:flex-1"
+                                : "flex-1 md:flex-none"
+                            }`
+                          : `seg-track ${
+                              visibleLedgers.length > 1 ? "flex-[2.15_1_0%] sm:flex-1" : "flex-none"
+                            }`
                       }`}
                     >
                       {(["personal", "shared"] as AccountType[]).map((type) => (
@@ -1242,7 +1246,7 @@ export default function AppShell({ user, onLogout }: Props) {
                           key={type}
                           type="button"
                           onClick={() => setAccountType(type)}
-                          className={`pressable inline-flex items-center justify-center flex-1 px-2 sm:px-3 text-xs sm:text-sm font-medium whitespace-nowrap ${
+                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1.5 sm:px-3 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
                             isGlassNav
                               ? `h-full md:h-auto md:py-1.5 ${
                                   accountType === type
@@ -1267,14 +1271,18 @@ export default function AppShell({ user, onLogout }: Props) {
                   )}
                   {visibleLedgers.length > 1 && (
                     <div
-                      className={`flex items-stretch ${
+                      className={`flex items-stretch min-w-0 ${
                         isGlassNav
-                          ? "h-full shrink-0 md:h-auto md:min-w-0 glass-header-track"
-                          : "min-w-0 seg-track"
-                      } ${
-                        hasPartner
-                          ? "md:flex-[1.4]"
-                          : "flex-auto sm:flex-none"
+                          ? `h-full md:h-auto glass-header-track ${
+                              hasPartner
+                                ? "flex-[2.85_1_0%] md:flex-[1.4]"
+                                : "flex-1 md:flex-none"
+                            }`
+                          : `seg-track ${
+                              hasPartner
+                                ? "flex-[2.85_1_0%] sm:flex-[1.4]"
+                                : "flex-1 sm:flex-none"
+                            }`
                       }`}
                     >
                       {visibleLedgers.map((l) => (
@@ -1285,7 +1293,7 @@ export default function AppShell({ user, onLogout }: Props) {
                             userPickedScopeRef.current = true;
                             setScope(l.scope);
                           }}
-                          className={`pressable inline-flex items-center justify-center flex-1 px-1.5 sm:px-3 text-xs sm:text-sm font-medium whitespace-nowrap ${
+                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1.5 sm:px-3 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
                             isGlassNav
                               ? `h-full md:h-auto md:py-1.5 ${
                                   scope === l.scope
@@ -1305,7 +1313,9 @@ export default function AppShell({ user, onLogout }: Props) {
                 </div>
               )}
               <div
-                className={`ml-auto flex shrink-0 items-center ${
+                className={`flex shrink-0 items-center ${
+                  !hasPartner && visibleLedgers.length <= 1 ? "ml-auto" : "md:ml-auto"
+                } ${
                   isGlassNav
                     ? "glass-chrome-pill h-11 rounded-pill p-0.5 md:h-auto md:rounded-none md:p-0 md:gap-2"
                     : "gap-1 sm:gap-2"
