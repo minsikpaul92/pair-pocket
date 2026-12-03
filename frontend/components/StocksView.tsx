@@ -1557,7 +1557,7 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
                     value={sharesInput}
                     onChange={(e) => setSharesInput(e.target.value)}
                     className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
-                    placeholder="예: 10"
+                    placeholder={t("sharesPlaceholder")}
                     required
                   />
                 </div>
@@ -1641,7 +1641,10 @@ export default function StocksView({ accountType, ledgerScope, version, onChange
                   >
                     {selectedHoldingGroup.holdings.map((h: any) => (
                       <option key={h.id} value={h.id}>
-                        {h.account_name || h.institution} ({h.shares}주)
+                        {t("accountSharesOption", {
+                          account: h.account_name || h.institution || t("defaultAccount"),
+                          shares: h.shares,
+                        })}
                       </option>
                     ))}
                   </select>

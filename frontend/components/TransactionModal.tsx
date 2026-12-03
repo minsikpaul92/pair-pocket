@@ -381,21 +381,24 @@ export default function TransactionModal({
   const [itemsScanning, setItemsScanning] = useState(false);
   const itemsScanInputRef = useRef<HTMLInputElement>(null);
 
-  const [availableUnits, setAvailableUnits] = useState<string[]>([
-    "개",
-    "g",
-    "kg",
-    "ml",
-    "L",
-    "lb",
-    "pack",
-    "ea",
-  ]);
+  const defaultUnit = tTx("defaultItemUnit");
+  const [availableUnits, setAvailableUnits] = useState<string[]>(() =>
+    Array.from(
+      new Set([
+        defaultUnit,
+        "g",
+        "kg",
+        "ml",
+        "L",
+        "lb",
+        "pack",
+        "ea",
+      ])
+    )
+  );
 
   function handleAddCustomUnit(itemIdx: number) {
-    const input = window.prompt(
-      "새로운 단위를 입력하세요 (예: 박스, 봉, 병, 캔, 롤):"
-    );
+    const input = window.prompt(tTx("addUnitPrompt"));
     if (!input) return;
     const trimmed = input.trim();
     if (!trimmed) return;
@@ -425,19 +428,19 @@ export default function TransactionModal({
       (f) => f.type.startsWith("image/") || f.type === "application/pdf"
     );
     if (!valid.length) {
-      setError("지원되는 이미지 또는 PDF 파일을 선택하세요.");
+      setError(tTx("scanUnsupportedFile"));
       return;
     }
 
     setScanQueue((prev) => {
       const room = MAX_IMAGES - prev.length;
       if (room <= 0) {
-        setError(`최대 ${MAX_IMAGES}장까지 채울 수 있습니다.`);
+        setError(tTx("scanMaxFiles", { max: MAX_IMAGES }));
         return prev;
       }
       const accepted = valid.slice(0, room);
       if (valid.length > room) {
-        setError(`최대 ${MAX_IMAGES}장까지 채울 수 있습니다.`);
+        setError(tTx("scanMaxFiles", { max: MAX_IMAGES }));
       }
       const next = accepted.map((file) => ({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -521,7 +524,7 @@ export default function TransactionModal({
         flat.length > 1
           ? tTx("scanQueueFound", { count: flat.length })
           : nextRetry >= 2
-          ? "고성능 AI 모델로 인식 완료!"
+          ? tTx("scanHighAccuracyDone")
           : tTx("scanFilled")
       );
     } catch (err: unknown) {
@@ -542,7 +545,7 @@ export default function TransactionModal({
         setItems(extracted);
         setShowItems(true);
       } else {
-        setError("세부 품목을 인식하지 못했습니다.");
+        setError(tTx("itemsScanEmpty"));
       }
     } catch (err: unknown) {
       setError(
@@ -550,7 +553,7 @@ export default function TransactionModal({
           ? translateError(err, tErrors, "aiFailed")
           : err instanceof Error
           ? err.message
-          : "세부 품목 분석 중 오류가 발생했습니다."
+          : tTx("itemsScanFailed")
       );
     } finally {
       setItemsScanning(false);
@@ -568,7 +571,7 @@ export default function TransactionModal({
         setItems(extracted);
         setShowItems(true);
       } else {
-        setError("기존 영수증 사진에서 세부 품목을 인식하지 못했습니다.");
+        setError(tTx("itemsRescanEmpty"));
       }
     } catch (err: unknown) {
       setError(
@@ -576,7 +579,7 @@ export default function TransactionModal({
           ? translateError(err, tErrors, "aiFailed")
           : err instanceof Error
           ? err.message
-          : "세부 품목 분석 중 오류가 발생했습니다."
+          : tTx("itemsScanFailed")
       );
     } finally {
       setItemsScanning(false);
@@ -1576,17 +1579,17 @@ export default function TransactionModal({
     }
     if (isStock) {
       if (!ticker.trim()) {
-        setError("주식 티커를 입력해 주세요.");
+        setError(tErrors("stockTickerRequired"));
         return;
       }
       const numShares = parseFloat(shares);
       if (isNaN(numShares) || numShares <= 0) {
-        setError("올바른 주식 수량을 입력해 주세요.");
+        setError(tErrors("stockSharesInvalid"));
         return;
       }
       const numPrice = parseFloat(price);
       if (isNaN(numPrice) || numPrice <= 0) {
-        setError("올바른 주가 단가를 입력해 주세요.");
+        setError(tErrors("stockPriceInvalid"));
         return;
       }
     }
@@ -1660,7 +1663,7 @@ export default function TransactionModal({
 
     const finalTicker = isStock ? (ticker.trim() || tickerSearch.trim()) : "";
     if (isStock && !finalTicker) {
-      setError("종목(티커)을 입력하거나 선택해 주세요.");
+      setError(tErrors("stockSymbolRequired"));
       return;
     }
 
@@ -2051,7 +2054,7 @@ export default function TransactionModal({
     <div className="space-y-4">
       <div>
         <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-          결제 계좌 (증권사 계좌)
+          {tTx("stockAccountLabel")}
         </label>
         <AccountSelect
           accounts={accounts}
@@ -2069,7 +2072,7 @@ export default function TransactionModal({
           }}
           disabled={accountsLoading || !subCategory}
           allowNone={false}
-          placeholder="결제할 계좌 선택"
+          placeholder={tTx("stockAccountPlaceholder")}
           variant="field"
           filterAccounts={(acc) => acc.kind === "investment"}
         />
@@ -2114,7 +2117,7 @@ export default function TransactionModal({
       {isStockSell ? (
         <div className="relative">
           <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-            보유종목 선택
+            {tTx("stockSelectHoldingLabel")}
           </label>
           <select
             value={selectedHoldingId}
@@ -2143,13 +2146,18 @@ export default function TransactionModal({
             className="w-full rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
             required
           >
-            <option value="">보유 주식 선택...</option>
+            <option value="">{tTx("stockSelectHoldingPlaceholder")}</option>
             {visibleHoldings.map((h) => {
               const acc = accounts.find((a) => a.id === h.account_id);
-              const accName = acc ? (acc.nickname || acc.name) : "알 수 없는 계좌";
+              const accName = acc ? (acc.nickname || acc.name) : tTx("unknownAccount");
               return (
                 <option key={h.id} value={h.id}>
-                  {accName} - {h.name} ({h.ticker}) - 보유: {h.shares}주
+                  {tTx("stockHoldingOption", {
+                    account: accName,
+                    name: h.name,
+                    ticker: h.ticker,
+                    shares: h.shares,
+                  })}
                 </option>
               );
             })}
@@ -2159,8 +2167,8 @@ export default function TransactionModal({
             if (!h) return null;
             return (
               <div className="mt-1.5 text-xs text-blue-600 dark:text-blue-400 font-bold bg-blue-50 dark:bg-blue-950/30 px-3 py-1.5 rounded-lg flex items-center justify-between">
-                <span>보유 수량: {h.shares} 주</span>
-                <span>평균 단가: {formatAmount(h.avg_price, h.currency as Currency)}</span>
+                <span>{tTx("stockHoldingShares", { shares: h.shares })}</span>
+                <span>{tTx("stockHoldingAvgPrice", { price: formatAmount(h.avg_price, h.currency as Currency) })}</span>
               </div>
             );
           })()}
@@ -2168,7 +2176,7 @@ export default function TransactionModal({
       ) : (
         <div className="relative">
           <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-            종목 검색 (티커/회사명)
+            {tTx("stockSearchLabel")}
           </label>
           <input
             type="text"
@@ -2177,7 +2185,7 @@ export default function TransactionModal({
               setTickerSearch(e.target.value);
             }}
             className="w-full rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:border-blue-500 focus:outline-none dark:text-white"
-            placeholder="예: AAPL, 삼성전자"
+            placeholder={tTx("stockSearchPlaceholder")}
             required
           />
           {tickerSuggestions.length > 0 && (
@@ -2215,7 +2223,7 @@ export default function TransactionModal({
 
       <div>
         <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-          결제 통화
+          {tTx("stockCurrencyLabel")}
         </label>
         <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5 max-w-[12rem]">
           {(["USD", "CAD", "KRW"] as Currency[]).map((c) => (
@@ -2238,7 +2246,7 @@ export default function TransactionModal({
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-            수량
+            {tTx("stockSharesLabel")}
           </label>
           <input
             type="number"
@@ -2252,7 +2260,9 @@ export default function TransactionModal({
         </div>
         <div>
           <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-            단가 ({txCurrency === "KRW" ? "원" : txCurrency === "CAD" ? "C$" : "$"})
+            {tTx("stockUnitPriceLabel", {
+              unit: txCurrency === "KRW" ? tTx("currencyWon") : txCurrency === "CAD" ? "C$" : "$",
+            })}
           </label>
           <input
             type="number"
@@ -2380,7 +2390,7 @@ export default function TransactionModal({
           onTouchMove={(e) => updateDrag(e.touches[0].clientY)}
           onTouchEnd={() => finishDrag()}
           className="w-full py-1.5 -mt-1 flex items-center justify-center cursor-grab active:cursor-grabbing select-none touch-none group"
-          title="아래로 드래그하여 닫기"
+          title={tTx("dragToClose")}
         >
           <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-700 rounded-full group-hover:bg-gray-400 dark:group-hover:bg-gray-600 transition-colors" />
         </div>
@@ -3123,7 +3133,7 @@ export default function TransactionModal({
                           name: "",
                           standardized_name: "",
                           quantity: 1,
-                          unit: "개",
+                          unit: defaultUnit,
                           unit_price: 0,
                           total_price: 0,
                         },
@@ -3141,7 +3151,7 @@ export default function TransactionModal({
                     type="button"
                     disabled={!scannedFile || itemsScanning}
                     onClick={handleReParseItemsFromExisting}
-                    title="기존 사진 재분석"
+                    title={tTx("itemsRescanTitle")}
                     className="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 disabled:opacity-30 disabled:text-gray-300 dark:disabled:text-gray-600 disabled:hover:bg-transparent transition-colors"
                   >
                     {itemsScanning ? (
@@ -3154,7 +3164,7 @@ export default function TransactionModal({
                     type="button"
                     disabled={itemsScanning}
                     onClick={() => itemsScanInputRef.current?.click()}
-                    title="영수증 촬영"
+                    title={tTx("itemsTakePhotoTitle")}
                     className="p-1.5 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-40 transition-colors"
                   >
                     <Camera className="h-4 w-4" />
@@ -3163,7 +3173,7 @@ export default function TransactionModal({
                     type="button"
                     disabled={itemsScanning}
                     onClick={() => itemsScanInputRef.current?.click()}
-                    title="사진 선택"
+                    title={tTx("itemsPickPhotoTitle")}
                     className="p-1.5 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-40 transition-colors"
                   >
                     <ImagePlus className="h-4 w-4" />
@@ -3181,7 +3191,7 @@ export default function TransactionModal({
                       type="button"
                       disabled={!scannedFile || itemsScanning}
                       onClick={handleReParseItemsFromExisting}
-                      title="기존 사진 재분석"
+                      title={tTx("itemsRescanTitle")}
                       className="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 disabled:opacity-30 disabled:text-gray-300 dark:disabled:text-gray-600 disabled:hover:bg-transparent transition-colors"
                     >
                       {itemsScanning ? (
@@ -3194,7 +3204,7 @@ export default function TransactionModal({
                       type="button"
                       disabled={itemsScanning}
                       onClick={() => itemsScanInputRef.current?.click()}
-                      title="영수증 촬영"
+                      title={tTx("itemsTakePhotoTitle")}
                       className="p-1.5 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-40 transition-colors"
                     >
                       <Camera className="h-4 w-4" />
@@ -3203,7 +3213,7 @@ export default function TransactionModal({
                       type="button"
                       disabled={itemsScanning}
                       onClick={() => itemsScanInputRef.current?.click()}
-                      title="사진 선택"
+                      title={tTx("itemsPickPhotoTitle")}
                       className="p-1.5 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-40 transition-colors"
                     >
                       <ImagePlus className="h-4 w-4" />
@@ -3217,7 +3227,7 @@ export default function TransactionModal({
                             name: "",
                             standardized_name: "",
                             quantity: 1,
-                            unit: "개",
+                            unit: defaultUnit,
                             unit_price: 0,
                             total_price: 0,
                           },
@@ -3335,7 +3345,7 @@ export default function TransactionModal({
                               className={`input-field min-h-9 py-1.5 text-base sm:text-xs text-right ${NO_SPIN}`}
                             />
                             <select
-                              value={item.unit || "개"}
+                              value={item.unit || defaultUnit}
                               onChange={(e) => {
                                 if (e.target.value === "__add__") {
                                   handleAddCustomUnit(itemIdx);
@@ -3345,13 +3355,18 @@ export default function TransactionModal({
                               }}
                               className="input-field min-h-9 py-1.5 px-1 text-base sm:text-xs w-full cursor-pointer bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
                             >
+                              {item.unit && !availableUnits.includes(item.unit) && (
+                                <option key={item.unit} value={item.unit} className="text-xs py-1">
+                                  {item.unit}
+                                </option>
+                              )}
                               {availableUnits.map((u) => (
                                 <option key={u} value={u} className="text-xs py-1">
                                   {u}
                                 </option>
                               ))}
                               <option value="__add__" className="text-xs font-semibold text-blue-600 dark:text-blue-400 py-1">
-                                + 단위 추가
+                                {tTx("addCustomUnit")}
                               </option>
                             </select>
                             <input

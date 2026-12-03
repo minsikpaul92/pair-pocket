@@ -219,10 +219,10 @@ export default function ImportView({
     // Valid preset pairs only. Columns are matched by header name; Type and Note are optional.
     const csvContent = [
       "Date,Amount,Currency,Merchant,Category,SubCategory,Type,Note",
-      "2026-01-15,12.50,CAD,Example Cafe,식비,카페/간식,expense,",
-      "2026-01-16,45.00,CAD,Grocery Store,식비,식재료/장보기,expense,Weekly shop",
-      "2026-01-17,28.00,CAD,Shoppers,생활/쇼핑,생필품,expense,",
-      "2026-01-18,2500.00,CAD,Employer,Salary,Salary,income,",
+      `2026-01-15,12.50,CAD,Example Cafe,${tCategories("food")},${tSubCategories("cafeSnacks")},expense,`,
+      `2026-01-16,45.00,CAD,Grocery Store,${tCategories("food")},${tSubCategories("groceries")},expense,Weekly shop`,
+      `2026-01-17,28.00,CAD,Shoppers,${tCategories("living")},${tSubCategories("essentials")},expense,`,
+      `2026-01-18,2500.00,CAD,Employer,${tCategories("salary")},${tSubCategories("salaryMain")},income,`,
     ].join("\n");
 
     downloadTextCsv("PairPocket_import_template.csv", csvContent);
