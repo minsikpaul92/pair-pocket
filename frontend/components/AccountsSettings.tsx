@@ -23,9 +23,18 @@ import {
   updateAccount,
 } from "@/lib/api";
 
+import type { BankCountry } from "@/lib/banks";
+import {
+  HOME_COUNTRY,
+  countryForCurrency,
+  currencyForCountry,
+  resolveScopeCurrency,
+} from "@/lib/locale-countries";
+
 interface Props {
   accountType: AccountType;
   scope: LedgerScope;
+  defaultCountryCode?: BankCountry;
   onChanged: () => void;
 }
 
@@ -184,12 +193,16 @@ function BalanceMatchModal({
 export default function AccountsSettings({
   accountType,
   scope,
+  defaultCountryCode = HOME_COUNTRY,
   onChanged,
 }: Props) {
   const t = useTranslations("settingsPage");
   const tKinds = useTranslations("accountKinds");
-  const currency: Currency = scope === "KRW" ? "KRW" : "CAD";
-  const country = currency === "KRW" ? "KR" : "CA";
+  const currency: Currency = resolveScopeCurrency(
+    scope,
+    currencyForCountry(defaultCountryCode)
+  );
+  const country = countryForCurrency(currency) ?? defaultCountryCode;
 
   const [accounts, setAccounts] = useState<FinancialAccount[] | null>(null);
   const [balances, setBalances] = useState<Record<string, number>>({});

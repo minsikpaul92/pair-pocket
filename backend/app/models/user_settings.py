@@ -35,8 +35,9 @@ DEFAULT_SALES_TAX_PROVINCE = "ON"
 # Countries whose ledgers a user can turn on, in display order. Adding a
 # country to AccountCountry makes it selectable here. The home country is
 # always on.
+CountryCode = Literal["CA", "KR"]
 COUNTRY_ORDER: tuple[str, ...] = tuple(country.value for country in AccountCountry)
-HOME_COUNTRY = AccountCountry.CA.value
+HOME_COUNTRY: CountryCode = AccountCountry.CA.value
 # UI languages that turned a country on before countries were stored.
 LEGACY_LOCALE_COUNTRIES: dict[str, str] = {"ko": AccountCountry.KR.value}
 
@@ -77,10 +78,11 @@ class UserSettingsBase(BaseModel):
     preferred_locale: str | None = None
     preferred_locales: list[str] = Field(default_factory=list)
     # Countries whose ledgers are shown. Stored once the user (or onboarding)
-    # picks them; older documents fall back to the language list.
+    # picks them; older documents migrate lazily from language and KRW data.
     enabled_countries: list[AccountCountry] = Field(
         default_factory=lambda: [AccountCountry(HOME_COUNTRY)]
     )
+    default_country: CountryCode = HOME_COUNTRY
     ledger_start_date: str | None = None
     shared_ledger_start_date: str | None = None
     onboarding_personal_completed: bool = False
@@ -165,6 +167,7 @@ class EnabledCountriesBody(BaseModel):
     off only hides its ledger, nothing is deleted."""
 
     countries: list[AccountCountry] = Field(min_length=1, max_length=len(AccountCountry))
+    default_country: CountryCode | None = None
 
 
 class AddInstitutionBody(BaseModel):
@@ -188,13 +191,17 @@ class PreferredLocalesBody(BaseModel):
 
 
 class OnboardingBasicsBody(BaseModel):
-    """Step 0: languages (1-2) + ledger start date (+ optional API key)."""
+    """Step 0: languages (1-2) + countries + ledger start date (+ optional API key)."""
 
     preferred_locales: list[str] = Field(min_length=1, max_length=2)
     ledger_start_date: str = Field(min_length=10, max_length=10)
     api_key: str | None = None
     # Backward-compatible single locale; ignored when preferred_locales is set.
     preferred_locale: str | None = None
+    enabled_countries: list[AccountCountry] | None = Field(
+        default=None, min_length=1, max_length=len(AccountCountry)
+    )
+    default_country: CountryCode | None = None
 
 
 class OnboardingStepBody(BaseModel):

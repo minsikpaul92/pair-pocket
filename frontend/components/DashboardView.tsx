@@ -60,6 +60,14 @@ import {
   subscriptionDisplayAmount,
 } from "@/lib/api";
 import type { BankCountry } from "@/lib/banks";
+import {
+  countryForCurrency,
+  currencyFlag,
+  defaultCurrency,
+  enabledCountriesFromSettings,
+  isCountryCurrency,
+  resolveScopeCurrency,
+} from "@/lib/locale-countries";
 import { translateCategory } from "@/lib/category-i18n";
 import { realMerchant } from "@/lib/merchant";
 import { useAccountDefaults } from "@/lib/useAccountDefaults";
@@ -130,12 +138,6 @@ function KindIcon({ kind }: { kind: FinancialAccountKind }) {
     return <Wallet className="h-4 w-4 text-gray-500 dark:text-gray-400 shrink-0" />;
   }
   return <Landmark className="h-4 w-4 text-gray-500 dark:text-gray-400 shrink-0" />;
-}
-
-function currencyFlag(currency: Currency): string {
-  if (currency === "CAD") return "🇨🇦";
-  if (currency === "KRW") return "🇰🇷";
-  return "🇺🇸";
 }
 
 export default function DashboardView({
@@ -279,8 +281,7 @@ export default function DashboardView({
         setRate(r as ExchangeRate | null);
         setAccounts(accountList as FinancialAccount[]);
         setHoldings(holdingsList as StockHolding[]);
-        if (scope === "CAD") setDisplay("CAD");
-        else if (scope === "KRW") setDisplay("KRW");
+        if (isCountryCurrency(scope)) setDisplay(scope);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -293,18 +294,28 @@ export default function DashboardView({
 
   useEffect(() => {
     fetchUserSettings()
-      .then(setUserSettings)
+      .then((s) => {
+        setUserSettings(s);
+        if (scope === "ALL") {
+          setDisplay(defaultCurrency(s));
+        }
+      })
       .catch(() => {
         /* fall back to the default layout */
       })
       .finally(() => setSettingsReady(true));
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const enabledCountries = useMemo(
+    () => enabledCountriesFromSettings(userSettings),
+    [userSettings]
+  );
 
   // Previous month's spend (budget carry-over) and this month's fixed bills.
   useEffect(() => {
     if (!settingsReady) return;
     let active = true;
-    const currencies = scopeCurrencies(scope);
+    const currencies = scopeCurrencies(scope, enabledCountries);
     const prevMonth = monthKey(addMonths(month, -1));
     Promise.all(
       currencies.map((c) =>
@@ -439,8 +450,7 @@ export default function DashboardView({
     [rate]
   );
 
-  const scopeCountry: BankCountry | null =
-    scope === "CAD" ? "CA" : scope === "KRW" ? "KR" : null;
+  const scopeCountry: BankCountry | null = countryForCurrency(scope);
 
   function accountMatchesScope(accountId: string, currency: string): boolean {
     if (scope === "ALL") return true;
@@ -618,7 +628,7 @@ export default function DashboardView({
     return ids;
   }
 
-  const budgetCurrencies = scopeCurrencies(scope);
+  const budgetCurrencies = scopeCurrencies(scope, enabledCountries);
 
   // Kinds the balance card offers: checking always, the rest only when the user
   // has not hidden them in Settings and the scope has an account of that kind.
@@ -755,15 +765,17 @@ export default function DashboardView({
     );
   }
 
-  const showCombinedToggle = scope === "ALL";
+  const showCombinedToggle = scope === "ALL" && enabledCountries.length > 1;
   const heroCurrency: Currency =
-    scope === "ALL" ? display : scope === "KRW" ? "KRW" : "CAD";
+    scope === "ALL"
+      ? display
+      : resolveScopeCurrency(scope, defaultCurrency(userSettings));
   const scopeLabel =
     scope === "ALL"
       ? tCommon("combined")
-      : scope === "CAD"
-        ? tCommon("canada")
-        : tCommon("korea");
+      : countryForCurrency(scope) === "KR"
+        ? tCommon("korea")
+        : tCommon("canada");
 
   const assetAccounts = scopedBalances.filter(
     (a) => !a.is_liability && a.kind !== "investment"
@@ -796,8 +808,7 @@ export default function DashboardView({
     };
   };
   const createCountry: BankCountry | null = scopeCountry;
-  const createCurrency: Currency =
-    scope === "KRW" ? "KRW" : scope === "CAD" ? "CAD" : display;
+  const createCurrency: Currency = isCountryCurrency(scope) ? scope : display;
   const cardBalancesLabel =
     tDashboard("cardBalances") ||
     translateCategory(TRANSFER_CATEGORY, tCategories);
@@ -1275,12 +1286,9 @@ export default function DashboardView({
                       <GripVertical className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400 shrink-0 cursor-grab" />
                       <KindIcon kind={acc.kind} />
                       <p className="text-sm font-medium truncate flex-1 pr-7">
-                        {scope === "ALL" &&
-                          (acc.currency === "CAD"
-                            ? "🇨🇦 "
-                            : acc.currency === "KRW"
-                              ? "🇰🇷 "
-                              : "🇺🇸 ")}
+                        {scope === "ALL" && currencyFlag(acc.currency)
+                          ? `${currencyFlag(acc.currency)} `
+                          : ""}
                         {label}
                       </p>
                     </div>
@@ -1663,12 +1671,9 @@ function AccountGroup({
                 <KindIcon kind={acc.kind} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium truncate">
-                    {showFlag &&
-                      (acc.currency === "CAD"
-                        ? "🇨🇦 "
-                        : acc.currency === "KRW"
-                          ? "🇰🇷 "
-                          : "🇺🇸 ")}
+                    {showFlag && currencyFlag(acc.currency)
+                      ? `${currencyFlag(acc.currency)} `
+                      : ""}
                     {label}
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 truncate">

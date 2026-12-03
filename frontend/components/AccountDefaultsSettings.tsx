@@ -15,9 +15,17 @@ import {
   setAccountDefault,
 } from "@/lib/api";
 import { useAccountDefaults } from "@/lib/useAccountDefaults";
+import type { BankCountry } from "@/lib/banks";
+import {
+  COUNTRIES,
+  HOME_COUNTRY,
+  currenciesForCountries,
+  currencyForCountry,
+  isCountryCurrency,
+  type CountryCurrency,
+} from "@/lib/locale-countries";
 
-const CURRENCIES = ["CAD", "KRW"] as const;
-type SlotCurrency = (typeof CURRENCIES)[number];
+type SlotCurrency = CountryCurrency;
 
 function Segmented<T extends string>({
   value,
@@ -51,17 +59,38 @@ function Segmented<T extends string>({
 interface Props {
   accountType: AccountType;
   scope: LedgerScope;
+  hasPartner?: boolean;
+  enabledCountries?: BankCountry[];
+  defaultCountryCode?: BankCountry;
 }
 
-export default function AccountDefaultsSettings({ accountType, scope }: Props) {
+export default function AccountDefaultsSettings({
+  accountType,
+  scope,
+  hasPartner = false,
+  enabledCountries,
+  defaultCountryCode = HOME_COUNTRY,
+}: Props) {
   const t = useTranslations("settingsPage");
   const tAccount = useTranslations("account");
 
+  const availableCurrencies = useMemo(
+    () =>
+      currenciesForCountries(
+        enabledCountries?.length ? enabledCountries : COUNTRIES.map((c) => c.code)
+      ),
+    [enabledCountries]
+  );
+  const fallbackCurrency = currencyForCountry(defaultCountryCode);
+
   // The ledger and country follow the tabs at the top; under "All" the
   // currency can be picked here.
-  const [pickedCurrency, setPickedCurrency] = useState<SlotCurrency>("CAD");
-  const currency: SlotCurrency =
-    scope === "CAD" || scope === "KRW" ? scope : pickedCurrency;
+  const [pickedCurrency, setPickedCurrency] = useState<SlotCurrency>(fallbackCurrency);
+  const currency: SlotCurrency = isCountryCurrency(scope)
+    ? scope
+    : availableCurrencies.includes(pickedCurrency)
+      ? pickedCurrency
+      : (availableCurrencies[0] ?? fallbackCurrency);
   const [accounts, setAccounts] = useState<FinancialAccount[]>([]);
   const [saving, setSaving] = useState<DefaultRole | null>(null);
   const [failed, setFailed] = useState(false);
@@ -98,11 +127,13 @@ export default function AccountDefaultsSettings({ accountType, scope }: Props) {
         <Star className="h-5 w-5 text-blue-500" />
         <h2 className="text-base font-semibold text-gray-900 dark:text-white">
           {t("accountDefaultsTitle")}
-          <span className="ml-2 rounded-md bg-gray-100 px-1.5 py-0.5 align-middle text-xs font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-            {accountType === "personal"
-              ? t("accountDefaultsPersonal")
-              : t("accountDefaultsShared")}
-          </span>
+          {hasPartner && (
+            <span className="ml-2 rounded-md bg-gray-100 px-1.5 py-0.5 align-middle text-xs font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+              {accountType === "personal"
+                ? t("accountDefaultsPersonal")
+                : t("accountDefaultsShared")}
+            </span>
+          )}
         </h2>
         {(loading || saving) && (
           <Loader2 className="ml-auto h-4 w-4 animate-spin text-blue-500" />
@@ -112,11 +143,11 @@ export default function AccountDefaultsSettings({ accountType, scope }: Props) {
         {t("accountDefaultsHelp")}
       </p>
 
-      {scope === "ALL" && (
+      {scope === "ALL" && availableCurrencies.length > 1 && (
         <Segmented
           value={currency}
           onChange={setPickedCurrency}
-          options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+          options={availableCurrencies.map((c) => ({ value: c, label: c }))}
         />
       )}
       {accountType === "shared" && (

@@ -1205,6 +1205,8 @@
     "countriesKeepData": "Turning a country off only hides its ledger. Its accounts and entries are kept and come back when you turn it on again.",
     "countriesError": "Couldn't save. Please try again.",
     "countryAlwaysOn": "Always on",
+    "defaultCountryTitle": "Default country",
+    "defaultCountryHelp": "Opens first and preselects the currency when you add an entry.",
     "countryList": {
       "CA": {
         "name": "Canada",
@@ -1299,6 +1301,11 @@
     "languagePrimary": "Primary",
     "languageSecondary": "Secondary (optional)",
     "languageRequired": "Select at least one language.",
+    "countriesTitle": "Countries",
+    "countriesHelp": "Choose which country ledgers to show. You can change this anytime in Settings.",
+    "countryRequiredHint": "Always on (CAD accounts and entries)",
+    "defaultCountryTitle": "Default country",
+    "defaultCountryHelp": "Opens first when you launch the app.",
     "startDateTitle": "Ledger start date",
     "startDateHelp": "Only transactions on or after this date affect live balances. Earlier ones stay as history.",
     "startDateLockedHelp": "The shared start date was set in the invite. Set your personal start date separately below.",
@@ -1489,6 +1496,10 @@
   },
   "whatsNew": {
     "items": {
+      "defaultCountry": {
+        "title": "Default country and cleaner solo view",
+        "description": "Pick your default country in onboarding or Settings so the app opens on the ledger and currency you use most. Without a partner or a second country, unused toggles stay out of the way."
+      },
       "scanHistorySaved": {
         "title": "Open saved transactions from scan history",
         "description": "AI scan history now shows whether each receipt was saved. Tap Saved to open that transaction. Scanning several photos from the queue now lets you save every receipt, and scan times show in your own time zone."

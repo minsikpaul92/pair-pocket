@@ -749,6 +749,8 @@ export interface UserSettings {
   preferred_locales?: string[];
   /** Countries whose ledgers are shown; Canada is always first. */
   enabled_countries?: BankCountry[];
+  /** Country opened first and preselected for new entries. */
+  default_country?: BankCountry;
   ledger_start_date?: string | null;
   shared_ledger_start_date?: string | null;
   ledger_start_date_locked?: boolean;
@@ -2485,6 +2487,8 @@ export async function saveOnboardingBasics(payload: {
   ledger_start_date: string;
   api_key?: string | null;
   preferred_locale?: string;
+  enabled_countries?: BankCountry[];
+  default_country?: BankCountry;
 }): Promise<UserSettings> {
   const res = await apiFetch(`${API_BASE_URL}/api/settings/onboarding/basics`, {
     method: "POST",
@@ -2494,6 +2498,12 @@ export async function saveOnboardingBasics(payload: {
       preferred_locale: payload.preferred_locales[0] ?? payload.preferred_locale,
       ledger_start_date: payload.ledger_start_date,
       api_key: payload.api_key,
+      ...(payload.enabled_countries
+        ? { enabled_countries: payload.enabled_countries }
+        : {}),
+      ...(payload.default_country
+        ? { default_country: payload.default_country }
+        : {}),
     }),
   });
   if (!res.ok) {
@@ -2517,14 +2527,18 @@ export async function updateActiveLocale(locale: string): Promise<UserSettings> 
   return (await res.json()) as UserSettings;
 }
 
-/** Show or hide country ledgers. Hiding a country deletes nothing. */
+/** Show or hide country ledgers, and optionally pick the default country. Hiding a country deletes nothing. */
 export async function updateEnabledCountries(
-  countries: BankCountry[]
+  countries: BankCountry[],
+  defaultCountry?: BankCountry
 ): Promise<UserSettings> {
   const res = await apiFetch(`${API_BASE_URL}/api/settings/countries`, {
     method: "PUT",
     headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({ countries }),
+    body: JSON.stringify({
+      countries,
+      ...(defaultCountry ? { default_country: defaultCountry } : {}),
+    }),
   });
   if (!res.ok) throw new ApiError("updateEnabledCountries");
   return (await res.json()) as UserSettings;

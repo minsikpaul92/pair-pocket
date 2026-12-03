@@ -1205,6 +1205,8 @@
     "countriesKeepData": "국가를 끄면 그 국가의 가계부가 숨겨질 뿐이에요. 계좌와 내역은 그대로 남고, 다시 켜면 돌아와요.",
     "countriesError": "저장하지 못했어요. 다시 시도해 주세요.",
     "countryAlwaysOn": "항상 켜짐",
+    "defaultCountryTitle": "기본 국가",
+    "defaultCountryHelp": "앱을 열 때 먼저 보이고, 새 거래 입력 시 기본 통화로 선택돼요.",
     "countryList": {
       "CA": {
         "name": "캐나다",
@@ -1299,6 +1301,11 @@
     "languagePrimary": "Primary",
     "languageSecondary": "Secondary (선택)",
     "languageRequired": "언어를 하나 이상 선택해 주세요.",
+    "countriesTitle": "국가",
+    "countriesHelp": "사용할 국가의 가계부를 고르세요. 설정에서 언제든 바꿀 수 있어요.",
+    "countryRequiredHint": "항상 켜짐 (캐나다 달러 계좌와 내역)",
+    "defaultCountryTitle": "기본 국가",
+    "defaultCountryHelp": "앱을 열 때 먼저 보이는 국가예요.",
     "startDateTitle": "가계부 시작일",
     "startDateHelp": "이 날짜부터의 거래만 잔액에 반영됩니다. 이전 내역은 기록만 남습니다.",
     "startDateLockedHelp": "공유 가계부 시작일은 초대 시 정해진 날짜입니다. 개인 시작일은 아래에서 따로 설정하세요.",
@@ -1489,6 +1496,10 @@
   },
   "whatsNew": {
     "items": {
+      "defaultCountry": {
+        "title": "기본 국가 선택과 깔끔해진 개인 화면",
+        "description": "온보딩과 설정에서 기본 국가를 고르면 가장 자주 쓰는 가계부와 통화로 바로 열려요. 파트너나 두 번째 국가가 없을 때는 쓰지 않는 전환 버튼이 보이지 않아 화면이 더 깔끔해졌습니다."
+      },
       "scanHistorySaved": {
         "title": "스캔 이력에서 저장된 거래를 바로 열어요",
         "description": "AI 스캔 이력에 영수증이 가계부에 저장됐는지 보여요. 저장됨을 누르면 그 거래가 바로 열려요. 대기열에 여러 장을 넣고 분석하면 이제 모든 영수증을 하나씩 저장할 수 있고, 스캔 시간도 내 시간대로 보여요."
