@@ -178,9 +178,34 @@ function convertCurrency(
   return amount;
 }
 
-/** Settle/Move kind buttons: settlement, card repayment (its sub-category name) and one account move. */
+/** Move/Settle kind buttons: account move, card repayment (its sub-category name) and settlement. */
 const MOVE_KIND_SETTLEMENT = "settlement";
 const MOVE_KIND_ACCOUNT = "move";
+const LAST_MOVE_KIND_KEY = "pairpocket.lastMoveKind";
+const VALID_MOVE_KINDS = new Set([
+  MOVE_KIND_ACCOUNT,
+  TRANSFER_SUB_CARD_REPAYMENT,
+  MOVE_KIND_SETTLEMENT,
+]);
+
+function readLastMoveKind(): string {
+  if (typeof window === "undefined") return MOVE_KIND_ACCOUNT;
+  try {
+    const stored = window.localStorage.getItem(LAST_MOVE_KIND_KEY);
+    return stored && VALID_MOVE_KINDS.has(stored) ? stored : MOVE_KIND_ACCOUNT;
+  } catch {
+    return MOVE_KIND_ACCOUNT;
+  }
+}
+
+function saveLastMoveKind(kind: string): void {
+  if (typeof window === "undefined" || !VALID_MOVE_KINDS.has(kind)) return;
+  try {
+    window.localStorage.setItem(LAST_MOVE_KIND_KEY, kind);
+  } catch {
+    // Storage may be unavailable in private browsing modes.
+  }
+}
 
 /** Big amount: shrinks by length so a long number never overflows (never below 28px, above the iOS zoom limit). */
 function amountFontPx(length: number, focused: boolean): number {
@@ -660,9 +685,9 @@ export default function TransactionModal({
   );
 
   const moveKindOptions = [
-    { value: MOVE_KIND_SETTLEMENT, label: tTx("moveKindSettlement") },
-    { value: TRANSFER_SUB_CARD_REPAYMENT, label: tTx("moveKindCard") },
     { value: MOVE_KIND_ACCOUNT, label: tTx("moveKindTransfer") },
+    { value: TRANSFER_SUB_CARD_REPAYMENT, label: tTx("moveKindCard") },
+    { value: MOVE_KIND_SETTLEMENT, label: tTx("moveKindSettlement") },
   ];
 
   const isInvestment =
@@ -982,11 +1007,15 @@ export default function TransactionModal({
 
   const effectiveFromId = fromIsPrimary ? accountId : counterAccountId;
   const effectiveToId = fromIsPrimary ? counterAccountId : accountId;
+  const transferCurrency = editingTransaction?.currency ?? currency;
 
-  const fromAccountFilter = (acc: FinancialAccount) => !acc.is_liability;
+  const fromAccountFilter = (acc: FinancialAccount) =>
+    !acc.is_liability && acc.currency === transferCurrency;
   const toAccountFilter = (acc: FinancialAccount) => {
-    if (isCardRepayment) return acc.is_liability;
-    return !acc.is_liability && acc.id !== effectiveFromId;
+    if (isCardRepayment) {
+      return acc.is_liability && acc.currency === transferCurrency;
+    }
+    return !acc.is_liability && acc.currency === transferCurrency;
   };
 
   const selectedFromAccount =
@@ -1037,8 +1066,7 @@ export default function TransactionModal({
     }
     let active = true;
     setDualAccountsLoading(true);
-    const filterCurrency =
-      ledgerScope === "ALL" ? undefined : (ledgerScope as Currency);
+    const filterCurrency = transferCurrency;
     Promise.all([
       fetchAccounts({ currency: filterCurrency, accountType: "shared" }),
       fetchAccounts({ currency: filterCurrency, accountType: "personal" }),
@@ -1059,7 +1087,7 @@ export default function TransactionModal({
     return () => {
       active = false;
     };
-  }, [isLedgerTransfer, isUnifiedAccountTransfer, ledgerScope]);
+  }, [isLedgerTransfer, isUnifiedAccountTransfer, transferCurrency]);
 
   // Hydrate form when opening an existing transaction for edit.
   // Reset to blank create form when editingTransaction is cleared.
@@ -1568,15 +1596,30 @@ export default function TransactionModal({
   }
 
   function handleTypeChange(next: TransactionType, move = false) {
-    setType(next);
     setMoveTab(move);
-    setCategory("");
-    setSubCategory("");
     setSettlesExpenseId("");
     setMerchant("");
     setInstitution("");
     setError(null);
-
+    if (move) {
+      const remembered = readLastMoveKind();
+      if (remembered === MOVE_KIND_SETTLEMENT) {
+        setType("income");
+        setCategory(INCOME_CATEGORY_SETTLEMENT);
+        setSubCategory(SUB_CATEGORY_SETTLEMENT);
+      } else {
+        setType("expense");
+        setCategory(TRANSFER_CATEGORY);
+        setSubCategory(
+          remembered === MOVE_KIND_ACCOUNT ? TRANSFER_SUB_ACCOUNT_TRANSFER : remembered
+        );
+      }
+      if (!isEditing) setCounterAccountId(ACCOUNT_NONE);
+      return;
+    }
+    setType(next);
+    setCategory("");
+    setSubCategory("");
   }
 
   function handleSettleableChange(id: string) {
@@ -1587,6 +1630,7 @@ export default function TransactionModal({
 
   function handleMoveKindChange(next: string) {
     if (next === moveKind) return;
+    saveLastMoveKind(next);
     setSettlesExpenseId("");
     setMerchantHints([]);
     setInstitution("");
@@ -2237,6 +2281,9 @@ export default function TransactionModal({
             disabled={transferAccountsBusy}
             allowNone={false}
             filterAccounts={toAccountFilter}
+            disabledIds={
+              !isCardRepayment && effectiveFromId ? [effectiveFromId] : undefined
+            }
             showLedgerBadge={showTransferLedgerBadge}
             ariaLabel={transferToLabel}
           />
@@ -2258,6 +2305,9 @@ export default function TransactionModal({
             }
             variant="field"
             filterAccounts={toAccountFilter}
+            disabledIds={
+              !isCardRepayment && effectiveFromId ? [effectiveFromId] : undefined
+            }
             showLedgerBadge={showTransferLedgerBadge}
           />
         )}

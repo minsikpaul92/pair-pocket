@@ -25,6 +25,8 @@ interface Props {
   placeholder?: string;
   variant?: "compact" | "field";
   filterAccounts?: (account: FinancialAccount) => boolean;
+  /** Disable specific account IDs while keeping them visible in the list. */
+  disabledIds?: string[];
   /** Show a personal/shared ledger pill badge on the trigger and options. */
   showLedgerBadge?: boolean;
   /** Override trigger button classes (e.g. onboarding alignment). */
@@ -41,6 +43,7 @@ export default function AccountSelect({
   placeholder,
   variant = "compact",
   filterAccounts,
+  disabledIds,
   showLedgerBadge = false,
   triggerClassName,
 }: Props) {
@@ -142,15 +145,19 @@ export default function AccountSelect({
                 </button>
               </li>
             )}
-            {visible.map((acc) => (
+            {visible.map((acc) => {
+              const isItemDisabled = Boolean(disabledIds?.includes(acc.id));
+              return (
               <li key={acc.id}>
                 <button
                   type="button"
+                  disabled={isItemDisabled}
                   onClick={() => {
+                    if (isItemDisabled) return;
                     onChange(acc.id);
                     setOpen(false);
                   }}
-                  className="w-full flex items-start gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                  className="w-full flex items-start gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent dark:disabled:hover:bg-transparent"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 min-w-0">
@@ -181,7 +188,8 @@ export default function AccountSelect({
                   )}
                 </button>
               </li>
-            ))}
+              );
+            })}
             {visible.length === 0 && (
               <li className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
                 {t("noAccounts")}

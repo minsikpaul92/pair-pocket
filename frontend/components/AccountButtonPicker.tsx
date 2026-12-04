@@ -16,6 +16,7 @@ interface Props {
   allowNone?: boolean;
   noneLabel?: string;
   filterAccounts?: (account: FinancialAccount) => boolean;
+  disabledIds?: string[];
   showLedgerBadge?: boolean;
   ariaLabel?: string;
   emptyText?: string;
@@ -30,6 +31,7 @@ export default function AccountButtonPicker({
   allowNone = false,
   noneLabel,
   filterAccounts,
+  disabledIds,
   showLedgerBadge = false,
   ariaLabel,
   emptyText,
@@ -80,15 +82,19 @@ export default function AccountButtonPicker({
         {visible.map((acc) => {
           const isSelected = value === acc.id;
           const isShared = acc.account_type === "shared";
+          const isItemDisabled =
+            disabled || Boolean(disabledIds?.includes(acc.id));
           return (
             <button
               key={acc.id}
               type="button"
-              disabled={disabled}
+              disabled={isItemDisabled}
               aria-pressed={isSelected}
-              onClick={() => onChange(acc.id)}
+              onClick={() => {
+                if (!isItemDisabled) onChange(acc.id);
+              }}
               className={cn(
-                "pressable btn-raised flex min-h-[44px] items-center justify-between gap-1.5 rounded-control border px-3 py-2 text-left text-xs sm:text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 disabled:opacity-50 dark:focus-visible:ring-offset-gray-900",
+                "pressable btn-raised flex min-h-[44px] items-center justify-between gap-1.5 rounded-control border px-3 py-2 text-left text-xs sm:text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 disabled:opacity-45 disabled:cursor-not-allowed dark:focus-visible:ring-offset-gray-900",
                 isSelected
                   ? "border-blue-600 bg-blue-600 text-white dark:border-blue-400/40 dark:bg-blue-500"
                   : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
