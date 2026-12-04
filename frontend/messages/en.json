@@ -375,6 +375,7 @@
     "selectCategory": "Select category",
     "selectSubCategory": "Select sub-category",
     "selectSubCategoryFirst": "Select a category first",
+    "selectedCategoryChipHint": "Selected category: {category}. Tap to jump back to categories.",
     "merchant": "Merchant",
     "selectMerchant": "Select merchant",
     "selectSubCategoryForMerchant": "Select a sub-category first",
@@ -809,7 +810,8 @@
     "saveApiKey": "Could not save API key.",
     "resetData": "Could not reset data.",
     "fetchOcrLogs": "Could not load OCR logs.",
-    "updateOcrFeedback": "Could not update feedback."
+    "updateOcrFeedback": "Could not update feedback.",
+    "updateUserSettings": "Could not save settings."
   },
   "stocks": {
     "tabName": "Stocks",
@@ -1229,6 +1231,11 @@
     "salesTaxHelp": "Choose your province. Its GST, HST and PST rate is used to estimate the tax when you add an expense. You can still edit the tax.",
     "salesTaxRate": "Rate: {rate}%",
     "salesTaxError": "Couldn't save. Please try again.",
+    "categoryPickerTitle": "Category picker",
+    "categoryPickerHelp": "Choose dropdown lists or a button grid when picking categories in a new entry.",
+    "categoryPickerDropdown": "Dropdown",
+    "categoryPickerButtons": "Buttons",
+    "categoryPickerError": "Couldn't save. Please try again.",
     "expenseRatioHiddenTitle": "Hide categories from charts",
     "expenseRatioHiddenHelp": "Selected categories or sub-categories are left out of the dashboard charts. Removing a large fixed cost such as rent makes the rest of your spending easier to read. Totals and the transaction list still include them.",
     "expenseRatioHiddenError": "Couldn't save. Please try again.",
@@ -1507,6 +1514,10 @@
       "expenseToFixedHandoff": {
         "title": "Switch from an expense to a recurring bill",
         "description": "While entering an expense, tap Register as recurring to carry over your details without saving a duplicate entry. Tap Back any time to return to your expense with everything you typed intact."
+      },
+      "categoryButtonPicker": {
+        "title": "Pick categories with quick tap buttons",
+        "description": "You can now switch to a button grid for picking categories and sub-categories in Settings under the Entry tab. Selecting a major category keeps the grid visible while scrolling straight to its sub-categories."
       },
       "defaultCountry": {
         "title": "Default country and cleaner solo view",

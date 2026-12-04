@@ -375,6 +375,7 @@
     "selectCategory": "대분류 선택",
     "selectSubCategory": "중분류 선택",
     "selectSubCategoryFirst": "먼저 대분류를 선택하세요",
+    "selectedCategoryChipHint": "선택한 대분류: {category}. 누르면 대분류 목록으로 이동해요.",
     "merchant": "사용처",
     "selectMerchant": "사용처 선택",
     "selectSubCategoryForMerchant": "먼저 중분류를 선택하세요",
@@ -809,7 +810,8 @@
     "saveApiKey": "API Key 저장에 실패했습니다.",
     "resetData": "데이터 초기화에 실패했습니다.",
     "fetchOcrLogs": "OCR 로그 조회에 실패했습니다.",
-    "updateOcrFeedback": "피드백 업데이트에 실패했습니다."
+    "updateOcrFeedback": "피드백 업데이트에 실패했습니다.",
+    "updateUserSettings": "설정을 저장하지 못했습니다."
   },
   "stocks": {
     "tabName": "증권",
@@ -1229,6 +1231,11 @@
     "salesTaxHelp": "거주하는 주를 고르세요. 지출을 추가할 때 그 주의 GST, HST, PST 세율로 세금을 추정해요. 세금은 직접 고칠 수도 있어요.",
     "salesTaxRate": "세율: {rate}%",
     "salesTaxError": "저장하지 못했습니다. 다시 시도해 주세요.",
+    "categoryPickerTitle": "카테고리 선택 방식",
+    "categoryPickerHelp": "거래를 입력할 때 카테고리를 드롭다운 목록이나 버튼 격자로 고를 수 있어요.",
+    "categoryPickerDropdown": "드롭다운",
+    "categoryPickerButtons": "버튼",
+    "categoryPickerError": "저장하지 못했습니다. 다시 시도해 주세요.",
     "expenseRatioHiddenTitle": "차트에서 숨길 카테고리",
     "expenseRatioHiddenHelp": "선택한 카테고리나 중분류는 대시보드 차트에서 빠집니다. 월세처럼 큰 고정비를 빼면 나머지 소비 흐름이 잘 보입니다. 지출 합계와 내역에는 그대로 남습니다.",
     "expenseRatioHiddenError": "저장하지 못했습니다. 다시 시도해 주세요.",
@@ -1507,6 +1514,10 @@
       "expenseToFixedHandoff": {
         "title": "지출 입력에서 바로 고정지출로 전환해요",
         "description": "지출을 입력하다가 ‘고정지출·구독으로 등록’ 버튼을 누르면 중복 저장 없이 입력하던 내용을 그대로 이어서 등록할 수 있어요. 마음이 바뀌면 ‘뒤로’를 눌러 입력하던 지출 화면으로 그대로 돌아갈 수 있습니다."
+      },
+      "categoryButtonPicker": {
+        "title": "버튼으로 빠르게 카테고리 선택",
+        "description": "설정의 입력 탭에서 카테고리와 중분류를 드롭다운 대신 버튼 격자로 고를 수 있어요. 대분류를 누르면 목록이 접히지 않은 채 중분류로 부드럽게 이동해 더 빠르게 기록할 수 있습니다."
       },
       "defaultCountry": {
         "title": "기본 국가 선택과 깔끔해진 개인 화면",

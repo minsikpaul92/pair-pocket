@@ -1,6 +1,13 @@
 import { ApiError } from "@/lib/errors";
 import { dayKey } from "./date";
 import type { BankCountry } from "./banks";
+import {
+  cacheCategoryPickerMode,
+  isCategoryPickerMode,
+  type CategoryPickerMode,
+} from "./category-picker-mode";
+
+export type { CategoryPickerMode };
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -766,6 +773,11 @@ export interface UserSettings {
   /** Account ids left out of the budget; null/absent = savings accounts. */
   spending_excluded_accounts?: string[] | null;
   sales_tax_province?: string;
+  category_picker_mode?: CategoryPickerMode;
+}
+
+export interface UserSettingsPatch {
+  category_picker_mode?: CategoryPickerMode;
 }
 
 export interface DashboardLayout {
@@ -803,6 +815,29 @@ export async function fetchUserSettings(): Promise<UserSettings> {
   });
   if (!res.ok) throw new ApiError("fetchUserSettings");
   const data = (await res.json()) as UserSettings;
+  if (isCategoryPickerMode(data.category_picker_mode)) {
+    cacheCategoryPickerMode(data.category_picker_mode);
+  }
+  return {
+    ...data,
+    category_colors: data.category_colors ?? {},
+    expense_ratio_hidden_categories: data.expense_ratio_hidden_categories ?? [],
+  };
+}
+
+export async function updateUserSettings(
+  patch: UserSettingsPatch
+): Promise<UserSettings> {
+  const res = await apiFetch(`${API_BASE_URL}/api/settings`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) throw new ApiError("updateUserSettings");
+  const data = (await res.json()) as UserSettings;
+  if (isCategoryPickerMode(data.category_picker_mode)) {
+    cacheCategoryPickerMode(data.category_picker_mode);
+  }
   return {
     ...data,
     category_colors: data.category_colors ?? {},
