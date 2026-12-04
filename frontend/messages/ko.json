@@ -402,6 +402,7 @@
     "settlementAfter": "{merchant} 실지출 → 정산 후",
     "settlementPaidFrom": "정산금을 낸 곳",
     "settlementPaidExternal": "외부 입금 (현금, e-Transfer 등)",
+    "settlementPaidExternalShort": "외부 입금",
     "settlementPaidFromPersonal": "내 개인 통장",
     "settlementPaidFromShared": "공유 통장",
     "settlementReceiveAccount": "정산금을 받을 계좌",
@@ -419,6 +420,7 @@
     "settlementReceiveIn": "받는 계좌 ({ledger})",
     "settlementOtherLedgerHint": "{ledger} 가계부의 지출이에요. 맨 위에서 고른 계좌에서 돈을 보내 정산해요.",
     "settlementOriginTitle": "원 거래",
+    "paymentAccount": "결제 계좌",
     "fromAccount": "출금 계좌",
     "selectFromAccount": "출금 계좌 선택",
     "toAccount": "입금 계좌",
@@ -426,6 +428,8 @@
     "repayCard": "상환할 카드",
     "selectCard": "카드 선택",
     "transferNote": "자산 이동/카드는 지출/수입 합계에 포함되지 않고, 계좌 잔액만 이동합니다.",
+    "transferSummaryCrossLedger": "{from} → {to} · 양쪽 가계부에 자동 기록",
+    "transferSummarySameLedger": "{from} → {to} · 잔액만 이동",
     "transferNoteSharedFunding": "개인 통장에서 공용 통장으로 옮깁니다. 개인은 지출, 공용은 수입으로 기록됩니다.",
     "sharedToAccount": "공용 입금 계좌",
     "selectSharedToAccount": "공용 계좌 선택",
@@ -479,6 +483,8 @@
     "select": "계좌 선택",
     "noneCash": "현금",
     "noneCashLong": "현금",
+    "ledgerPersonal": "개인",
+    "ledgerShared": "공용",
     "noAccounts": "선택 가능한 계좌가 없습니다",
     "addCardBank": "카드/은행 추가",
     "registerTitle": "카드/은행 등록",
@@ -1230,8 +1236,8 @@
     "salesTaxHelp": "거주하는 주를 고르세요. 지출을 추가할 때 그 주의 GST, HST, PST 세율로 세금을 추정해요. 세금은 직접 고칠 수도 있어요.",
     "salesTaxRate": "세율: {rate}%",
     "salesTaxError": "저장하지 못했습니다. 다시 시도해 주세요.",
-    "categoryPickerTitle": "카테고리 선택 방식",
-    "categoryPickerHelp": "거래를 입력할 때 카테고리를 드롭다운 목록이나 버튼 격자로 고를 수 있어요.",
+    "categoryPickerTitle": "카테고리·계좌 선택 방식",
+    "categoryPickerHelp": "거래나 구독을 입력할 때 카테고리와 계좌를 드롭다운 목록이나 버튼 격자로 고를 수 있어요.",
     "categoryPickerDropdown": "드롭다운",
     "categoryPickerButtons": "버튼",
     "categoryPickerError": "저장하지 못했습니다. 다시 시도해 주세요.",
@@ -1510,6 +1516,10 @@
   },
   "whatsNew": {
     "items": {
+      "unifiedTransferAndAccountButtons": {
+        "title": "한눈에 고르는 개인·공용 계좌 이동과 버튼형 계좌 선택",
+        "description": "계좌 이동에서 받는 곳 전환 없이 개인과 공용 계좌를 한 목록에서 바로 고를 수 있어요. 설정에서 버튼 방식을 켜면 거래와 구독 입력 시 계좌도 버튼으로 빠르게 선택할 수 있습니다."
+      },
       "categoryButtonPicker": {
         "title": "버튼으로 빠르게 카테고리 선택",
         "description": "설정의 입력 탭에서 카테고리와 중분류를 드롭다운 대신 버튼 격자로 고를 수 있어요. 대분류를 누르면 목록이 접히지 않은 채 중분류로 부드럽게 이동해 더 빠르게 기록할 수 있습니다."

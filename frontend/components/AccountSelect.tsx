@@ -10,6 +10,7 @@ import {
   accountLabel,
   maskAccountNumber,
 } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 /** Empty string means none / cash — no linked financial account. */
 export const ACCOUNT_NONE = "";
@@ -24,6 +25,8 @@ interface Props {
   placeholder?: string;
   variant?: "compact" | "field";
   filterAccounts?: (account: FinancialAccount) => boolean;
+  /** Show a personal/shared ledger pill badge on the trigger and options. */
+  showLedgerBadge?: boolean;
   /** Override trigger button classes (e.g. onboarding alignment). */
   triggerClassName?: string;
 }
@@ -38,6 +41,7 @@ export default function AccountSelect({
   placeholder,
   variant = "compact",
   filterAccounts,
+  showLedgerBadge = false,
   triggerClassName,
 }: Props) {
   const t = useTranslations("account");
@@ -97,7 +101,23 @@ export default function AccountSelect({
         onClick={() => setOpen((v) => !v)}
         className={triggerClass}
       >
-        <span className="truncate">{triggerLabel}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate">{triggerLabel}</span>
+          {showLedgerBadge && selected && (
+            <span
+              className={cn(
+                "shrink-0 rounded-pill px-1.5 py-0.5 text-[10px] font-semibold leading-none whitespace-nowrap",
+                selected.account_type === "shared"
+                  ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200"
+                  : "bg-gray-200/80 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+              )}
+            >
+              {selected.account_type === "shared"
+                ? t("ledgerShared")
+                : t("ledgerPersonal")}
+            </span>
+          )}
+        </span>
         <ChevronDown className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400 shrink-0" />
       </button>
 
@@ -133,9 +153,25 @@ export default function AccountSelect({
                   className="w-full flex items-start gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">
-                      {accountLabel(acc)}
-                    </p>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="text-sm font-medium truncate">
+                        {accountLabel(acc)}
+                      </p>
+                      {showLedgerBadge && (
+                        <span
+                          className={cn(
+                            "shrink-0 rounded-pill px-1.5 py-0.5 text-[10px] font-semibold leading-none whitespace-nowrap",
+                            acc.account_type === "shared"
+                              ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200"
+                              : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                          )}
+                        >
+                          {acc.account_type === "shared"
+                            ? t("ledgerShared")
+                            : t("ledgerPersonal")}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                       {formatAccountDetail(acc)}
                     </p>

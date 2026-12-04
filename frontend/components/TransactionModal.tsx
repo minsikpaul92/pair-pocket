@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatTaxPercent } from "@/lib/canada-tax";
 
+import AccountButtonPicker from "@/components/AccountButtonPicker";
 import AccountRegisterModal from "@/components/AccountRegisterModal";
 import AccountSelect, { ACCOUNT_NONE } from "@/components/AccountSelect";
 import AddableSelect from "@/components/AddableSelect";
@@ -215,6 +216,7 @@ export default function TransactionModal({
 }: Props) {
   const locale = useLocale();
   const tTx = useTranslations("transaction");
+  const tAccount = useTranslations("account");
   const tLedger = useTranslations("ledger");
   const tAccountType = useTranslations("accountType");
   const tCommon = useTranslations("common");
@@ -300,6 +302,7 @@ export default function TransactionModal({
     "primary" | "counter"
   >("primary");
   const [accountsLoading, setAccountsLoading] = useState(true);
+  const [dualAccountsLoading, setDualAccountsLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   // The date text the scan read when it looked wrong ("" if none); saving waits until it is checked.
   const [dateCheck, setDateCheck] = useState<string | null>(null);
@@ -388,6 +391,7 @@ export default function TransactionModal({
   const dialogRef = useRef<HTMLDivElement>(null);
   const categoryPickerMode = useCategoryPickerMode();
   const useCategoryButtons = categoryPickerMode === "buttons" && !moveTab;
+  const useAccountButtons = categoryPickerMode === "buttons";
   const merchantSelectRef = useRef<MerchantSelectHandle>(null);
   const categoryFlowRef = useRef<CategoryButtonFlowHandle>(null);
   const afterCategoryRef = useRef<HTMLDivElement>(null);
@@ -641,7 +645,6 @@ export default function TransactionModal({
       normalizeTransferCategory(editingTransaction.category) === TRANSFER_CATEGORY &&
       pairedTransferLedgers(editingTransaction.sub_category || "")
   );
-  const ledgerTransfersAvailable = hasPartner || editingLedgerTransfer;
 
   const categoryOptions = useMemo(
     () =>
@@ -685,8 +688,6 @@ export default function TransactionModal({
     category === TRANSFER_CATEGORY ? pairedTransferLedgers(normalizedSub) : null;
   const isLedgerTransfer = ledgerPair !== null;
   const otherLedger: AccountType = accountType === "personal" ? "shared" : "personal";
-  // Where an account move lands: the receiving ledger of a personal ↔ shared pair, else this ledger.
-  const moveDestination: AccountType = ledgerPair ? ledgerPair[1] : accountType;
   const isCardRepayment =
     type === "expense" &&
     category === TRANSFER_CATEGORY &&
@@ -695,6 +696,10 @@ export default function TransactionModal({
   const isTransfer =
     (type === "expense" && category === TRANSFER_CATEGORY) ||
     (type === "income" && isLedgerTransfer);
+  const isAccountMove = isTransfer && !isCardRepayment;
+  // Unified personal + shared selection when partner is linked and not editing a locked cross-ledger leg.
+  const isUnifiedAccountTransfer =
+    isAccountMove && hasPartner && !editingLedgerTransfer;
   const isTransferCategory =
     category === TRANSFER_CATEGORY && (type === "expense" || isLedgerTransfer);
   // account_id is always in this ledger; on the receiving side it is the
@@ -944,17 +949,50 @@ export default function TransactionModal({
     selectedSettleable?.account_type !== undefined &&
     selectedSettleable.account_type !== accountType;
 
-  const fromAccountFilter = (acc: FinancialAccount) => !acc.is_liability;
-  const toAccountFilter = (acc: FinancialAccount) => {
-    if (isCardRepayment) return acc.is_liability;
-    return !acc.is_liability;
-  };
   const ledgerAccounts: Record<AccountType, FinancialAccount[]> = {
     personal: personalAccounts,
     shared: sharedAccounts,
   };
-  const transferFromAccounts = ledgerPair ? ledgerAccounts[ledgerPair[0]] : accounts;
-  const transferToAccounts = ledgerPair ? ledgerAccounts[ledgerPair[1]] : accounts;
+  const unifiedTransferAccounts = useMemo(() => {
+    const primaryList =
+      accountType === "personal" ? personalAccounts : sharedAccounts;
+    const secondaryList =
+      accountType === "personal" ? sharedAccounts : personalAccounts;
+    const seen = new Set<string>();
+    const merged: FinancialAccount[] = [];
+    for (const acc of [...primaryList, ...secondaryList]) {
+      if (!seen.has(acc.id)) {
+        seen.add(acc.id);
+        merged.push(acc);
+      }
+    }
+    return merged;
+  }, [accountType, personalAccounts, sharedAccounts]);
+
+  const transferFromAccounts = isUnifiedAccountTransfer
+    ? unifiedTransferAccounts
+    : ledgerPair
+      ? ledgerAccounts[ledgerPair[0]]
+      : accounts;
+  const transferToAccounts = isUnifiedAccountTransfer
+    ? unifiedTransferAccounts
+    : ledgerPair
+      ? ledgerAccounts[ledgerPair[1]]
+      : accounts;
+
+  const effectiveFromId = fromIsPrimary ? accountId : counterAccountId;
+  const effectiveToId = fromIsPrimary ? counterAccountId : accountId;
+
+  const fromAccountFilter = (acc: FinancialAccount) => !acc.is_liability;
+  const toAccountFilter = (acc: FinancialAccount) => {
+    if (isCardRepayment) return acc.is_liability;
+    return !acc.is_liability && acc.id !== effectiveFromId;
+  };
+
+  const selectedFromAccount =
+    transferFromAccounts.find((a) => a.id === effectiveFromId) ?? null;
+  const selectedToAccount =
+    transferToAccounts.find((a) => a.id === effectiveToId) ?? null;
 
   useEffect(() => {
     fetchExchangeRate()
@@ -991,12 +1029,14 @@ export default function TransactionModal({
   }, [ledgerScope, accountType]);
 
   useEffect(() => {
-    if (!isLedgerTransfer) {
+    if (!isLedgerTransfer && !isUnifiedAccountTransfer) {
       setSharedAccounts([]);
       setPersonalAccounts([]);
+      setDualAccountsLoading(false);
       return;
     }
     let active = true;
+    setDualAccountsLoading(true);
     const filterCurrency =
       ledgerScope === "ALL" ? undefined : (ledgerScope as Currency);
     Promise.all([
@@ -1012,11 +1052,14 @@ export default function TransactionModal({
         if (!active) return;
         setSharedAccounts([]);
         setPersonalAccounts([]);
+      })
+      .finally(() => {
+        if (active) setDualAccountsLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [isLedgerTransfer, ledgerScope]);
+  }, [isLedgerTransfer, isUnifiedAccountTransfer, ledgerScope]);
 
   // Hydrate form when opening an existing transaction for edit.
   // Reset to blank create form when editingTransaction is cleared.
@@ -1360,9 +1403,8 @@ export default function TransactionModal({
       setCounterAccountId(ACCOUNT_NONE);
       return;
     }
-    setCounterAccountId(ACCOUNT_NONE);
     setAccountId((prev) => {
-      const stillValid = accounts.some(
+      const stillValid = transferFromAccounts.some(
         (a) => a.id === prev && !a.is_liability
       );
       if (stillValid) return prev;
@@ -1374,7 +1416,25 @@ export default function TransactionModal({
       );
       return preferred || ACCOUNT_NONE;
     });
-  }, [isTransfer, accounts, accountDefaults, currency, isEditing]);
+    setCounterAccountId((prev) => {
+      if (!prev) return ACCOUNT_NONE;
+      const stillValid = transferToAccounts.some((a) =>
+        isCardRepayment
+          ? a.is_liability && a.id === prev
+          : !a.is_liability && a.id === prev
+      );
+      return stillValid ? prev : ACCOUNT_NONE;
+    });
+  }, [
+    isTransfer,
+    isCardRepayment,
+    accounts,
+    transferFromAccounts,
+    transferToAccounts,
+    accountDefaults,
+    currency,
+    isEditing,
+  ]);
 
   useEffect(() => {
     if (!isTransfer || isEditing) return;
@@ -1383,14 +1443,21 @@ export default function TransactionModal({
 
   // Re-apply saved transfer accounts once the account list finishes loading.
   useEffect(() => {
-    if (!editingTransaction || accountsLoading) return;
+    if (!editingTransaction || accountsLoading || dualAccountsLoading) return;
     const cat = normalizeTransferCategory(editingTransaction.category);
     if (cat !== TRANSFER_CATEGORY && editingTransaction.kind !== "transfer") {
       return;
     }
     setAccountId(editingTransaction.account_id || ACCOUNT_NONE);
     setCounterAccountId(editingTransaction.counter_account_id || ACCOUNT_NONE);
-  }, [editingTransaction, accountsLoading, accounts, sharedAccounts]);
+  }, [
+    editingTransaction,
+    accountsLoading,
+    dualAccountsLoading,
+    accounts,
+    sharedAccounts,
+    personalAccounts,
+  ]);
 
   useEffect(() => {
     if (!category || !subCategory || isTransfer || isSettlement) {
@@ -1537,22 +1604,6 @@ export default function TransactionModal({
     setError(null);
   }
 
-  /** Same ledger is a balance-only move; the other ledger is stored as a linked pair. */
-  function handleMoveDestinationChange(next: AccountType) {
-    if (next === moveDestination) return;
-    setType("expense");
-    setCategory(TRANSFER_CATEGORY);
-    setSubCategory(
-      next === accountType
-        ? TRANSFER_SUB_ACCOUNT_TRANSFER
-        : accountType === "personal"
-          ? TRANSFER_SUB_SHARED_FUNDING
-          : TRANSFER_SUB_SHARED_WITHDRAWAL
-    );
-    if (!isEditing) setCounterAccountId(ACCOUNT_NONE);
-    setError(null);
-  }
-
   function handleCategoryChange(next: string) {
     setCategory(next);
     setSubCategory("");
@@ -1689,16 +1740,35 @@ export default function TransactionModal({
       return;
     }
 
-    const fromLabel = transferFromAccounts.find((a) => a.id === accountId);
-    const toLabel = transferToAccounts.find((a) => a.id === counterAccountId);
     const transferFallbackMerchant = translateCategory(
       TRANSFER_CATEGORY,
       tCategories
     );
     const transferMerchant =
-      fromLabel && toLabel
-        ? `${accountLabel(fromLabel)} → ${accountLabel(toLabel)}`
+      selectedFromAccount && selectedToAccount
+        ? `${accountLabel(selectedFromAccount)} → ${accountLabel(selectedToAccount)}`
         : transferFallbackMerchant;
+
+    let resolvedAccountType: AccountType = accountType;
+    let resolvedSubCategory = normalizeTransferSubCategory(subCategory);
+    let resolvedKind: "normal" | "transfer" =
+      isTransfer && !isLedgerTransfer ? "transfer" : "normal";
+
+    if (isUnifiedAccountTransfer && selectedFromAccount && selectedToAccount) {
+      const fromLedger = selectedFromAccount.account_type;
+      const toLedger = selectedToAccount.account_type;
+      resolvedAccountType = fromLedger;
+      if (fromLedger === toLedger) {
+        resolvedSubCategory = TRANSFER_SUB_ACCOUNT_TRANSFER;
+        resolvedKind = "transfer";
+      } else if (fromLedger === "personal" && toLedger === "shared") {
+        resolvedSubCategory = TRANSFER_SUB_SHARED_FUNDING;
+        resolvedKind = "normal";
+      } else {
+        resolvedSubCategory = TRANSFER_SUB_SHARED_WITHDRAWAL;
+        resolvedKind = "normal";
+      }
+    }
 
     let finalInstitution = institution.trim();
     if ((isInvestment || isStock) && !finalInstitution && accountId) {
@@ -1719,14 +1789,14 @@ export default function TransactionModal({
       finalMerchant = `${stockName || finalTicker} (${finalTicker.toUpperCase()})`;
     }
 
-        const payload: NewTransaction = {
+    const payload: NewTransaction = {
       date: `${dateStr}T00:00:00`,
       amount: numericAmount,
       currency: currentCurrency,
       type,
-      account_type: accountType,
+      account_type: resolvedAccountType,
       category,
-      sub_category: normalizeTransferSubCategory(subCategory),
+      sub_category: resolvedSubCategory,
       merchant: isTransfer
         ? transferMerchant
         : finalMerchant,
@@ -1734,7 +1804,7 @@ export default function TransactionModal({
       settles_expense_id: isSettlement ? settlesExpenseId : null,
       account_id: accountId || null,
       counter_account_id: isTransfer ? counterAccountId || null : null,
-      kind: isTransfer && !isLedgerTransfer ? "transfer" : "normal",
+      kind: resolvedKind,
       is_stock_trade: isStock,
       trade_type: isStock ? (isStockBuy ? "buy" : "sell") : undefined,
       ticker: isStock ? finalTicker.toUpperCase() : undefined,
@@ -1872,15 +1942,18 @@ export default function TransactionModal({
     "flex-1 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors";
 
   // A pair settlement moves money between asset accounts; an outside refund may also land on a card.
+  const settlementEligibleAccounts = (assetsOnly: boolean) =>
+    accounts.filter(
+      (a) =>
+        a.is_active &&
+        a.currency === currency &&
+        (!assetsOnly || (!a.is_liability && a.kind !== "investment"))
+    );
   const settlementAccountOptions = (assetsOnly: boolean) =>
-    accounts
-      .filter(
-        (a) =>
-          a.is_active &&
-          a.currency === currency &&
-          (!assetsOnly || (!a.is_liability && a.kind !== "investment"))
-      )
-      .map((a) => ({ value: a.id, label: accountLabel(a) }));
+    settlementEligibleAccounts(assetsOnly).map((a) => ({
+      value: a.id,
+      label: accountLabel(a),
+    }));
 
   const settlementField = isSettlement && (
     <div>
@@ -1922,25 +1995,47 @@ export default function TransactionModal({
             <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
               {tTx("settlementPaidFrom")}
             </label>
-            <Dropdown
-              value={accountId}
-              onChange={pickAccount}
-              ariaLabel={tTx("settlementPaidFrom")}
-              placeholder={tTx("selectFromAccount")}
-              options={settlementAccountOptions(true)}
-            />
+            {useAccountButtons ? (
+              <AccountButtonPicker
+                accounts={settlementEligibleAccounts(true)}
+                value={accountId}
+                onChange={pickAccount}
+                disabled={accountsLoading}
+                allowNone={false}
+                ariaLabel={tTx("settlementPaidFrom")}
+              />
+            ) : (
+              <Dropdown
+                value={accountId}
+                onChange={pickAccount}
+                ariaLabel={tTx("settlementPaidFrom")}
+                placeholder={tTx("selectFromAccount")}
+                options={settlementAccountOptions(true)}
+              />
+            )}
           </div>
           <div className="mt-3">
             <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
               {tTx("settlementReceiveIn", { ledger: tAccountType(otherLedger) })}
             </label>
-            <Dropdown
-              value={payFromId}
-              onChange={setPayFromId}
-              ariaLabel={tTx("settlementReceiveIn", { ledger: tAccountType(otherLedger) })}
-              placeholder={tTx("settlementSelectReceiveAccount")}
-              options={payAccounts.map((a) => ({ value: a.id, label: accountLabel(a) }))}
-            />
+            {useAccountButtons ? (
+              <AccountButtonPicker
+                accounts={payAccounts}
+                value={payFromId}
+                onChange={setPayFromId}
+                disabled={accountsLoading}
+                allowNone={false}
+                ariaLabel={tTx("settlementReceiveIn", { ledger: tAccountType(otherLedger) })}
+              />
+            ) : (
+              <Dropdown
+                value={payFromId}
+                onChange={setPayFromId}
+                ariaLabel={tTx("settlementReceiveIn", { ledger: tAccountType(otherLedger) })}
+                placeholder={tTx("settlementSelectReceiveAccount")}
+                options={payAccounts.map((a) => ({ value: a.id, label: accountLabel(a) }))}
+              />
+            )}
             <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
               {tTx("settlementOtherLedgerHint", { ledger: tAccountType(otherLedger) })}
             </p>
@@ -1953,22 +2048,35 @@ export default function TransactionModal({
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
                 {tTx("settlementPaidFrom")}
               </label>
-              <Dropdown
-                value={payFromId}
-                onChange={setPayFromId}
-                ariaLabel={tTx("settlementPaidFrom")}
-                options={[
-                  { value: "", label: tTx("settlementPaidExternal") },
-                  ...payAccounts.map((a) => ({
-                    value: a.id,
-                    label: `${tTx(
-                      otherLedger === "personal"
-                        ? "settlementPaidFromPersonal"
-                        : "settlementPaidFromShared"
-                    )} · ${accountLabel(a)}`,
-                  })),
-                ]}
-              />
+              {useAccountButtons ? (
+                <AccountButtonPicker
+                  accounts={payAccounts}
+                  value={payFromId}
+                  onChange={setPayFromId}
+                  disabled={accountsLoading}
+                  allowNone={true}
+                  noneLabel={tTx("settlementPaidExternalShort")}
+                  showLedgerBadge={true}
+                  ariaLabel={tTx("settlementPaidFrom")}
+                />
+              ) : (
+                <Dropdown
+                  value={payFromId}
+                  onChange={setPayFromId}
+                  ariaLabel={tTx("settlementPaidFrom")}
+                  options={[
+                    { value: "", label: tTx("settlementPaidExternal") },
+                    ...payAccounts.map((a) => ({
+                      value: a.id,
+                      label: `${tTx(
+                        otherLedger === "personal"
+                          ? "settlementPaidFromPersonal"
+                          : "settlementPaidFromShared"
+                      )} · ${accountLabel(a)}`,
+                    })),
+                  ]}
+                />
+              )}
               {payFromId && (
                 <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
                   {tTx("settlementPaidHint", { ledger: tAccountType(otherLedger) })}
@@ -1980,13 +2088,24 @@ export default function TransactionModal({
             <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
               {tTx("settlementReceiveAccount")}
             </label>
-            <Dropdown
-              value={accountId}
-              onChange={pickAccount}
-              ariaLabel={tTx("settlementReceiveAccount")}
-              placeholder={tTx("settlementSelectReceiveAccount")}
-              options={settlementAccountOptions(Boolean(payFromId))}
-            />
+            {useAccountButtons ? (
+              <AccountButtonPicker
+                accounts={settlementEligibleAccounts(Boolean(payFromId))}
+                value={accountId}
+                onChange={pickAccount}
+                disabled={accountsLoading}
+                allowNone={false}
+                ariaLabel={tTx("settlementReceiveAccount")}
+              />
+            ) : (
+              <Dropdown
+                value={accountId}
+                onChange={pickAccount}
+                ariaLabel={tTx("settlementReceiveAccount")}
+                placeholder={tTx("settlementSelectReceiveAccount")}
+                options={settlementAccountOptions(Boolean(payFromId))}
+              />
+            )}
           </div>
         </>
       )}
@@ -2035,65 +2154,163 @@ export default function TransactionModal({
     </div>
   );
 
+  const showTransferLedgerBadge = isUnifiedAccountTransfer || editingLedgerTransfer;
+  const transferAccountsBusy = accountsLoading || dualAccountsLoading || !subCategory;
+
+  const handleTransferFromChange = (nextId: string) => {
+    if (fromIsPrimary) {
+      pickAccount(nextId);
+      if (!isCardRepayment && nextId && nextId === counterAccountId) {
+        setCounterAccountId(ACCOUNT_NONE);
+      }
+    } else {
+      setCounterAccountId(nextId);
+      if (!isCardRepayment && nextId && nextId === accountId) {
+        pickAccount(ACCOUNT_NONE);
+      }
+    }
+  };
+
+  const transferFromLabel =
+    !isUnifiedAccountTransfer && ledgerPair
+      ? tTx(ledgerPair[0] === "personal" ? "transferFromPersonal" : "transferFromShared")
+      : tTx("fromAccount");
+
+  const transferToLabel = isCardRepayment
+    ? tTx("repayCard")
+    : !isUnifiedAccountTransfer && ledgerPair
+      ? tTx(ledgerPair[1] === "personal" ? "transferToPersonal" : "transferToShared")
+      : tTx("toAccount");
+
   const transferFields = isTransfer && (
     <div className="space-y-3">
       <div>
         <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-          {ledgerPair
-            ? tTx(ledgerPair[0] === "personal" ? "transferFromPersonal" : "transferFromShared")
-            : tTx("fromAccount")}
+          {transferFromLabel}
         </label>
-        <AccountSelect
-          accounts={transferFromAccounts}
-          value={fromIsPrimary ? accountId : counterAccountId}
-          onChange={fromIsPrimary ? pickAccount : setCounterAccountId}
-          onRegister={() => {
-            setAccountRegisterTarget(fromIsPrimary ? "primary" : "counter");
-            setShowAccountRegister(true);
-          }}
-          disabled={accountsLoading || !subCategory}
-          allowNone={false}
-          placeholder={tTx("selectFromAccount")}
-          variant="field"
-          filterAccounts={fromAccountFilter}
-        />
+        {useAccountButtons ? (
+          <AccountButtonPicker
+            accounts={transferFromAccounts}
+            value={effectiveFromId}
+            onChange={handleTransferFromChange}
+            onRegister={() => {
+              setAccountRegisterTarget(fromIsPrimary ? "primary" : "counter");
+              setShowAccountRegister(true);
+            }}
+            disabled={transferAccountsBusy}
+            allowNone={false}
+            filterAccounts={fromAccountFilter}
+            showLedgerBadge={showTransferLedgerBadge}
+            ariaLabel={transferFromLabel}
+          />
+        ) : (
+          <AccountSelect
+            accounts={transferFromAccounts}
+            value={effectiveFromId}
+            onChange={handleTransferFromChange}
+            onRegister={() => {
+              setAccountRegisterTarget(fromIsPrimary ? "primary" : "counter");
+              setShowAccountRegister(true);
+            }}
+            disabled={transferAccountsBusy}
+            allowNone={false}
+            placeholder={tTx("selectFromAccount")}
+            variant="field"
+            filterAccounts={fromAccountFilter}
+            showLedgerBadge={showTransferLedgerBadge}
+          />
+        )}
       </div>
       <div>
         <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-          {isCardRepayment
-            ? tTx("repayCard")
-            : ledgerPair
-              ? tTx(ledgerPair[1] === "personal" ? "transferToPersonal" : "transferToShared")
-              : tTx("toAccount")}
+          {transferToLabel}
         </label>
-        <AccountSelect
-          accounts={transferToAccounts}
-          value={fromIsPrimary ? counterAccountId : accountId}
-          onChange={fromIsPrimary ? setCounterAccountId : pickAccount}
-          onRegister={() => {
-            setAccountRegisterTarget(fromIsPrimary ? "counter" : "primary");
-            setShowAccountRegister(true);
-          }}
-          disabled={accountsLoading || !subCategory}
-          allowNone={false}
-          placeholder={
-            isCardRepayment
-              ? tTx("selectCard")
-              : tTx("selectToAccount")
-          }
-          variant="field"
-          filterAccounts={toAccountFilter}
-        />
+        {useAccountButtons ? (
+          <AccountButtonPicker
+            accounts={transferToAccounts}
+            value={effectiveToId}
+            onChange={fromIsPrimary ? setCounterAccountId : pickAccount}
+            onRegister={() => {
+              setAccountRegisterTarget(fromIsPrimary ? "counter" : "primary");
+              setShowAccountRegister(true);
+            }}
+            disabled={transferAccountsBusy}
+            allowNone={false}
+            filterAccounts={toAccountFilter}
+            showLedgerBadge={showTransferLedgerBadge}
+            ariaLabel={transferToLabel}
+          />
+        ) : (
+          <AccountSelect
+            accounts={transferToAccounts}
+            value={effectiveToId}
+            onChange={fromIsPrimary ? setCounterAccountId : pickAccount}
+            onRegister={() => {
+              setAccountRegisterTarget(fromIsPrimary ? "counter" : "primary");
+              setShowAccountRegister(true);
+            }}
+            disabled={transferAccountsBusy}
+            allowNone={false}
+            placeholder={
+              isCardRepayment
+                ? tTx("selectCard")
+                : tTx("selectToAccount")
+            }
+            variant="field"
+            filterAccounts={toAccountFilter}
+            showLedgerBadge={showTransferLedgerBadge}
+          />
+        )}
       </div>
-      <p className="text-xs text-gray-500 dark:text-gray-400">
-        {ledgerPair
-          ? tTx(
-              ledgerPair[0] === "personal"
-                ? "transferNoteSharedFunding"
-                : "transferNoteSharedWithdrawal"
-            )
-          : tTx("transferNote")}
-      </p>
+      {isAccountMove &&
+      showTransferLedgerBadge &&
+      selectedFromAccount &&
+      selectedToAccount ? (
+        <div
+          className={cn(
+            "rounded-control px-3 py-2 text-xs font-medium",
+            selectedFromAccount.account_type !== selectedToAccount.account_type
+              ? "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-200"
+              : "bg-gray-50 text-gray-600 dark:bg-gray-800/80 dark:text-gray-300"
+          )}
+        >
+          {selectedFromAccount.account_type !== selectedToAccount.account_type
+            ? tTx("transferSummaryCrossLedger", {
+                from: tAccount(
+                  selectedFromAccount.account_type === "personal"
+                    ? "ledgerPersonal"
+                    : "ledgerShared"
+                ),
+                to: tAccount(
+                  selectedToAccount.account_type === "personal"
+                    ? "ledgerPersonal"
+                    : "ledgerShared"
+                ),
+              })
+            : tTx("transferSummarySameLedger", {
+                from: tAccount(
+                  selectedFromAccount.account_type === "personal"
+                    ? "ledgerPersonal"
+                    : "ledgerShared"
+                ),
+                to: tAccount(
+                  selectedToAccount.account_type === "personal"
+                    ? "ledgerPersonal"
+                    : "ledgerShared"
+                ),
+              })}
+        </div>
+      ) : (
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          {ledgerPair
+            ? tTx(
+                ledgerPair[0] === "personal"
+                  ? "transferNoteSharedFunding"
+                  : "transferNoteSharedWithdrawal"
+              )
+            : tTx("transferNote")}
+        </p>
+      )}
     </div>
   );
 
@@ -2103,26 +2320,48 @@ export default function TransactionModal({
         <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
           {tTx("stockAccountLabel")}
         </label>
-        <AccountSelect
-          accounts={accounts}
-          value={accountId}
-          onChange={(val) => {
-            pickAccount(val);
-            const selected = accounts.find((a) => a.id === val);
-            if (selected) {
-              setInstitution(selected.institution || selected.name);
-            }
-          }}
-          onRegister={() => {
-            setAccountRegisterTarget("primary");
-            setShowAccountRegister(true);
-          }}
-          disabled={accountsLoading || !subCategory}
-          allowNone={false}
-          placeholder={tTx("stockAccountPlaceholder")}
-          variant="field"
-          filterAccounts={(acc) => acc.kind === "investment"}
-        />
+        {useAccountButtons ? (
+          <AccountButtonPicker
+            accounts={accounts}
+            value={accountId}
+            onChange={(val) => {
+              pickAccount(val);
+              const selected = accounts.find((a) => a.id === val);
+              if (selected) {
+                setInstitution(selected.institution || selected.name);
+              }
+            }}
+            onRegister={() => {
+              setAccountRegisterTarget("primary");
+              setShowAccountRegister(true);
+            }}
+            disabled={accountsLoading || !subCategory}
+            allowNone={false}
+            filterAccounts={(acc) => acc.kind === "investment"}
+            ariaLabel={tTx("stockAccountLabel")}
+          />
+        ) : (
+          <AccountSelect
+            accounts={accounts}
+            value={accountId}
+            onChange={(val) => {
+              pickAccount(val);
+              const selected = accounts.find((a) => a.id === val);
+              if (selected) {
+                setInstitution(selected.institution || selected.name);
+              }
+            }}
+            onRegister={() => {
+              setAccountRegisterTarget("primary");
+              setShowAccountRegister(true);
+            }}
+            disabled={accountsLoading || !subCategory}
+            allowNone={false}
+            placeholder={tTx("stockAccountPlaceholder")}
+            variant="field"
+            filterAccounts={(acc) => acc.kind === "investment"}
+          />
+        )}
         {accountId && accountId !== ACCOUNT_NONE && (
           <label className="flex items-center gap-1.5 mt-2 text-xs text-gray-500 dark:text-gray-400 cursor-pointer select-none">
             <input
@@ -2325,6 +2564,27 @@ export default function TransactionModal({
     </div>
   );
 
+  const primaryAccountButtonField =
+    useAccountButtons && !moveTab && !isTransfer && !isStock && !isSettlement && (
+      <div>
+        <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+          {tTx("paymentAccount")}
+        </label>
+        <AccountButtonPicker
+          accounts={accounts}
+          value={accountId}
+          onChange={pickAccount}
+          onRegister={() => {
+            setAccountRegisterTarget("primary");
+            setShowAccountRegister(true);
+          }}
+          disabled={accountsLoading}
+          allowNone={true}
+          ariaLabel={tTx("paymentAccount")}
+        />
+      </div>
+    );
+
   const detailFields = () => {
     if (isTransfer) {
       // Internal transfers are named after their accounts, so only the note is offered.
@@ -2469,7 +2729,8 @@ export default function TransactionModal({
               <X className="h-5 w-5" />
             </button>
           </div>
-          {(allowCurrencyPick || (!isTransfer && !isStock)) && (
+          {(allowCurrencyPick ||
+            (!useAccountButtons && !isTransfer && !isStock && !isSettlement)) && (
             <div className="flex items-center gap-2 min-w-0">
               {allowCurrencyPick && onCurrencyChange && (
                 <div className="flex shrink-0 rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
@@ -2493,7 +2754,7 @@ export default function TransactionModal({
                   ))}
                 </div>
               )}
-              {!isTransfer && !isStock && !isSettlement && (
+              {!useAccountButtons && !isTransfer && !isStock && !isSettlement && (
                 <div className="min-w-0 flex-1">
                   <AccountSelect
                     accounts={accounts}
@@ -3143,23 +3404,6 @@ export default function TransactionModal({
                   ariaLabel={tTx("moveKind")}
                 />
               </div>
-              {moveKind === MOVE_KIND_ACCOUNT && ledgerTransfersAvailable && (
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-                    {tTx("moveDestination")}
-                  </label>
-                  <Segmented
-                    value={moveDestination}
-                    options={[
-                      { value: "personal" as const, label: tTx("moveDestinationPersonal") },
-                      { value: "shared" as const, label: tTx("moveDestinationShared") },
-                    ]}
-                    onChange={handleMoveDestinationChange}
-                    ariaLabel={tTx("moveDestination")}
-                    disabled={isEditing && isLedgerTransfer}
-                  />
-                </div>
-              )}
             </div>
           ) : categoryPickerMode === "buttons" ? (
             <CategoryButtonFlow
@@ -3206,7 +3450,8 @@ export default function TransactionModal({
             </>
           )}
 
-          <div ref={afterCategoryRef} className="scroll-mt-3">
+          <div ref={afterCategoryRef} className="scroll-mt-3 space-y-3">
+            {primaryAccountButtonField}
             {detailFields()}
           </div>
 

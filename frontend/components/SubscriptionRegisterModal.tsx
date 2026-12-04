@@ -4,12 +4,15 @@ import { Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import AccountButtonPicker from "@/components/AccountButtonPicker";
 import AccountRegisterModal from "@/components/AccountRegisterModal";
 import AccountSelect, { ACCOUNT_NONE } from "@/components/AccountSelect";
+import CategoryButtonFlow from "@/components/CategoryButtonFlow";
 import CategorySelect from "@/components/CategorySelect";
 import DayPicker from "@/components/DayPicker";
 import OnboardingScreenshotScan from "@/components/OnboardingScreenshotScan";
 import SubCategorySelect from "@/components/SubCategorySelect";
+import { hasCachedCategoryPickerMode, useCategoryPickerMode } from "@/lib/category-picker-mode";
 import {
   AccountType,
   BillingCycle,
@@ -129,6 +132,11 @@ export default function SubscriptionRegisterModal({
   const [counterAccountId, setCounterAccountId] = useState(ACCOUNT_NONE);
   const [merchant, setMerchant] = useState("");
   const [showAccountRegister, setShowAccountRegister] = useState(false);
+  const [accountRegisterTarget, setAccountRegisterTarget] = useState<
+    "primary" | "counter"
+  >("primary");
+  const categoryPickerMode = useCategoryPickerMode();
+  const useButtonPickers = categoryPickerMode === "buttons";
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -299,10 +307,16 @@ export default function SubscriptionRegisterModal({
   }, [accountDefaults, accounts, currency, editing, scopeChanged, accountContextKey]);
 
   useEffect(() => {
-    if (editing) return;
+    if (editing && hasCachedCategoryPickerMode()) return;
     fetchUserSettings()
-      .then((s) => setHasGeminiKey(Boolean(s.has_effective_gemini_key ?? s.has_gemini_key)))
-      .catch(() => setHasGeminiKey(false));
+      .then((s) => {
+        if (!editing) {
+          setHasGeminiKey(Boolean(s.has_effective_gemini_key ?? s.has_gemini_key));
+        }
+      })
+      .catch(() => {
+        if (!editing) setHasGeminiKey(false);
+      });
   }, [editing]);
 
   useEffect(() => {
@@ -977,36 +991,54 @@ export default function SubscriptionRegisterModal({
             </>
           )}
 
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-              {tTx("category")}
-            </label>
-            <CategorySelect
+          {useButtonPickers ? (
+            <CategoryButtonFlow
               categories={categoryOptions}
-              value={category}
-              onChange={(next) => {
+              subCategories={subCategoryOptions}
+              category={category}
+              subCategory={subCategory}
+              onCategoryChange={(next) => {
                 setCategory(next);
                 setSubCategory("");
               }}
-              onAdd={handleAddCategory}
+              onSubCategoryChange={setSubCategory}
+              onAddCategory={handleAddCategory}
+              onAddSubCategory={handleAddSubCategory}
             />
-          </div>
+          ) : (
+            <>
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+                  {tTx("category")}
+                </label>
+                <CategorySelect
+                  categories={categoryOptions}
+                  value={category}
+                  onChange={(next) => {
+                    setCategory(next);
+                    setSubCategory("");
+                  }}
+                  onAdd={handleAddCategory}
+                />
+              </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-              {tTx("subCategory")}
-            </label>
-            <SubCategorySelect
-              options={subCategoryOptions}
-              value={subCategory}
-              onChange={setSubCategory}
-              onAdd={handleAddSubCategory}
-              disabled={!category}
-              placeholder={
-                category ? tTx("selectSubCategory") : tTx("selectSubCategoryFirst")
-              }
-            />
-          </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+                  {tTx("subCategory")}
+                </label>
+                <SubCategorySelect
+                  options={subCategoryOptions}
+                  value={subCategory}
+                  onChange={setSubCategory}
+                  onAdd={handleAddSubCategory}
+                  disabled={!category}
+                  placeholder={
+                    category ? tTx("selectSubCategory") : tTx("selectSubCategoryFirst")
+                  }
+                />
+              </div>
+            </>
+          )}
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -1054,50 +1086,122 @@ export default function SubscriptionRegisterModal({
           )}
 
           {isTransfer ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {tTx("fromAccount")}
-                </label>
-                <AccountSelect
-                  accounts={transferFromAccounts}
-                  value={accountId}
-                  onChange={pickAccount}
-                  onRegister={() => setShowAccountRegister(true)}
-                  allowNone={false}
-                  placeholder={tTx("selectFromAccount")}
-                  variant="field"
-                />
+            useButtonPickers ? (
+              <div className="space-y-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+                    {tTx("fromAccount")}
+                  </label>
+                  <AccountButtonPicker
+                    accounts={transferFromAccounts}
+                    value={accountId}
+                    onChange={(nextId) => {
+                      pickAccount(nextId);
+                      if (nextId && nextId === counterAccountId) {
+                        setCounterAccountId(ACCOUNT_NONE);
+                      }
+                    }}
+                    onRegister={() => {
+                      setAccountRegisterTarget("primary");
+                      setShowAccountRegister(true);
+                    }}
+                    allowNone={false}
+                    ariaLabel={tTx("fromAccount")}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+                    {tTx("toAccount")}
+                  </label>
+                  <AccountButtonPicker
+                    accounts={transferToAccounts}
+                    value={counterAccountId}
+                    onChange={setCounterAccountId}
+                    onRegister={() => {
+                      setAccountRegisterTarget("counter");
+                      setShowAccountRegister(true);
+                    }}
+                    allowNone={false}
+                    filterAccounts={(a) => a.id !== accountId}
+                    ariaLabel={tTx("toAccount")}
+                  />
+                </div>
               </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {tTx("toAccount")}
-                </label>
-                <AccountSelect
-                  accounts={transferToAccounts}
-                  value={counterAccountId}
-                  onChange={setCounterAccountId}
-                  onRegister={() => setShowAccountRegister(true)}
-                  allowNone={false}
-                  placeholder={tTx("selectToAccount")}
-                  variant="field"
-                />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+                    {tTx("fromAccount")}
+                  </label>
+                  <AccountSelect
+                    accounts={transferFromAccounts}
+                    value={accountId}
+                    onChange={(nextId) => {
+                      pickAccount(nextId);
+                      if (nextId && nextId === counterAccountId) {
+                        setCounterAccountId(ACCOUNT_NONE);
+                      }
+                    }}
+                    onRegister={() => {
+                      setAccountRegisterTarget("primary");
+                      setShowAccountRegister(true);
+                    }}
+                    allowNone={false}
+                    placeholder={tTx("selectFromAccount")}
+                    variant="field"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+                    {tTx("toAccount")}
+                  </label>
+                  <AccountSelect
+                    accounts={transferToAccounts}
+                    value={counterAccountId}
+                    onChange={setCounterAccountId}
+                    onRegister={() => {
+                      setAccountRegisterTarget("counter");
+                      setShowAccountRegister(true);
+                    }}
+                    allowNone={false}
+                    placeholder={tTx("selectToAccount")}
+                    variant="field"
+                    filterAccounts={(a) => a.id !== accountId}
+                  />
+                </div>
               </div>
-            </div>
+            )
           ) : (
             <div>
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
                 {t("paymentAccount")}
               </label>
-              <AccountSelect
-                accounts={accounts}
-                value={accountId}
-                onChange={pickAccount}
-                onRegister={() => setShowAccountRegister(true)}
-                allowNone={false}
-                placeholder={t("selectPaymentAccount")}
-                variant="field"
-              />
+              {useButtonPickers ? (
+                <AccountButtonPicker
+                  accounts={accounts}
+                  value={accountId}
+                  onChange={pickAccount}
+                  onRegister={() => {
+                    setAccountRegisterTarget("primary");
+                    setShowAccountRegister(true);
+                  }}
+                  allowNone={false}
+                  ariaLabel={t("paymentAccount")}
+                />
+              ) : (
+                <AccountSelect
+                  accounts={accounts}
+                  value={accountId}
+                  onChange={pickAccount}
+                  onRegister={() => {
+                    setAccountRegisterTarget("primary");
+                    setShowAccountRegister(true);
+                  }}
+                  allowNone={false}
+                  placeholder={t("selectPaymentAccount")}
+                  variant="field"
+                />
+              )}
             </div>
           )}
 
@@ -1366,7 +1470,11 @@ export default function SubscriptionRegisterModal({
           onClose={() => setShowAccountRegister(false)}
           onCreated={(created) => {
             setAccounts((prev) => [...prev, created]);
-            pickAccount(created.id);
+            if (accountRegisterTarget === "counter") {
+              setCounterAccountId(created.id);
+            } else {
+              pickAccount(created.id);
+            }
             setShowAccountRegister(false);
           }}
         />
