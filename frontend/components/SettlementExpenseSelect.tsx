@@ -2,13 +2,26 @@
 
 import { CalendarDays, Check, ChevronDown, Receipt, Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  forwardRef,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 
 import DayPicker from "@/components/DayPicker";
 import { AccountType, Currency, SettleableExpense, formatAmount } from "@/lib/api";
 import { translateCategory, translateSubCategory } from "@/lib/category-i18n";
 import { merchantLabel, realMerchant } from "@/lib/merchant";
 import { dayKey, formatDayLabel, isoDayKey, parseDate } from "@/lib/date";
+import { useEscapeKey } from "@/lib/useEscapeKey";
+
+export interface SettlementExpenseSelectHandle {
+  open: () => void;
+}
 
 interface Props {
   options: SettleableExpense[];
@@ -36,15 +49,19 @@ function formatOptionLabel(
   return `${dateStr} · ${merchant} · ${tCommon("remaining", { amount: remaining })}`;
 }
 
-export default function SettlementExpenseSelect({
-  options,
-  value,
-  onChange,
-  currency,
-  disabled = false,
-  ledgers,
-  defaultLedger,
-}: Props) {
+const SettlementExpenseSelect = forwardRef<SettlementExpenseSelectHandle, Props>(
+  function SettlementExpenseSelect(
+    {
+      options,
+      value,
+      onChange,
+      currency,
+      disabled = false,
+      ledgers,
+      defaultLedger,
+    },
+    forwardedRef
+  ) {
   const locale = useLocale();
   const tCommon = useTranslations("common");
   const tSettlement = useTranslations("settlement");
@@ -58,7 +75,21 @@ export default function SettlementExpenseSelect({
   const [open, setOpen] = useState(false);
   const [filterDate, setFilterDate] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const ref = useRef<HTMLDivElement>(null);
+  const pressStartedOnBackdrop = useRef(false);
+  const sheetTitleId = useId();
+
+  useEscapeKey(() => setOpen(false), open);
+
+  useImperativeHandle(
+    forwardedRef,
+    () => ({
+      open: () => {
+        if (disabled) return;
+        setOpen(true);
+      },
+    }),
+    [disabled]
+  );
 
   const selected = options.find((o) => o.id === value);
   const [pickedLedger, setPickedLedger] = useState<AccountType | null>(null);
@@ -86,19 +117,6 @@ export default function SettlementExpenseSelect({
     });
   }, [sortedOptions, ledgers, ledger, filterDate, query, tCategories, tSubCategories]);
 
-  useEffect(() => {
-    function onClickOutside(e: MouseEvent) {
-      const target = e.target as Element;
-      // The calendar opens in a popover outside this box; clicking in it is not "outside".
-      if (target.closest?.("[data-radix-popper-content-wrapper]")) return;
-      if (ref.current && !ref.current.contains(target)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
-  }, []);
-
   function handleDateChange(day: Date) {
     setFilterDate(dayKey(day));
   }
@@ -108,8 +126,172 @@ export default function SettlementExpenseSelect({
     setFilterDate(null);
   }
 
+  const sheetOverlay =
+    open && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-[1px] sm:px-4 sm:pb-4"
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              pressStartedOnBackdrop.current = e.target === e.currentTarget;
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (pressStartedOnBackdrop.current && e.target === e.currentTarget) {
+                setOpen(false);
+              }
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={sheetTitleId}
+              className="flex h-[75dvh] w-full flex-col overflow-hidden rounded-sheet border border-gray-200/80 bg-white shadow-2xl dark:border-white/[0.12] dark:bg-gray-900 sm:max-w-md"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Subtle drag-handle pill */}
+              <div className="flex shrink-0 justify-center pt-2.5 pb-1">
+                <div className="h-1.5 w-12 rounded-full bg-gray-300 dark:bg-gray-700" />
+              </div>
+
+              {/* Sheet header */}
+              <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-2">
+                <h3
+                  id={sheetTitleId}
+                  className="text-base font-bold tracking-tight text-gray-900 dark:text-white"
+                >
+                  {tTx("settlementExpense")}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label={tCommon("close")}
+                  className="-mr-2 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-control text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Fixed toolbar: ledger tabs, calendar filter, search */}
+              <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-gray-100 px-4 pb-3 dark:border-gray-800">
+                {ledgers && ledgers.length > 1 && (
+                  <div className="flex shrink-0 rounded-lg bg-gray-100 p-0.5 dark:bg-gray-800">
+                    {ledgers.map((l) => (
+                      <button
+                        key={l}
+                        type="button"
+                        onClick={() => setPickedLedger(l)}
+                        className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                          ledger === l
+                            ? "bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white"
+                            : "text-gray-500 dark:text-gray-400"
+                        }`}
+                      >
+                        {tAccountType(l)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <DayPicker
+                  value={filterDate ? parseDate(filterDate) : new Date()}
+                  onChange={handleDateChange}
+                  locale={locale}
+                  trigger={
+                    <button
+                      type="button"
+                      className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                        filterDate
+                          ? "bg-blue-500 text-white"
+                          : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                      }`}
+                    >
+                      <CalendarDays className="h-4 w-4" />
+                      {tCommon("date")}
+                    </button>
+                  }
+                />
+                {filterDate && (
+                  <button
+                    type="button"
+                    onClick={clearDateFilter}
+                    className="flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-600 dark:bg-blue-500/10 dark:text-blue-400"
+                  >
+                    {formatDayLabel(new Date(`${filterDate}T00:00:00`), locale)}
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+                <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
+                  {tCommon("latestFirst")} · {tCommon("count", { count: filteredOptions.length })}
+                </span>
+                <div className="relative basis-full">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500 dark:text-gray-400" />
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={tSettlement("searchPlaceholder")}
+                    className="w-full rounded-control bg-gray-100 py-2 pl-9 pr-3 text-base text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white dark:placeholder:text-gray-400 sm:text-sm"
+                  />
+                </div>
+              </div>
+
+              {/* Scrollable expense list filling remaining height */}
+              <div className="min-h-0 flex-1 overflow-y-auto pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                {filteredOptions.length === 0 ? (
+                  <p className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                    {filterDate
+                      ? tSettlement("noExpensesOnDate")
+                      : query.trim()
+                        ? tSettlement("noExpensesMatch")
+                        : tSettlement("noExpenses")}
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-gray-100 py-1 dark:divide-gray-800">
+                    {filteredOptions.map((exp) => (
+                      <li key={exp.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onChange(exp.id);
+                            setOpen(false);
+                          }}
+                          className="flex w-full items-start gap-2.5 px-4 py-3 text-left transition-colors hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-800/80 dark:active:bg-gray-800"
+                        >
+                          <Receipt className="mt-0.5 h-5 w-5 shrink-0 text-gray-500 dark:text-gray-400" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-gray-900 dark:text-white">
+                              {label(exp)}
+                            </p>
+                            <p className="truncate text-xs text-gray-500 dark:text-gray-400">
+                              {formatDayLabel(new Date(exp.date), locale)} ·{" "}
+                              {translateCategory(exp.category, tCategories)} ›{" "}
+                              {translateSubCategory(exp.sub_category, tSubCategories)} ·{" "}
+                              {tCommon("original")}{" "}
+                              {formatAmount(exp.amount, currency)}
+                              {exp.settled_amount > 0 &&
+                                ` · ${tCommon("settled")} ${formatAmount(exp.settled_amount, currency)}`}
+                            </p>
+                            <p className="text-xs font-semibold tabular-nums text-red-500">
+                              {tCommon("remainingAmount")}{" "}
+                              {formatAmount(exp.remaining_amount, currency)}
+                            </p>
+                          </div>
+                          {value === exp.id && (
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" />
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
+
   return (
-    <div ref={ref} className="relative">
+    <div className="relative">
       <button
         type="button"
         disabled={disabled}
@@ -131,121 +313,9 @@ export default function SettlementExpenseSelect({
         <ChevronDown className="h-4 w-4 text-gray-500 dark:text-gray-400 shrink-0" />
       </button>
 
-      {open && (
-        <div className="absolute z-20 mt-2 w-full rounded-xl bg-white dark:bg-gray-800 shadow-lg ring-1 ring-black/5 dark:ring-white/10 overflow-hidden">
-          {/* Toolbar: ledger tabs, calendar filter, search */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 dark:border-gray-700 px-3 py-2">
-            {ledgers && ledgers.length > 1 && (
-              <div className="flex shrink-0 rounded-lg bg-gray-100 dark:bg-gray-900 p-0.5">
-                {ledgers.map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => setPickedLedger(l)}
-                    className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
-                      ledger === l
-                        ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-                        : "text-gray-500 dark:text-gray-400"
-                    }`}
-                  >
-                    {tAccountType(l)}
-                  </button>
-                ))}
-              </div>
-            )}
-            <DayPicker
-              value={filterDate ? parseDate(filterDate) : new Date()}
-              onChange={handleDateChange}
-              locale={locale}
-              trigger={
-                <button
-                  type="button"
-                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                    filterDate
-                      ? "bg-blue-500 text-white"
-                      : "bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                  }`}
-                >
-                  <CalendarDays className="h-4 w-4" />
-                  {tCommon("date")}
-                </button>
-              }
-            />
-            {filterDate && (
-              <button
-                type="button"
-                onClick={clearDateFilter}
-                className="flex items-center gap-1 rounded-lg bg-blue-50 dark:bg-blue-500/10 px-2.5 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400"
-              >
-                {formatDayLabel(new Date(`${filterDate}T00:00:00`), locale)}
-                <X className="h-3 w-3" />
-              </button>
-            )}
-            <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
-              {tCommon("latestFirst")} · {tCommon("count", { count: filteredOptions.length })}
-            </span>
-            <div className="relative basis-full">
-              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-500 dark:text-gray-400" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={tSettlement("searchPlaceholder")}
-                className="w-full rounded-lg bg-gray-100 dark:bg-gray-900 py-1.5 pl-8 pr-2.5 text-base sm:text-xs text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="max-h-52 overflow-auto">
-            {filteredOptions.length === 0 ? (
-              <p className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
-                {filterDate
-                  ? tSettlement("noExpensesOnDate")
-                  : query.trim()
-                    ? tSettlement("noExpensesMatch")
-                    : tSettlement("noExpenses")}
-              </p>
-            ) : (
-              <ul className="py-1">
-                {filteredOptions.map((exp) => (
-                  <li key={exp.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onChange(exp.id);
-                        setOpen(false);
-                      }}
-                      className="w-full flex items-start gap-2 px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                    >
-                      <Receipt className="h-5 w-5 text-gray-500 dark:text-gray-400 shrink-0 mt-0.5" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium truncate">
-                          {label(exp)}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                          {formatDayLabel(new Date(exp.date), locale)} ·{" "}
-                          {translateCategory(exp.category, tCategories)} ›{" "}
-                          {translateSubCategory(exp.sub_category, tSubCategories)} ·{" "}
-                          {tCommon("original")}{" "}
-                          {formatAmount(exp.amount, currency)}
-                          {exp.settled_amount > 0 &&
-                            ` · ${tCommon("settled")} ${formatAmount(exp.settled_amount, currency)}`}
-                        </p>
-                        <p className="text-xs font-semibold text-red-500">
-                          {tCommon("remainingAmount")}{" "}
-                          {formatAmount(exp.remaining_amount, currency)}
-                        </p>
-                      </div>
-                      {value === exp.id && (
-                        <Check className="h-4 w-4 text-blue-500 shrink-0" />
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      )}
+      {sheetOverlay}
     </div>
   );
-}
+});
+
+export default SettlementExpenseSelect;
