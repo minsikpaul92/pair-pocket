@@ -613,6 +613,9 @@ export interface TransactionFilters {
   sub_category?: string;
   merchant?: string;
   institution?: string;
+  q?: string;
+  limit?: number;
+  offset?: number;
 }
 
 export async function fetchTransactions(
@@ -629,6 +632,9 @@ export async function fetchTransactions(
   if (filters.sub_category) params.set("sub_category", filters.sub_category);
   if (filters.merchant) params.set("merchant", filters.merchant);
   if (filters.institution) params.set("institution", filters.institution);
+  if (filters.q) params.set("q", filters.q);
+  if (filters.limit !== undefined) params.set("limit", String(filters.limit));
+  if (filters.offset !== undefined) params.set("offset", String(filters.offset));
 
   const res = await apiFetch(
     `${API_BASE_URL}/api/transactions?${params.toString()}`,

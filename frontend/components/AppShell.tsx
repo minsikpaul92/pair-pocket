@@ -1571,6 +1571,7 @@ export default function AppShell({ user, onLogout }: Props) {
               presets={presets}
               transactions={listPeriod ? chartListTxs : transactions}
               pendingOccurrences={listPeriod ? [] : pendingOccurrences}
+              refreshKey={version}
               onEditTransaction={openEdit}
               onAddTransaction={() => openModal(new Date())}
               onDeleted={bumpVersion}

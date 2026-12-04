@@ -299,7 +299,16 @@
     "searchMerchantOrNote": "사용처 / 노트 검색",
     "autocomplete": "자동완성",
     "total": "합계",
-    "count": "· {count}건"
+    "count": "· {count}건",
+    "period": "기간",
+    "periodMonth": "월별",
+    "period3m": "3개월",
+    "period6m": "6개월",
+    "periodAll": "전체",
+    "searchInMonthHint": "선택한 월에서 검색 중",
+    "searchAllTime": "전체 기간에서 검색",
+    "loadMore": "더 보기",
+    "loadingMore": "불러오는 중..."
   },
   "transaction": {
     "settleThis": "이 지출 정산하기",
@@ -1501,6 +1510,10 @@
   },
   "whatsNew": {
     "items": {
+      "listPeriodAndSearch": {
+        "title": "내역 기간 필터와 전체 기간 검색",
+        "description": "내역 화면에서 월별, 3개월, 6개월, 전체 기간을 골라 과거 거래를 한눈에 볼 수 있어요. 사용처, 메모, 영수증 품목까지 전체 기간에서 검색하고 더 보기로 이전 내역을 이어서 불러올 수 있습니다."
+      },
       "defaultCountry": {
         "title": "기본 국가 선택과 깔끔해진 개인 화면",
         "description": "온보딩과 설정에서 기본 국가를 고르면 가장 자주 쓰는 가계부와 통화로 바로 열려요. 파트너나 두 번째 국가가 없을 때는 쓰지 않는 전환 버튼이 보이지 않아 화면이 더 깔끔해졌습니다."

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Plus, Search } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Loader2, Plus, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -21,6 +21,7 @@ import {
   accountPickerLabel,
   effectiveExpenseAmount,
   fetchAccounts,
+  fetchTransactions,
   FinancialAccount,
   formatAmount,
   hasSettlement,
@@ -33,7 +34,7 @@ import {
 import { translateCategory, translateSubCategory } from "@/lib/category-i18n";
 import { currencyFlag } from "@/lib/locale-countries";
 import { merchantLabel, realMerchant } from "@/lib/merchant";
-import { parseDate } from "@/lib/date";
+import { dayKey, parseDate } from "@/lib/date";
 import { translateError } from "@/lib/errors";
 import { translateSubscriptionSource } from "@/lib/subscription-i18n";
 
@@ -62,6 +63,7 @@ interface Props {
   initialSubCategoryFilter?: string;
   fromExpenseChart?: boolean;
   onBackToDashboard?: () => void;
+  refreshKey?: number;
 }
 
 export type UnifiedListItem =
@@ -93,6 +95,24 @@ export type UnifiedListItem =
       occ: SubscriptionOccurrence;
     };
 
+type ListPeriod = "month" | "3m" | "6m" | "all";
+const PERIOD_OPTIONS: ListPeriod[] = ["month", "3m", "6m", "all"];
+const REMOTE_PAGE_SIZE = 100;
+
+function periodDateRange(
+  period: ListPeriod
+): { start: string; end: string } | null {
+  if (period !== "3m" && period !== "6m") return null;
+  const months = period === "3m" ? 3 : 6;
+  const today = new Date();
+  const start = new Date(
+    today.getFullYear(),
+    today.getMonth() - months,
+    today.getDate()
+  );
+  return { start: dayKey(start), end: dayKey(today) };
+}
+
 type TypeFilter = "all" | TransactionType | "move";
 const TYPE_TABS: TypeFilter[] = ["all", "expense", "income", "move"];
 type SortKey =
@@ -105,11 +125,13 @@ type SortKey =
   | "amount";
 type SortDir = "asc" | "desc";
 
-function formatDay(iso: string): string {
+function formatDay(iso: string, includeYear = false): string {
   const d = parseDate(iso);
-  return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(
-    d.getDate()
-  ).padStart(2, "0")}`;
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  if (!includeYear) return `${mm}.${dd}`;
+  const yy = String(d.getFullYear()).slice(-2);
+  return `${yy}.${mm}.${dd}`;
 }
 
 /** The Settle/Move tab holds what is neither spending nor income; All holds everything. */
@@ -138,6 +160,7 @@ export default function ListView({
   initialSubCategoryFilter,
   fromExpenseChart = false,
   onBackToDashboard,
+  refreshKey = 0,
 }: Props) {
   const locale = useLocale();
   const tList = useTranslations("list");
@@ -182,25 +205,110 @@ export default function ListView({
     };
   }, [accountType]);
 
+  const [period, setPeriod] = useState<ListPeriod>("month");
   const [merchantQuery, setMerchantQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [localTxs, setLocalTxs] = useState<Transaction[] | null>(null);
+  const [remoteTxs, setRemoteTxs] = useState<Transaction[]>([]);
+  const [remoteLoading, setRemoteLoading] = useState(false);
+  const [remoteLoadingMore, setRemoteLoadingMore] = useState(false);
+  const [remoteHasMore, setRemoteHasMore] = useState(false);
 
+  const isRemotePeriod = period !== "month";
+  const showYear = isRemotePeriod || fromExpenseChart;
   const showCurrencyCol = scope === "ALL";
-  const visibleTxs = localTxs ?? transactions;
+  const visibleTxs = isRemotePeriod ? remoteTxs : (localTxs ?? transactions);
 
   useEffect(() => {
     setLocalTxs(null);
   }, [transactions]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(merchantQuery.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [merchantQuery]);
+
+  useEffect(() => {
+    if (period === "month") {
+      setRemoteLoading(false);
+      setRemoteLoadingMore(false);
+      setRemoteHasMore(false);
+      return;
+    }
+    let cancelled = false;
+    setRemoteLoading(true);
+    setRemoteHasMore(false);
+    const range = periodDateRange(period);
+    fetchTransactions({
+      accountType,
+      currency: scope === "ALL" ? undefined : scope,
+      ...(range ?? {}),
+      q: debouncedQuery || undefined,
+      limit: REMOTE_PAGE_SIZE,
+      offset: 0,
+    })
+      .then((rows) => {
+        if (cancelled) return;
+        setRemoteTxs(rows);
+        setRemoteHasMore(rows.length === REMOTE_PAGE_SIZE);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setRemoteTxs([]);
+        setRemoteHasMore(false);
+      })
+      .finally(() => {
+        if (!cancelled) setRemoteLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [period, scope, accountType, debouncedQuery, refreshKey]);
+
+  async function handleLoadMore() {
+    if (!isRemotePeriod || remoteLoadingMore || !remoteHasMore) return;
+    setRemoteLoadingMore(true);
+    try {
+      const range = periodDateRange(period);
+      const more = await fetchTransactions({
+        accountType,
+        currency: scope === "ALL" ? undefined : scope,
+        ...(range ?? {}),
+        q: debouncedQuery || undefined,
+        limit: REMOTE_PAGE_SIZE,
+        offset: remoteTxs.length,
+      });
+      setRemoteTxs((prev) => {
+        const seen = new Set(prev.map((t) => t.id));
+        const next = [...prev];
+        for (const row of more) {
+          if (!seen.has(row.id)) next.push(row);
+        }
+        return next;
+      });
+      setRemoteHasMore(more.length === REMOTE_PAGE_SIZE);
+    } catch (err) {
+      window.alert(translateError(err, tErrors, "fetchTransactions"));
+    } finally {
+      setRemoteLoadingMore(false);
+    }
+  }
+
   async function handleDelete(tx: Transaction) {
     if (!window.confirm(tTx("deleteConfirm"))) return;
     try {
       await deleteTransaction(tx.id);
-      setLocalTxs((prev) =>
-        (prev ?? transactions).filter((t) => t.id !== tx.id)
-      );
+      if (isRemotePeriod) {
+        setRemoteTxs((prev) => prev.filter((t) => t.id !== tx.id));
+      } else {
+        setLocalTxs((prev) =>
+          (prev ?? transactions).filter((t) => t.id !== tx.id)
+        );
+      }
       onDeleted?.();
     } catch (err) {
       window.alert(translateError(err, tErrors, "deleteTransaction"));
@@ -224,27 +332,29 @@ export default function ListView({
         tx,
       });
     }
-    for (const occ of pendingOccurrences) {
-      const merchantName =
-        occ.subscription_name || occ.merchant || tSub("defaultName");
-      const categoryName = occ.category || "Subscriptions";
-      items.push({
-        id: `pending-${occ.id}`,
-        kind: "pending",
-        date: occ.due_date,
-        currency: occ.currency,
-        category: categoryName,
-        sub_category: occ.sub_category,
-        merchant: merchantName,
-        type: "expense",
-        amount: occ.amount,
-        effectiveAmount: occ.amount,
-        isDueOrPast: isSubscriptionDueOrPast(occ.due_date),
-        occ,
-      });
+    if (!isRemotePeriod) {
+      for (const occ of pendingOccurrences) {
+        const merchantName =
+          occ.subscription_name || occ.merchant || tSub("defaultName");
+        const categoryName = occ.category || "Subscriptions";
+        items.push({
+          id: `pending-${occ.id}`,
+          kind: "pending",
+          date: occ.due_date,
+          currency: occ.currency,
+          category: categoryName,
+          sub_category: occ.sub_category,
+          merchant: merchantName,
+          type: "expense",
+          amount: occ.amount,
+          effectiveAmount: occ.amount,
+          isDueOrPast: isSubscriptionDueOrPast(occ.due_date),
+          occ,
+        });
+      }
     }
     return items;
-  }, [visibleTxs, pendingOccurrences, tSub]);
+  }, [visibleTxs, isRemotePeriod, pendingOccurrences, tSub]);
 
   /** Items that belong to the open tab; the category lists follow it. */
   const tabItems = useMemo(
@@ -353,11 +463,19 @@ export default function ListView({
         item.sub_category !== subCategoryFilter
       )
         return false;
-      if (q) {
+      if (q && !(isRemotePeriod && q === debouncedQuery.toLowerCase())) {
         const merchantMatch = item.merchant.toLowerCase().includes(q);
         const noteMatch =
           item.kind === "transaction" &&
           Boolean(item.tx.note?.toLowerCase().includes(q));
+        const instMatch =
+          item.kind === "transaction" &&
+          Boolean(item.tx.institution?.toLowerCase().includes(q));
+        const itemMatch =
+          item.kind === "transaction" &&
+          Boolean(item.tx.items?.some((it) => it.name.toLowerCase().includes(q)));
+        const rawCatMatch = item.category.toLowerCase().includes(q);
+        const rawSubMatch = (item.sub_category || "").toLowerCase().includes(q);
         const catMatch = translateCategory(item.category, tCategories)
           .toLowerCase()
           .includes(q);
@@ -367,7 +485,17 @@ export default function ListView({
         )
           .toLowerCase()
           .includes(q);
-        if (!merchantMatch && !noteMatch && !catMatch && !subMatch) return false;
+        if (
+          !merchantMatch &&
+          !noteMatch &&
+          !instMatch &&
+          !itemMatch &&
+          !rawCatMatch &&
+          !rawSubMatch &&
+          !catMatch &&
+          !subMatch
+        )
+          return false;
       }
       return true;
     });
@@ -378,6 +506,8 @@ export default function ListView({
     categoryFilter,
     subCategoryFilter,
     merchantQuery,
+    isRemotePeriod,
+    debouncedQuery,
     tCategories,
     tSubCategories,
   ]);
@@ -513,6 +643,37 @@ export default function ListView({
           </button>
         </div>
       )}
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div
+          role="group"
+          aria-label={tList("period")}
+          className="seg-track grid w-full grid-cols-4 sm:inline-flex sm:w-auto sm:shrink-0"
+        >
+          {PERIOD_OPTIONS.map((p) => {
+            const labelKey =
+              p === "month"
+                ? "periodMonth"
+                : p === "3m"
+                  ? "period3m"
+                  : p === "6m"
+                    ? "period6m"
+                    : "periodAll";
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPeriod(p)}
+                className={`pressable min-w-0 truncate px-1 py-2 text-xs min-[360px]:text-sm sm:px-3 sm:py-1.5 font-medium whitespace-nowrap ${
+                  period === p ? "seg-thumb" : "seg-item"
+                }`}
+              >
+                {tList(labelKey)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="seg-track grid grid-cols-4 sm:flex sm:shrink-0">
           {TYPE_TABS.map((t) => (
@@ -631,9 +792,31 @@ export default function ListView({
         </div>
       </div>
 
+      {period === "month" && merchantQuery.trim().length > 0 && (
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-gray-100/80 dark:bg-gray-800/70 px-3 py-2 text-xs">
+          <span className="min-w-0 truncate text-gray-600 dark:text-gray-300">
+            {tList("searchInMonthHint")}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setDebouncedQuery(merchantQuery.trim());
+              setPeriod("all");
+            }}
+            className="pressable btn-raised shrink-0 whitespace-nowrap rounded-lg bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 px-2.5 py-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-gray-600 transition-colors"
+          >
+            {tList("searchAllTime")}
+          </button>
+        </div>
+      )}
+
       <div className="mt-4 card-inset overflow-hidden flex flex-col max-h-[32rem]">
         <ul className="divide-y divide-gray-100 dark:divide-gray-700 flex-1 overflow-y-auto min-h-0">
-          {sorted.length === 0 ? (
+          {isRemotePeriod && remoteLoading ? (
+            <li className="px-4 py-12 text-center text-gray-500 dark:text-gray-400 text-sm">
+              <Loader2 className="mx-auto h-5 w-5 animate-spin text-blue-500" />
+            </li>
+          ) : sorted.length === 0 ? (
             <li className="px-4 py-12 text-center text-gray-500 dark:text-gray-400 text-sm">
               {tList("noTransactions")}
             </li>
@@ -657,7 +840,7 @@ export default function ListView({
                           {item.merchant}
                         </p>
                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                          {formatDay(item.date)} · {translateCategory(item.category, tCategories)}
+                          {formatDay(item.date, showYear)} · {translateCategory(item.category, tCategories)}
                           {item.sub_category
                             ? ` › ${translateSubCategory(item.sub_category, tSubCategories)}`
                             : ""}
@@ -712,7 +895,7 @@ export default function ListView({
                           )}
                         </div>
                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                          {formatDay(tx.date)} · {translateCategory(tx.category, tCategories)}
+                          {formatDay(tx.date, showYear)} · {translateCategory(tx.category, tCategories)}
                           {tx.sub_category
                             ? ` › ${translateSubCategory(tx.sub_category, tSubCategories)}`
                             : ""}
@@ -727,7 +910,7 @@ export default function ListView({
                                 tSubCategories,
                                 tCommon("unspecified")
                               ),
-                              date: formatDay(tx.origin.date),
+                              date: formatDay(tx.origin.date, showYear),
                               amount: formatAmount(
                                 tx.origin.amount,
                                 tx.origin.currency
@@ -754,6 +937,25 @@ export default function ListView({
                 </li>
               );
             })
+          )}
+          {isRemotePeriod && !remoteLoading && remoteHasMore && (
+            <li className="px-4 py-3 text-center">
+              <button
+                type="button"
+                onClick={handleLoadMore}
+                disabled={remoteLoadingMore}
+                className="pressable btn-raised inline-flex items-center justify-center gap-1.5 rounded-xl bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 px-4 py-2 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-60 transition-colors whitespace-nowrap"
+              >
+                {remoteLoadingMore && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                )}
+                <span>
+                  {remoteLoadingMore
+                    ? tList("loadingMore")
+                    : tList("loadMore")}
+                </span>
+              </button>
+            </li>
           )}
         </ul>
 
