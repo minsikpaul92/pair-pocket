@@ -116,7 +116,7 @@ export default function DayPicker({
         </button>
         )}
       </PopoverTrigger>
-      <PopoverContent className="z-[110] w-[300px] p-3" align="start">
+      <PopoverContent className="z-[130] w-[300px] p-3" align="start">
         <div className="mb-3 flex items-center justify-between gap-2">
           <Button
             type="button"
