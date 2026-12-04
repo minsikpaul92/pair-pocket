@@ -1,11 +1,16 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Loader2, Plus, Search } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Check, Loader2, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import SwipeableRow from "@/components/SwipeableRow";
 import Dropdown from "@/components/ui/dropdown";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   AccountType,
   CategoryPresets,
@@ -206,6 +211,7 @@ export default function ListView({
   }, [accountType]);
 
   const [period, setPeriod] = useState<ListPeriod>("month");
+  const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
   const [merchantQuery, setMerchantQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("date");
@@ -643,37 +649,6 @@ export default function ListView({
           </button>
         </div>
       )}
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <div
-          role="group"
-          aria-label={tList("period")}
-          className="seg-track grid w-full grid-cols-4 sm:inline-flex sm:w-auto sm:shrink-0"
-        >
-          {PERIOD_OPTIONS.map((p) => {
-            const labelKey =
-              p === "month"
-                ? "periodMonth"
-                : p === "3m"
-                  ? "period3m"
-                  : p === "6m"
-                    ? "period6m"
-                    : "periodAll";
-            return (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPeriod(p)}
-                className={`pressable min-w-0 truncate px-1 py-2 text-xs min-[360px]:text-sm sm:px-3 sm:py-1.5 font-medium whitespace-nowrap ${
-                  period === p ? "seg-thumb" : "seg-item"
-                }`}
-              >
-                {tList(labelKey)}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="seg-track grid grid-cols-4 sm:flex sm:shrink-0">
           {TYPE_TABS.map((t) => (
@@ -778,6 +753,74 @@ export default function ListView({
             </div>
           )}
         </div>
+
+        <Popover open={periodMenuOpen} onOpenChange={setPeriodMenuOpen}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={tList("period")}
+              aria-haspopup="listbox"
+              aria-expanded={periodMenuOpen}
+              className={`pressable btn-raised inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                isRemotePeriod
+                  ? "border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100/80 dark:border-blue-500/40 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950/70"
+                  : "border-gray-200 bg-white text-gray-700 hover:border-gray-300 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-200 dark:hover:border-white/[0.2]"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>
+                {tList(
+                  period === "month"
+                    ? "periodMonth"
+                    : period === "3m"
+                      ? "period3m"
+                      : period === "6m"
+                        ? "period6m"
+                        : "periodAll"
+                )}
+              </span>
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            sideOffset={6}
+            className="z-[130] w-40 p-1.5"
+          >
+            <div role="listbox" aria-label={tList("period")} className="flex flex-col gap-0.5">
+              {PERIOD_OPTIONS.map((p) => {
+                const labelKey =
+                  p === "month"
+                    ? "periodMonth"
+                    : p === "3m"
+                      ? "period3m"
+                      : p === "6m"
+                        ? "period6m"
+                        : "periodAll";
+                const active = period === p;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    onClick={() => {
+                      setPeriod(p);
+                      setPeriodMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                      active
+                        ? "bg-blue-50 text-blue-700 font-semibold dark:bg-blue-950/60 dark:text-blue-300"
+                        : "text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700/60"
+                    }`}
+                  >
+                    <span className="whitespace-nowrap">{tList(labelKey)}</span>
+                    {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+                  </button>
+                );
+              })}
+            </div>
+          </PopoverContent>
+        </Popover>
 
         {onAddTransaction && (
           <button
