@@ -3584,7 +3584,7 @@ export default function TransactionModal({
               type="button"
               disabled={submitting}
               onClick={handleSwitchToRecurring}
-              className="pressable btn-raised w-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-gray-200 dark:border-white/12 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/80 transition-colors disabled:opacity-50"
+              className="pressable btn-raised w-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-800 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/80 transition-colors disabled:opacity-50"
             >
               <span>{tTx("registerAsRecurring")}</span>
               <ArrowUpRight className="h-4 w-4 text-gray-400 shrink-0" aria-hidden />

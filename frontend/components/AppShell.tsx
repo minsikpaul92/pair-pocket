@@ -1491,7 +1491,8 @@ export default function AppShell({ user, onLogout }: Props) {
                 <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white whitespace-nowrap">
                   {tCommon("appName")}
                 </h1>
-                <div className="ml-auto flex items-center">
+                <div className="ml-auto flex items-center gap-2">
+                  <ThemeToggle round />
                   {currentUser.picture ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
