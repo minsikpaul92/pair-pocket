@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Check, ChevronDown, Loader2, SkipForward, Trash2, X, Plus, ImagePlus, Play, RotateCw } from "lucide-react";
+import { ArrowUpRight, Camera, Check, ChevronDown, Loader2, SkipForward, Trash2, X, Plus, ImagePlus, Play, RotateCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatTaxPercent } from "@/lib/canada-tax";
@@ -81,6 +81,7 @@ import {
   fetchAllMerchants,
   lookupMerchant,
   SubscriptionDraft,
+  SubscriptionDraftType,
 } from "@/lib/api";
 import { isSubscriptionEntry, translateCategory, translateSubCategory } from "@/lib/category-i18n";
 import { showToast } from "@/components/ui/toast";
@@ -141,6 +142,8 @@ interface Props {
   onSaved: () => void;
   /** A new entry that repeats (culture > subscription), so it can also become a subscription. */
   onSubscriptionEntry?: (draft: SubscriptionDraft) => void;
+  /** Immediately open the recurring registration modal in-place without leaving the current view. */
+  onDirectSubscription?: (draft: SubscriptionDraft) => void;
   onSelectTransaction?: (tx: Transaction) => void;
   onSelectPendingOccurrence?: (occ: SubscriptionOccurrence) => void;
   onSkipPendingOccurrence?: (occ: SubscriptionOccurrence) => void;
@@ -205,6 +208,7 @@ export default function TransactionModal({
   onClose,
   onSaved,
   onSubscriptionEntry,
+  onDirectSubscription,
   onSelectTransaction,
   onSelectPendingOccurrence,
   onSkipPendingOccurrence,
@@ -298,6 +302,7 @@ export default function TransactionModal({
   >("primary");
   const [accountsLoading, setAccountsLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [alsoRegisterRecurring, setAlsoRegisterRecurring] = useState(false);
   // The date text the scan read when it looked wrong ("" if none); saving waits until it is checked.
   const [dateCheck, setDateCheck] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -1471,8 +1476,26 @@ export default function TransactionModal({
     setSettlesExpenseId("");
     setMerchant("");
     setInstitution("");
+    setAlsoRegisterRecurring(false);
     setError(null);
 
+  }
+
+  function handleSwitchToRecurring(targetType: SubscriptionDraftType) {
+    const numericAmount = parseAmountInput(amount);
+    const draftName = merchant.trim() || note.trim();
+    onDirectSubscription?.({
+      name: draftName,
+      amount: Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : 0,
+      currency: currentCurrency,
+      accountType,
+      accountId: accountId && accountId !== ACCOUNT_NONE ? accountId : null,
+      category,
+      subCategory,
+      date: dateStr,
+      subType: targetType,
+      alreadyLogged: false,
+    });
   }
 
   function handleSettleableChange(id: string) {
@@ -1722,6 +1745,7 @@ export default function TransactionModal({
       note: note.trim() || undefined,
     };
 
+    let directSubDraft: SubscriptionDraft | null = null;
     setSubmitting(true);
     try {
       if (editingTransaction) {
@@ -1744,6 +1768,26 @@ export default function TransactionModal({
         if (
           type === "expense" &&
           !isStock &&
+          alsoRegisterRecurring &&
+          onDirectSubscription
+        ) {
+          directSubDraft = {
+            name: finalMerchant || note.trim(),
+            amount: numericAmount,
+            currency: currentCurrency,
+            accountType,
+            accountId: accountId && accountId !== ACCOUNT_NONE ? accountId : null,
+            category,
+            subCategory,
+            date: dateStr,
+            subType: isSubscriptionEntry(category, subCategory)
+              ? "subscription"
+              : "fixed",
+            alreadyLogged: true,
+          };
+        } else if (
+          type === "expense" &&
+          !isStock &&
           isSubscriptionEntry(category, subCategory) &&
           (finalMerchant || note.trim())
         ) {
@@ -1756,6 +1800,8 @@ export default function TransactionModal({
             category,
             subCategory,
             date: dateStr,
+            subType: "subscription",
+            alreadyLogged: true,
           });
         }
       }
@@ -1782,6 +1828,10 @@ export default function TransactionModal({
       });
 
       if (inQueue) {
+        if (directSubDraft) {
+          onSubscriptionEntry?.(directSubDraft);
+          setAlsoRegisterRecurring(false);
+        }
         // Stay open for the next receipt; the parent closes the modal on onSaved.
         finishQueueStep("saved");
       } else {
@@ -1789,6 +1839,9 @@ export default function TransactionModal({
         setScannedFile(null);
         setParsedQueue([]);
         onSaved();
+        if (directSubDraft) {
+          onDirectSubscription?.(directSubDraft);
+        }
       }
     } catch (err) {
       const message = translateError(
@@ -3503,6 +3556,48 @@ export default function TransactionModal({
             >
               {tTx("settleThis")}
             </button>
+          )}
+
+          {!isEditing && !moveTab && type === "expense" && !isStock && onDirectSubscription && (
+            <div className="rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/70 dark:bg-gray-800/40 p-3 space-y-2.5">
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                  {tTx("switchToRecurring")}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { key: "subscription", label: tTx("handoffSubscription") },
+                      { key: "installment", label: tTx("handoffInstallment") },
+                      { key: "fixed", label: tTx("handoffFixed") },
+                    ] as const
+                  ).map((chip) => (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handleSwitchToRecurring(chip.key)}
+                      className="pressable btn-raised inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-gray-200/90 dark:border-white/12 bg-white dark:bg-gray-800 px-2.5 py-1.5 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/80 transition-colors disabled:opacity-50"
+                    >
+                      <span>{chip.label}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-gray-400 shrink-0" aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="flex items-center gap-2.5 border-t border-gray-200/70 dark:border-white/10 pt-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={alsoRegisterRecurring}
+                  onChange={(e) => setAlsoRegisterRecurring(e.target.checked)}
+                  disabled={submitting}
+                  className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-blue-500 focus:ring-blue-500 shrink-0"
+                />
+                <span className="text-xs font-medium text-gray-700 dark:text-gray-200">
+                  {tTx("alsoRegisterRecurring")}
+                </span>
+              </label>
+            </div>
           )}
 
           <div className="flex gap-2">

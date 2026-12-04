@@ -1858,7 +1858,9 @@ export function monthsBetweenDates(start: Date, end: Date): number {
   );
 }
 
-/** What the subscription form is filled with when an entry looks like a subscription. */
+export type SubscriptionDraftType = "subscription" | "installment" | "fixed";
+
+/** What the subscription form is filled with when an entry is handed off or looks like a subscription. */
 export interface SubscriptionDraft {
   name: string;
   amount: number;
@@ -1867,8 +1869,12 @@ export interface SubscriptionDraft {
   accountId: string | null;
   category: string;
   subCategory: string;
-  /** Day the entry was made; the subscription continues from the next period. */
+  /** Day the entry was made; the subscription continues from the next period unless alreadyLogged is false. */
   date: string;
+  /** Pre-selected recurring type when handed off from expense entry. */
+  subType?: SubscriptionDraftType;
+  /** False when switching directly without saving today's expense first. Defaults to true. */
+  alreadyLogged?: boolean;
 }
 
 /** The same day next month, clamped to the end of a shorter month. */

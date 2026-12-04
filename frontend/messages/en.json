@@ -303,6 +303,11 @@
   },
   "transaction": {
     "settleThis": "Settle this",
+    "switchToRecurring": "Switch to recurring",
+    "handoffSubscription": "Subscription",
+    "handoffInstallment": "Installment",
+    "handoffFixed": "Fixed",
+    "alsoRegisterRecurring": "Also register as recurring",
     "new": "New transaction",
     "edit": "Edit transaction",
     "editSave": "Save changes",
@@ -630,6 +635,7 @@
   },
   "subscriptions": {
     "draftHint": "The entry you just saved covers this period. The first charge is set to next month.",
+    "draftSwitchHint": "Carried over from your expense entry. Review and save.",
     "title": "Fixed expenses",
     "subtitle": "Charges are recorded automatically on due dates · Tap to edit or delete",
     "monthlySubscriptionTotal": "Monthly subscriptions",
@@ -1501,6 +1507,10 @@
   },
   "whatsNew": {
     "items": {
+      "expenseToFixedHandoff": {
+        "title": "Switch from an expense to a recurring bill",
+        "description": "While entering an expense, tap Subscription, Installment, or Fixed to carry over your details without saving a duplicate entry. You can also check the option to save the expense and register it as recurring right away."
+      },
       "defaultCountry": {
         "title": "Default country and cleaner solo view",
         "description": "Pick your default country in onboarding or Settings so the app opens on the ledger and currency you use most. Without a partner or a second country, unused toggles stay out of the way."

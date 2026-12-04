@@ -303,6 +303,11 @@
   },
   "transaction": {
     "settleThis": "이 지출 정산하기",
+    "switchToRecurring": "반복 지출로 전환",
+    "handoffSubscription": "구독",
+    "handoffInstallment": "할부",
+    "handoffFixed": "고정지출",
+    "alsoRegisterRecurring": "고정지출로도 함께 등록",
     "new": "새 거래",
     "edit": "거래 수정",
     "editSave": "수정 저장",
@@ -630,6 +635,7 @@
   },
   "subscriptions": {
     "draftHint": "방금 입력한 내역이 이번 달 결제예요. 첫 결제일은 다음 달로 맞춰 뒀어요.",
+    "draftSwitchHint": "입력하던 지출 내용을 불러왔어요. 확인 후 등록하세요.",
     "title": "고정지출",
     "subtitle": "결제일이 되면 자동 지출로 기록됩니다 · 항목을 눌러 수정/삭제",
     "monthlySubscriptionTotal": "이번 달 총 구독",
@@ -1501,6 +1507,10 @@
   },
   "whatsNew": {
     "items": {
+      "expenseToFixedHandoff": {
+        "title": "지출 입력에서 바로 고정지출로 전환해요",
+        "description": "지출을 입력하다가 구독, 할부, 고정지출 버튼을 누르면 중복 저장 없이 입력하던 내용을 그대로 이어서 등록할 수 있어요. 지출을 저장하면서 고정지출로 함께 등록하는 옵션도 추가됐어요."
+      },
       "defaultCountry": {
         "title": "기본 국가 선택과 깔끔해진 개인 화면",
         "description": "온보딩과 설정에서 기본 국가를 고르면 가장 자주 쓰는 가계부와 통화로 바로 열려요. 파트너나 두 번째 국가가 없을 때는 쓰지 않는 전환 버튼이 보이지 않아 화면이 더 깔끔해졌습니다."

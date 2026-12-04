@@ -46,6 +46,7 @@ import NotificationsView from "@/components/NotificationsView";
 import PullToRefresh from "@/components/PullToRefresh";
 import ThemeToggle from "@/components/ThemeToggle";
 import SubscriptionOffer from "@/components/SubscriptionOffer";
+import SubscriptionRegisterModal from "@/components/SubscriptionRegisterModal";
 import SubscriptionsView from "@/components/SubscriptionsView";
 import TransactionModal from "@/components/TransactionModal";
 import StocksView from "@/components/StocksView";
@@ -377,6 +378,8 @@ export default function AppShell({ user, onLogout }: Props) {
   const [taxPercent, setTaxPercent] = useState(() => salesTaxPercent(null));
   const [editingTransaction, setEditingTransaction] =
     useState<Transaction | null>(null);
+  const [directSubscriptionDraft, setDirectSubscriptionDraft] =
+    useState<SubscriptionDraft | null>(null);
 
   const [scanMenuOpen, setScanMenuOpen] = useState(false);
   const [fabCorner, setFabCorner] = useState<FabCorner>("br");
@@ -543,7 +546,10 @@ export default function AppShell({ user, onLogout }: Props) {
   // Subscriptions view has its own AI screenshot flow and must not redirect to TransactionModal.
   const pasteStateRef = useRef({ blocked: false });
   pasteStateRef.current.blocked =
-    aiParsing || modalDate !== null || view === "subscriptions";
+    aiParsing ||
+    modalDate !== null ||
+    directSubscriptionDraft !== null ||
+    view === "subscriptions";
   const enqueueRef = useRef(enqueueScanFiles);
   enqueueRef.current = enqueueScanFiles;
 
@@ -948,6 +954,11 @@ export default function AppShell({ user, onLogout }: Props) {
   const [subscriptionOffer, setSubscriptionOffer] = useState<SubscriptionDraft[]>([]);
   const [subscriptionQueue, setSubscriptionQueue] = useState<SubscriptionDraft[]>([]);
 
+  function openDirectSubscription(draft: SubscriptionDraft) {
+    closeModal();
+    setDirectSubscriptionDraft(draft);
+  }
+
   function openModal(date: Date) {
     setSettleExpense(null);
     setEditingTransaction(null);
@@ -1028,6 +1039,7 @@ export default function AppShell({ user, onLogout }: Props) {
     },
     closeModals: () => {
       closeModal();
+      setDirectSubscriptionDraft(null);
       setInviteOpen(false);
       setScanMenuOpen(false);
       setScanQueueOpen(false);
@@ -1427,6 +1439,7 @@ export default function AppShell({ user, onLogout }: Props) {
             disabled={
               Boolean(modalDate) ||
               Boolean(editingTransaction) ||
+              Boolean(directSubscriptionDraft) ||
               scanMenuOpen ||
               scanQueueOpen ||
               aiParsing
@@ -2000,9 +2013,27 @@ export default function AppShell({ user, onLogout }: Props) {
           onClose={closeModal}
           onSaved={handleSaved}
           onSubscriptionEntry={(draft) => void offerSubscriptions([draft])}
+          onDirectSubscription={openDirectSubscription}
           onSelectTransaction={openEdit}
           onSelectPendingOccurrence={openSubscriptionFromPending}
           onSkipPendingOccurrence={handleSkipPendingOccurrence}
+          onPresetsChange={setPresets}
+        />
+      )}
+
+      {directSubscriptionDraft && presets && (
+        <SubscriptionRegisterModal
+          currency={directSubscriptionDraft.currency}
+          accountType={directSubscriptionDraft.accountType}
+          hasPartner={hasPartner}
+          presets={presets}
+          draft={directSubscriptionDraft}
+          userEmail={currentUser.email}
+          onClose={() => setDirectSubscriptionDraft(null)}
+          onSaved={() => {
+            setDirectSubscriptionDraft(null);
+            bumpVersion();
+          }}
           onPresetsChange={setPresets}
         />
       )}
