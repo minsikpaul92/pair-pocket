@@ -21,6 +21,8 @@ type Props = {
   triggerClassName?: string;
   /** Title text size/style for the large page heading look. */
   titleClassName?: string;
+  /** Optional custom trigger label (e.g. multi-month range). */
+  label?: string;
 };
 
 function monthNames(locale: string): string[] {
@@ -41,6 +43,7 @@ export default function MonthPicker({
   locale = "ko",
   triggerClassName,
   titleClassName,
+  label,
 }: Props) {
   const t = useTranslations("common");
   const [open, setOpen] = useState(false);
@@ -76,7 +79,7 @@ export default function MonthPicker({
               titleClassName
             )}
           >
-            {monthLabel(value, locale)}
+            {label ?? monthLabel(value, locale)}
           </span>
         </button>
       </PopoverTrigger>

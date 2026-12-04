@@ -299,7 +299,17 @@
     "searchMerchantOrNote": "사용처 / 노트 검색",
     "autocomplete": "자동완성",
     "total": "합계",
-    "count": "· {count}건"
+    "count": "· {count}건",
+    "period": "기간",
+    "periodMonth": "1개월",
+    "period3m": "3개월",
+    "period6m": "6개월",
+    "periodAll": "전체",
+    "allTimeHeader": "전체 기간",
+    "searchInMonthHint": "선택한 월에서 검색 중",
+    "searchAllTime": "전체 기간에서 검색",
+    "loadMore": "더 보기",
+    "loadingMore": "불러오는 중..."
   },
   "transaction": {
     "settleThis": "이 지출 정산하기",
@@ -1511,6 +1521,10 @@
   },
   "whatsNew": {
     "items": {
+      "listPeriodAndSearch": {
+        "title": "내역 기간 필터와 전체 기간 검색",
+        "description": "내역 화면에서 1개월, 3개월, 6개월, 전체 기간을 골라 과거 거래를 한눈에 볼 수 있어요. 사용처, 메모, 영수증 품목까지 전체 기간에서 검색하고 더 보기로 이전 내역을 이어서 불러올 수 있습니다."
+      },
       "expenseToFixedHandoff": {
         "title": "지출 입력에서 바로 고정지출로 전환해요",
         "description": "지출을 입력하다가 ‘고정지출·구독으로 등록’ 버튼을 누르면 중복 저장 없이 입력하던 내용을 그대로 이어서 등록할 수 있어요. 마음이 바뀌면 ‘뒤로’를 눌러 입력하던 지출 화면으로 그대로 돌아갈 수 있습니다."

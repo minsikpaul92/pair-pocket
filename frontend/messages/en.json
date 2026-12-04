@@ -299,7 +299,17 @@
     "searchMerchantOrNote": "Search merchant / note",
     "autocomplete": "Autocomplete",
     "total": "Total",
-    "count": "{count, plural, one {· # item} other {· # items}}"
+    "count": "{count, plural, one {· # item} other {· # items}}",
+    "period": "Period",
+    "periodMonth": "1 month",
+    "period3m": "3 months",
+    "period6m": "6 months",
+    "periodAll": "All",
+    "allTimeHeader": "All time",
+    "searchInMonthHint": "Searching this month",
+    "searchAllTime": "Search all time",
+    "loadMore": "Load more",
+    "loadingMore": "Loading..."
   },
   "transaction": {
     "settleThis": "Settle this",
@@ -1511,6 +1521,10 @@
   },
   "whatsNew": {
     "items": {
+      "listPeriodAndSearch": {
+        "title": "Period filters and full-history search",
+        "description": "Switch the List view between 1 month, 3 months, 6 months, and All time to browse older transactions. Search across merchants, notes, and receipt items, and load more history as needed."
+      },
       "expenseToFixedHandoff": {
         "title": "Switch from an expense to a recurring bill",
         "description": "While entering an expense, tap Register as recurring to carry over your details without saving a duplicate entry. Tap Back any time to return to your expense with everything you typed intact."
