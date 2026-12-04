@@ -299,10 +299,21 @@
     "searchMerchantOrNote": "사용처 / 노트 검색",
     "autocomplete": "자동완성",
     "total": "합계",
-    "count": "· {count}건"
+    "count": "· {count}건",
+    "period": "기간",
+    "periodMonth": "1개월",
+    "period3m": "3개월",
+    "period6m": "6개월",
+    "periodAll": "전체",
+    "allTimeHeader": "전체 기간",
+    "searchInMonthHint": "선택한 월에서 검색 중",
+    "searchAllTime": "전체 기간에서 검색",
+    "loadMore": "더 보기",
+    "loadingMore": "불러오는 중..."
   },
   "transaction": {
     "settleThis": "이 지출 정산하기",
+    "registerAsRecurring": "고정지출·구독으로 등록",
     "new": "새 거래",
     "edit": "거래 수정",
     "editSave": "수정 저장",
@@ -375,8 +386,6 @@
     "selectSubCategory": "중분류 선택",
     "selectSubCategoryFirst": "먼저 대분류를 선택하세요",
     "selectedCategoryChipHint": "선택한 대분류: {category}. 누르면 대분류 목록으로 이동해요.",
-    "skipToCategory": "건너뛰기",
-    "nextToCategory": "다음",
     "merchant": "사용처",
     "selectMerchant": "사용처 선택",
     "selectSubCategoryForMerchant": "먼저 중분류를 선택하세요",
@@ -639,6 +648,8 @@
   },
   "subscriptions": {
     "draftHint": "방금 입력한 내역이 이번 달 결제예요. 첫 결제일은 다음 달로 맞춰 뒀어요.",
+    "draftSwitchHint": "입력하던 지출 내용을 불러왔어요. 확인 후 등록하세요.",
+    "back": "뒤로",
     "title": "고정지출",
     "subtitle": "결제일이 되면 자동 지출로 기록됩니다 · 항목을 눌러 수정/삭제",
     "monthlySubscriptionTotal": "이번 달 총 구독",
@@ -1519,6 +1530,14 @@
       "unifiedTransferAndAccountButtons": {
         "title": "한눈에 고르는 개인·공용 계좌 이동과 버튼형 계좌 선택",
         "description": "계좌 이동에서 받는 곳 전환 없이 개인과 공용 계좌를 한 목록에서 바로 고를 수 있어요. 설정에서 버튼 방식을 켜면 거래와 구독 입력 시 계좌도 버튼으로 빠르게 선택할 수 있습니다."
+      },
+      "listPeriodAndSearch": {
+        "title": "내역 기간 필터와 전체 기간 검색",
+        "description": "내역 화면에서 1개월, 3개월, 6개월, 전체 기간을 골라 과거 거래를 한눈에 볼 수 있어요. 사용처, 메모, 영수증 품목까지 전체 기간에서 검색하고 더 보기로 이전 내역을 이어서 불러올 수 있습니다."
+      },
+      "expenseToFixedHandoff": {
+        "title": "지출 입력에서 바로 고정지출로 전환해요",
+        "description": "지출을 입력하다가 ‘고정지출·구독으로 등록’ 버튼을 누르면 중복 저장 없이 입력하던 내용을 그대로 이어서 등록할 수 있어요. 마음이 바뀌면 ‘뒤로’를 눌러 입력하던 지출 화면으로 그대로 돌아갈 수 있습니다."
       },
       "categoryButtonPicker": {
         "title": "버튼으로 빠르게 카테고리 선택",

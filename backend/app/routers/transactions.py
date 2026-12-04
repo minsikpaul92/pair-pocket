@@ -123,6 +123,11 @@ async def list_transactions(
     sub_category: str | None = None,
     merchant: str | None = None,
     institution: str | None = None,
+    q: str | None = Query(
+        default=None, description="Case-insensitive partial keyword search."
+    ),
+    limit: int = Query(default=500, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     current_user: UserOut = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ) -> list[dict]:
@@ -151,8 +156,21 @@ async def list_transactions(
         query["merchant"] = merchant
     if institution is not None:
         query["institution"] = institution
+    if q is not None and q.strip():
+        pattern = {"$regex": re.escape(q.strip()), "$options": "i"}
+        query["$or"] = [
+            {"merchant": pattern},
+            {"note": pattern},
+            {"category": pattern},
+            {"sub_category": pattern},
+            {"institution": pattern},
+            {"items.name": pattern},
+        ]
 
-    documents = await db[COLLECTION].find(query).sort("date", -1).to_list(length=500)
+    cursor = db[COLLECTION].find(query).sort([("date", -1), ("_id", -1)])
+    if offset > 0:
+        cursor = cursor.skip(offset)
+    documents = await cursor.limit(limit).to_list(length=limit)
     settled_map = await get_settled_amounts(
         db,
         owner_ids=owner_ids,

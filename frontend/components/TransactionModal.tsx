@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Camera, Check, ChevronDown, Loader2, SkipForward, Trash2, X, Plus, ImagePlus, Play, RotateCw } from "lucide-react";
+import { ArrowUpRight, Camera, Check, ChevronDown, Loader2, SkipForward, Trash2, X, Plus, ImagePlus, Play, RotateCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatTaxPercent } from "@/lib/canada-tax";
@@ -86,6 +86,7 @@ import {
   fetchAllMerchants,
   fetchUserSettings,
   lookupMerchant,
+  ExpenseReturnDraft,
   SubscriptionDraft,
 } from "@/lib/api";
 import { isSubscriptionEntry, translateCategory, translateSubCategory } from "@/lib/category-i18n";
@@ -145,8 +146,15 @@ interface Props {
   editingTransaction?: Transaction | null;
   onClose: () => void;
   onSaved: () => void;
+  /** Restored expense draft when returning from SubscriptionRegisterModal via Back. */
+  initialDraft?: ExpenseReturnDraft | null;
   /** A new entry that repeats (culture > subscription), so it can also become a subscription. */
   onSubscriptionEntry?: (draft: SubscriptionDraft) => void;
+  /** Switch to SubscriptionRegisterModal in-place without saving an expense, storing a return draft. */
+  onSwitchToRecurring?: (
+    subDraft: SubscriptionDraft,
+    returnDraft: ExpenseReturnDraft
+  ) => void;
   onSelectTransaction?: (tx: Transaction) => void;
   onSelectPendingOccurrence?: (occ: SubscriptionOccurrence) => void;
   onSkipPendingOccurrence?: (occ: SubscriptionOccurrence) => void;
@@ -233,9 +241,11 @@ export default function TransactionModal({
   dayTransactions,
   dayPendingOccurrences = [],
   editingTransaction = null,
+  initialDraft = null,
   onClose,
   onSaved,
   onSubscriptionEntry,
+  onSwitchToRecurring,
   onSelectTransaction,
   onSelectPendingOccurrence,
   onSkipPendingOccurrence,
@@ -410,10 +420,33 @@ export default function TransactionModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Restored when clicking Back in SubscriptionRegisterModal: keep everything typed.
+  useEffect(() => {
+    if (!initialDraft) return;
+    setType("expense");
+    setMoveTab(false);
+    setAmount(initialDraft.amount);
+    setMerchant(initialDraft.merchant);
+    setNote(initialDraft.note);
+    setCategory(initialDraft.category);
+    setSubCategory(initialDraft.subCategory);
+    if (initialDraft.accountId && initialDraft.accountId !== ACCOUNT_NONE) {
+      setAccountId(initialDraft.accountId);
+    }
+    setSubtotal(initialDraft.subtotal);
+    setTaxAmount(initialDraft.taxAmount);
+    setTipPercent(initialDraft.tipPercent);
+    setTipAmount(initialDraft.tipAmount);
+    setItems(initialDraft.items);
+    if (initialDraft.items.length > 0) setShowItems(true);
+    setIsTaxChecked(initialDraft.isTaxChecked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Manual entry opens with the cursor in the amount. Opening with scanned data (or editing) does
   // not, so a filled form is reviewed first. On phones the amount's onFocus scrolls it into view.
   useEffect(() => {
-    if (editingTransaction || parsedTransactions || settleExpense) return;
+    if (editingTransaction || parsedTransactions || settleExpense || initialDraft) return;
     amountInputRef.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1390,7 +1423,11 @@ export default function TransactionModal({
   // Defaults load asynchronously; never override an account the user chose
   // (or just created) for the current type / currency.
   const accountContextKey = `${type}|${currency}|${isStock}|${isTransfer}`;
-  const manualAccountPickRef = useRef<string | null>(null);
+  const manualAccountPickRef = useRef<string | null>(
+    initialDraft?.accountId && initialDraft.accountId !== ACCOUNT_NONE
+      ? `expense|${initialDraft.currency}|false|false`
+      : null
+  );
   const pickAccount = useCallback(
     (id: string) => {
       manualAccountPickRef.current = accountContextKey;
@@ -1630,6 +1667,41 @@ export default function TransactionModal({
     setType(next);
     setCategory("");
     setSubCategory("");
+  }
+
+  function handleSwitchToRecurring() {
+    const numericAmount = parseAmountInput(amount);
+    const draftName = merchant.trim() || note.trim();
+    const subDraft: SubscriptionDraft = {
+      name: draftName,
+      amount: Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : 0,
+      currency: currentCurrency,
+      accountType,
+      accountId: accountId && accountId !== ACCOUNT_NONE ? accountId : null,
+      category,
+      subCategory,
+      date: dateStr,
+      subType: isSubscriptionEntry(category, subCategory) ? "subscription" : "fixed",
+      alreadyLogged: false,
+    };
+    const returnDraft: ExpenseReturnDraft = {
+      amount,
+      merchant,
+      note,
+      category,
+      subCategory,
+      accountId,
+      currency: currentCurrency,
+      accountType,
+      date: dateStr,
+      subtotal,
+      taxAmount,
+      tipPercent,
+      tipAmount,
+      items,
+      isTaxChecked,
+    };
+    onSwitchToRecurring?.(subDraft, returnDraft);
   }
 
   function handleSettleableChange(id: string) {
@@ -1931,6 +2003,8 @@ export default function TransactionModal({
             category,
             subCategory,
             date: dateStr,
+            subType: "subscription",
+            alreadyLogged: true,
           });
         }
       }
@@ -3435,21 +3509,9 @@ export default function TransactionModal({
 
           {!isTransfer && !isSettlement && !(moveTab && !moveKind) && (
             <div>
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {tTx(isIncomeSource ? "sourceLabel" : "merchant")}
-                </label>
-                {useCategoryButtons && (
-                  <button
-                    type="button"
-                    onClick={handleMerchantComplete}
-                    className="inline-flex items-center gap-0.5 text-xs font-semibold whitespace-nowrap text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                  >
-                    {merchant.trim() ? tTx("nextToCategory") : tTx("skipToCategory")}
-                    <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+              <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+                {tTx(isIncomeSource ? "sourceLabel" : "merchant")}
+              </label>
               <MerchantSelect
                 ref={merchantSelectRef}
                 options={allMerchants}
@@ -3901,6 +3963,18 @@ export default function TransactionModal({
               className="w-full whitespace-nowrap rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
             >
               {tTx("settleThis")}
+            </button>
+          )}
+
+          {!isEditing && !moveTab && type === "expense" && !isStock && onSwitchToRecurring && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleSwitchToRecurring}
+              className="pressable btn-raised w-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-800 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/80 transition-colors disabled:opacity-50"
+            >
+              <span>{tTx("registerAsRecurring")}</span>
+              <ArrowUpRight className="h-4 w-4 text-gray-400 shrink-0" aria-hidden />
             </button>
           )}
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Check, Loader2, Plus, X } from "lucide-react";
+import { ArrowUp, Loader2, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   forwardRef,
@@ -43,6 +43,21 @@ function preferredScrollBehavior(): ScrollBehavior {
   return "smooth";
 }
 
+function findScrollableAncestor(el: HTMLElement): HTMLElement | null {
+  let parent = el.parentElement;
+  while (parent) {
+    const { overflowY } = window.getComputedStyle(parent);
+    if (
+      (overflowY === "auto" || overflowY === "scroll") &&
+      parent.scrollHeight > parent.clientHeight
+    ) {
+      return parent;
+    }
+    parent = parent.parentElement;
+  }
+  return null;
+}
+
 const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
   function CategoryButtonFlow(
     {
@@ -68,6 +83,8 @@ const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
     const subLabelId = useId();
     const majorSectionRef = useRef<HTMLDivElement>(null);
     const subSectionRef = useRef<HTMLDivElement>(null);
+    const scrollFrameRef = useRef<number | null>(null);
+    const scrollNestedFrameRef = useRef<number | null>(null);
 
     const [addingMajor, setAddingMajor] = useState(false);
     const [newMajorName, setNewMajorName] = useState("");
@@ -85,6 +102,19 @@ const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
       setSubAddError(null);
     }, [category]);
 
+    const cancelPendingSubScroll = useCallback(() => {
+      if (scrollFrameRef.current !== null) {
+        cancelAnimationFrame(scrollFrameRef.current);
+        scrollFrameRef.current = null;
+      }
+      if (scrollNestedFrameRef.current !== null) {
+        cancelAnimationFrame(scrollNestedFrameRef.current);
+        scrollNestedFrameRef.current = null;
+      }
+    }, []);
+
+    useEffect(() => cancelPendingSubScroll, [cancelPendingSubScroll]);
+
     const scrollToMajor = useCallback(() => {
       const el = majorSectionRef.current;
       if (!el) return;
@@ -92,12 +122,29 @@ const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
     }, []);
 
     const scrollToSub = useCallback(() => {
-      requestAnimationFrame(() => {
-        const el = subSectionRef.current;
-        if (!el) return;
-        el.scrollIntoView({ behavior: preferredScrollBehavior(), block: "nearest" });
+      cancelPendingSubScroll();
+      scrollFrameRef.current = requestAnimationFrame(() => {
+        scrollFrameRef.current = null;
+        scrollNestedFrameRef.current = requestAnimationFrame(() => {
+          scrollNestedFrameRef.current = null;
+          const el = subSectionRef.current;
+          if (!el) return;
+          const behavior = preferredScrollBehavior();
+          const container = findScrollableAncestor(el);
+          if (container) {
+            const scrollMarginTop =
+              parseFloat(window.getComputedStyle(el).scrollMarginTop) || 12;
+            const targetTop =
+              container.scrollTop +
+              (el.getBoundingClientRect().top - container.getBoundingClientRect().top) -
+              scrollMarginTop;
+            container.scrollTo({ top: Math.max(0, targetTop), behavior });
+          } else {
+            el.scrollIntoView({ behavior, block: "start" });
+          }
+        });
       });
-    }, []);
+    }, [cancelPendingSubScroll]);
 
     useImperativeHandle(
       ref,
@@ -319,7 +366,7 @@ const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
               <div
                 role="group"
                 aria-labelledby={subLabelId}
-                className="grid grid-cols-2 gap-2"
+                className="grid grid-cols-3 gap-2"
               >
                 {subCategories.map((sub) => {
                   const isSelected = subCategory === sub;
@@ -331,18 +378,15 @@ const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
                       aria-pressed={isSelected}
                       onClick={() => handleSelectSub(sub)}
                       className={cn(
-                        "pressable btn-raised flex min-h-[44px] items-center justify-between gap-1.5 rounded-control border px-3 py-2 text-left text-xs sm:text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900",
+                        "pressable btn-raised flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-control border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900",
                         isSelected
                           ? "border-blue-600 bg-blue-600 text-white dark:border-blue-400/40 dark:bg-blue-500"
                           : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
                       )}
                     >
-                      <span className="min-w-0 flex-1 leading-snug line-clamp-2 break-words">
+                      <span className="w-full text-xs font-medium leading-tight line-clamp-2 break-words">
                         {label}
                       </span>
-                      {isSelected && (
-                        <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      )}
                     </button>
                   );
                 })}
@@ -352,10 +396,12 @@ const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
                     type="button"
                     aria-expanded={addingSub}
                     onClick={() => setAddingSub((prev) => !prev)}
-                    className="pressable flex min-h-[44px] items-center justify-center gap-1.5 rounded-control border border-dashed border-gray-300 bg-gray-50/70 px-3 py-2 text-xs sm:text-[13px] font-semibold whitespace-nowrap text-blue-600 transition-colors hover:bg-blue-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 dark:border-white/20 dark:bg-gray-800/50 dark:text-blue-400 dark:hover:bg-blue-950/30 dark:focus-visible:ring-offset-gray-900"
+                    className="pressable flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-control border border-dashed border-gray-300 bg-gray-50/70 px-2 py-2 text-center text-blue-600 transition-colors hover:bg-blue-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 dark:border-white/20 dark:bg-gray-800/50 dark:text-blue-400 dark:hover:bg-blue-950/30 dark:focus-visible:ring-offset-gray-900"
                   >
-                    <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{tCommon("add")}</span>
+                    <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="text-xs font-semibold whitespace-nowrap">
+                      {tCommon("add")}
+                    </span>
                   </button>
                 )}
               </div>

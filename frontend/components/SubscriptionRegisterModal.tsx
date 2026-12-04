@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2, X } from "lucide-react";
+import { ArrowLeft, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -42,6 +42,7 @@ import {
   parseAmountInput,
   subCategoriesFor,
   updateSubscription,
+  SubscriptionBackValues,
   SubscriptionDraft,
   sameDayNextMonth,
 } from "@/lib/api";
@@ -65,11 +66,17 @@ interface Props {
   draft?: SubscriptionDraft | null;
   userEmail?: string | null;
   onClose: () => void;
+  /** Provided when opened from Expense entry handoff; returns current form values to restore Expense entry. */
+  onBack?: (values: SubscriptionBackValues) => void;
   onSaved: () => void;
   onPresetsChange: (presets: CategoryPresets) => void;
 }
 
 const CYCLES: BillingCycle[] = ["monthly", "yearly", "weekly", "biweekly", "installment"];
+const DEFAULT_SUB_CATEGORY = "문화/취미";
+const DEFAULT_SUB_SUBCATEGORY = "정기 구독";
+const DEFAULT_FIXED_CATEGORY = "주거/통신";
+const DEFAULT_FIXED_SUBCATEGORY = "관리비/공과금";
 
 function dateInputFromIso(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -86,6 +93,7 @@ export default function SubscriptionRegisterModal({
   draft = null,
   userEmail = null,
   onClose,
+  onBack,
   onSaved,
   onPresetsChange,
 }: Props) {
@@ -125,8 +133,8 @@ export default function SubscriptionRegisterModal({
   const [endReminderEnabled, setEndReminderEnabled] = useState(false);
   const [isFixedBill, setIsFixedBill] = useState(false);
   const [history, setHistory] = useState<SubscriptionHistory | null>(null);
-  const [category, setCategory] = useState("문화/취미");
-  const [subCategory, setSubCategory] = useState("정기 구독");
+  const [category, setCategory] = useState(DEFAULT_SUB_CATEGORY);
+  const [subCategory, setSubCategory] = useState(DEFAULT_SUB_SUBCATEGORY);
   const [accounts, setAccounts] = useState<FinancialAccount[]>([]);
   const [accountId, setAccountId] = useState(ACCOUNT_NONE);
   const [counterAccountId, setCounterAccountId] = useState(ACCOUNT_NONE);
@@ -321,23 +329,56 @@ export default function SubscriptionRegisterModal({
 
   useEffect(() => {
     if (!draft || editing) return;
+    const targetType = draft.subType ?? "subscription";
+    const isAlreadyLogged = draft.alreadyLogged !== false;
+
     setName(draft.name);
     setMerchant(draft.name);
-    setAmount(formatAmountInput(String(draft.amount), draft.currency));
-    setCategory(draft.category);
-    setSubCategory(draft.subCategory);
-    setCycle("monthly");
-    setSubType("subscription");
-    setRecurrenceRule("monthly");
+    setAmount(
+      draft.amount > 0 ? formatAmountInput(String(draft.amount), draft.currency) : ""
+    );
+
+    setSubType(targetType);
+    if (targetType === "fixed") {
+      setIsFixedBill(true);
+      setCycle("monthly");
+      setRecurrenceRule("monthly");
+      setShowEndDate(false);
+    } else if (targetType === "installment") {
+      setIsFixedBill(false);
+      setCycle("installment");
+      setInstallmentStartDate(draft.date);
+      setShowEndDate(false);
+    } else {
+      setIsFixedBill(false);
+      setCycle("monthly");
+      setRecurrenceRule("monthly");
+    }
+
+    if (draft.category) {
+      setCategory(draft.category);
+      if (draft.subCategory) {
+        setSubCategory(draft.subCategory);
+      } else {
+        const validSubs = subCategoriesFor(presets, "expense", draft.category);
+        setSubCategory(validSubs[0] ?? "");
+      }
+    } else if (targetType === "fixed") {
+      setCategory(DEFAULT_FIXED_CATEGORY);
+      setSubCategory(DEFAULT_FIXED_SUBCATEGORY);
+    } else {
+      setCategory(DEFAULT_SUB_CATEGORY);
+      setSubCategory(DEFAULT_SUB_SUBCATEGORY);
+    }
+
     setStartDate(draft.date);
-    // This period is already entered, so the schedule begins with the next one.
-    setNextDueDate(sameDayNextMonth(draft.date));
+    setNextDueDate(isAlreadyLogged ? sameDayNextMonth(draft.date) : draft.date);
     setDayOfMonth(parseDate(draft.date).getDate());
     if (draft.accountId) {
       manualAccountPickRef.current = accountContextKey;
       setAccountId(draft.accountId);
     }
-    setAiHint(t("draftHint"));
+    setAiHint(isAlreadyLogged ? t("draftHint") : t("draftSwitchHint"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, editing]);
 
@@ -768,9 +809,9 @@ export default function SubscriptionRegisterModal({
                         setIsFixedBill(true);
                         setCycle("monthly");
                         setShowEndDate(false);
-                        if (!category || category === "문화/취미") {
-                          setCategory("주거/통신");
-                          setSubCategory("관리비/공과금");
+                        if (!category || category === DEFAULT_SUB_CATEGORY) {
+                          setCategory(DEFAULT_FIXED_CATEGORY);
+                          setSubCategory(DEFAULT_FIXED_SUBCATEGORY);
                         }
                       } else {
                         setIsFixedBill(false);
@@ -781,11 +822,11 @@ export default function SubscriptionRegisterModal({
                           setCycle(recurrenceRule);
                         }
                         if (
-                          (category === "주거/통신" || !category) &&
-                          (subCategory === "관리비/공과금" || !subCategory)
+                          (category === DEFAULT_FIXED_CATEGORY || !category) &&
+                          (subCategory === DEFAULT_FIXED_SUBCATEGORY || !subCategory)
                         ) {
-                          setCategory("문화/취미");
-                          setSubCategory("정기 구독");
+                          setCategory(DEFAULT_SUB_CATEGORY);
+                          setSubCategory(DEFAULT_SUB_SUBCATEGORY);
                         }
                       }
                     }}
@@ -1445,6 +1486,26 @@ export default function SubscriptionRegisterModal({
               >
                 <Trash2 className="h-4 w-4" />
                 {deleting ? tCommon("deleting") : tCommon("delete")}
+              </button>
+            )}
+            {!isEditing && onBack && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() =>
+                  onBack({
+                    name: name.trim() || merchant.trim(),
+                    amount,
+                    category,
+                    subCategory,
+                    accountId,
+                    date: nextDueDate || startDate,
+                  })
+                }
+                className="pressable btn-raised flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-800 px-4 py-2.5 min-h-12 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/80 transition-colors disabled:opacity-50"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
+                <span>{t("back")}</span>
               </button>
             )}
             <button

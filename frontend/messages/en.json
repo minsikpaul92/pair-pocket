@@ -299,10 +299,21 @@
     "searchMerchantOrNote": "Search merchant / note",
     "autocomplete": "Autocomplete",
     "total": "Total",
-    "count": "{count, plural, one {· # item} other {· # items}}"
+    "count": "{count, plural, one {· # item} other {· # items}}",
+    "period": "Period",
+    "periodMonth": "1 month",
+    "period3m": "3 months",
+    "period6m": "6 months",
+    "periodAll": "All",
+    "allTimeHeader": "All time",
+    "searchInMonthHint": "Searching this month",
+    "searchAllTime": "Search all time",
+    "loadMore": "Load more",
+    "loadingMore": "Loading..."
   },
   "transaction": {
     "settleThis": "Settle this",
+    "registerAsRecurring": "Register as recurring",
     "new": "New transaction",
     "edit": "Edit transaction",
     "editSave": "Save changes",
@@ -375,8 +386,6 @@
     "selectSubCategory": "Select sub-category",
     "selectSubCategoryFirst": "Select a category first",
     "selectedCategoryChipHint": "Selected category: {category}. Tap to jump back to categories.",
-    "skipToCategory": "Skip",
-    "nextToCategory": "Next",
     "merchant": "Merchant",
     "selectMerchant": "Select merchant",
     "selectSubCategoryForMerchant": "Select a sub-category first",
@@ -639,6 +648,8 @@
   },
   "subscriptions": {
     "draftHint": "The entry you just saved covers this period. The first charge is set to next month.",
+    "draftSwitchHint": "Carried over from your expense entry. Review and save.",
+    "back": "Back",
     "title": "Fixed expenses",
     "subtitle": "Charges are recorded automatically on due dates · Tap to edit or delete",
     "monthlySubscriptionTotal": "Monthly subscriptions",
@@ -1519,6 +1530,14 @@
       "unifiedTransferAndAccountButtons": {
         "title": "Unified account transfers and button-style account picker",
         "description": "Pick personal and shared accounts directly from one list when moving money between accounts, with a live summary of what gets recorded. Button picker mode now also works for accounts and recurring items."
+      },
+      "listPeriodAndSearch": {
+        "title": "Period filters and full-history search",
+        "description": "Switch the List view between 1 month, 3 months, 6 months, and All time to browse older transactions. Search across merchants, notes, and receipt items, and load more history as needed."
+      },
+      "expenseToFixedHandoff": {
+        "title": "Switch from an expense to a recurring bill",
+        "description": "While entering an expense, tap Register as recurring to carry over your details without saving a duplicate entry. Tap Back any time to return to your expense with everything you typed intact."
       },
       "categoryButtonPicker": {
         "title": "Pick categories with quick tap buttons",
