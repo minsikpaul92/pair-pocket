@@ -1877,6 +1877,35 @@ export interface SubscriptionDraft {
   alreadyLogged?: boolean;
 }
 
+/** Saved expense form state when switching to SubscriptionRegisterModal so Back restores everything. */
+export interface ExpenseReturnDraft {
+  amount: string;
+  merchant: string;
+  note: string;
+  category: string;
+  subCategory: string;
+  accountId: string;
+  currency: Currency;
+  accountType: AccountType;
+  date: string;
+  subtotal: string;
+  taxAmount: string;
+  tipPercent: string;
+  tipAmount: string;
+  items: TransactionItem[];
+  isTaxChecked: boolean;
+}
+
+/** Updated fields returned when going back from SubscriptionRegisterModal to Expense entry. */
+export interface SubscriptionBackValues {
+  name: string;
+  amount: string;
+  category: string;
+  subCategory: string;
+  accountId: string;
+  date: string;
+}
+
 /** The same day next month, clamped to the end of a shorter month. */
 export function sameDayNextMonth(dateKey: string): string {
   const [y, m, d] = dateKey.split("-").map(Number);

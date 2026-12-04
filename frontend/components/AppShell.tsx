@@ -89,7 +89,9 @@ import {
   skipSubscriptionOccurrence,
   syncSubscriptions,
   parseReceiptsOrStatements,
+  ExpenseReturnDraft,
   Subscription,
+  SubscriptionBackValues,
   SubscriptionDraft,
 } from "@/lib/api";
 import {
@@ -380,6 +382,9 @@ export default function AppShell({ user, onLogout }: Props) {
     useState<Transaction | null>(null);
   const [directSubscriptionDraft, setDirectSubscriptionDraft] =
     useState<SubscriptionDraft | null>(null);
+  const [expenseReturnDraft, setExpenseReturnDraft] =
+    useState<ExpenseReturnDraft | null>(null);
+  const [returnDraftNonce, setReturnDraftNonce] = useState(0);
 
   const [scanMenuOpen, setScanMenuOpen] = useState(false);
   const [fabCorner, setFabCorner] = useState<FabCorner>("br");
@@ -940,6 +945,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setEditingTransaction(null);
     setSettleExpense(null);
     setParsedData(null);
+    setExpenseReturnDraft(null);
     bumpVersion();
     signal("txSaved");
   }
@@ -949,19 +955,47 @@ export default function AppShell({ user, onLogout }: Props) {
     setEditingTransaction(null);
     setSettleExpense(null);
     setParsedData(null);
+    setExpenseReturnDraft(null);
   }
 
   const [subscriptionOffer, setSubscriptionOffer] = useState<SubscriptionDraft[]>([]);
   const [subscriptionQueue, setSubscriptionQueue] = useState<SubscriptionDraft[]>([]);
 
-  function openDirectSubscription(draft: SubscriptionDraft) {
+  function handleSwitchToRecurring(
+    subDraft: SubscriptionDraft,
+    returnDraft: ExpenseReturnDraft
+  ) {
     closeModal();
-    setDirectSubscriptionDraft(draft);
+    setExpenseReturnDraft(returnDraft);
+    setDirectSubscriptionDraft(subDraft);
+  }
+
+  function handleBackFromSubscription(values: SubscriptionBackValues) {
+    setDirectSubscriptionDraft(null);
+    if (!expenseReturnDraft) return;
+    const keepNoteOnly =
+      !expenseReturnDraft.merchant.trim() &&
+      values.name === expenseReturnDraft.note.trim();
+    const mergedDate = values.date || expenseReturnDraft.date;
+    const merged: ExpenseReturnDraft = {
+      ...expenseReturnDraft,
+      amount: values.amount,
+      merchant: keepNoteOnly ? "" : values.name,
+      category: values.category,
+      subCategory: values.subCategory,
+      accountId: values.accountId,
+      date: mergedDate,
+    };
+    setExpenseReturnDraft(merged);
+    setReturnDraftNonce((n) => n + 1);
+    setModalCurrency(merged.currency);
+    setModalDate(parseDate(mergedDate));
   }
 
   function openModal(date: Date) {
     setSettleExpense(null);
     setEditingTransaction(null);
+    setExpenseReturnDraft(null);
     setModalDate(date);
     setModalCurrency(resolveScopeCurrency(scope, defaultUserCurrency));
   }
@@ -980,6 +1014,7 @@ export default function AppShell({ user, onLogout }: Props) {
   // Leave the edit screen and open a new entry on the Settle tab for this expense.
   function startSettle(tx: Transaction) {
     setEditingTransaction(null);
+    setExpenseReturnDraft(null);
     setSettleExpense(tx);
     setModalCurrency(tx.currency);
     setModalDate(new Date());
@@ -987,6 +1022,7 @@ export default function AppShell({ user, onLogout }: Props) {
 
   function openEdit(tx: Transaction) {
     setSettleExpense(null);
+    setExpenseReturnDraft(null);
     setEditingTransaction(tx);
     setModalCurrency(tx.currency);
     setModalDate(parseDate(tx.date));
@@ -1992,9 +2028,13 @@ export default function AppShell({ user, onLogout }: Props) {
 
       {modalDate && presets && (
         <TransactionModal
-          key={settleExpense?.id ?? "entry"}
+          key={
+            settleExpense?.id ??
+            (expenseReturnDraft ? `return-${returnDraftNonce}` : "entry")
+          }
           settleExpense={settleExpense}
           onStartSettle={startSettle}
+          initialDraft={expenseReturnDraft}
           currency={modalCurrency}
           taxPercent={taxPercent}
           ledgerScope={scope}
@@ -2013,7 +2053,7 @@ export default function AppShell({ user, onLogout }: Props) {
           onClose={closeModal}
           onSaved={handleSaved}
           onSubscriptionEntry={(draft) => void offerSubscriptions([draft])}
-          onDirectSubscription={openDirectSubscription}
+          onSwitchToRecurring={handleSwitchToRecurring}
           onSelectTransaction={openEdit}
           onSelectPendingOccurrence={openSubscriptionFromPending}
           onSkipPendingOccurrence={handleSkipPendingOccurrence}
@@ -2029,9 +2069,14 @@ export default function AppShell({ user, onLogout }: Props) {
           presets={presets}
           draft={directSubscriptionDraft}
           userEmail={currentUser.email}
-          onClose={() => setDirectSubscriptionDraft(null)}
+          onClose={() => {
+            setDirectSubscriptionDraft(null);
+            setExpenseReturnDraft(null);
+          }}
+          onBack={expenseReturnDraft ? handleBackFromSubscription : undefined}
           onSaved={() => {
             setDirectSubscriptionDraft(null);
+            setExpenseReturnDraft(null);
             bumpVersion();
           }}
           onPresetsChange={setPresets}

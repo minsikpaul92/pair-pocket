@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2, X } from "lucide-react";
+import { ArrowLeft, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -39,6 +39,7 @@ import {
   parseAmountInput,
   subCategoriesFor,
   updateSubscription,
+  SubscriptionBackValues,
   SubscriptionDraft,
   sameDayNextMonth,
 } from "@/lib/api";
@@ -62,6 +63,8 @@ interface Props {
   draft?: SubscriptionDraft | null;
   userEmail?: string | null;
   onClose: () => void;
+  /** Provided when opened from Expense entry handoff; returns current form values to restore Expense entry. */
+  onBack?: (values: SubscriptionBackValues) => void;
   onSaved: () => void;
   onPresetsChange: (presets: CategoryPresets) => void;
 }
@@ -87,6 +90,7 @@ export default function SubscriptionRegisterModal({
   draft = null,
   userEmail = null,
   onClose,
+  onBack,
   onSaved,
   onPresetsChange,
 }: Props) {
@@ -1378,6 +1382,26 @@ export default function SubscriptionRegisterModal({
               >
                 <Trash2 className="h-4 w-4" />
                 {deleting ? tCommon("deleting") : tCommon("delete")}
+              </button>
+            )}
+            {!isEditing && onBack && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() =>
+                  onBack({
+                    name: name.trim() || merchant.trim(),
+                    amount,
+                    category,
+                    subCategory,
+                    accountId,
+                    date: nextDueDate || startDate,
+                  })
+                }
+                className="pressable btn-raised flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-gray-200 dark:border-white/12 bg-white dark:bg-gray-800 px-4 py-2.5 min-h-12 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/80 transition-colors disabled:opacity-50"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
+                <span>{t("back")}</span>
               </button>
             )}
             <button
