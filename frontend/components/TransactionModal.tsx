@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Camera, Check, ChevronDown, Loader2, SkipForward, Trash2, X, Plus, ImagePlus, Play, RotateCw } from "lucide-react";
+import { Camera, Check, ChevronDown, Loader2, SkipForward, Trash2, X, Plus, ImagePlus, Play, RotateCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatTaxPercent } from "@/lib/canada-tax";
@@ -3099,21 +3099,9 @@ export default function TransactionModal({
 
           {!isTransfer && !isSettlement && !(moveTab && !moveKind) && (
             <div>
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {tTx(isIncomeSource ? "sourceLabel" : "merchant")}
-                </label>
-                {useCategoryButtons && (
-                  <button
-                    type="button"
-                    onClick={handleMerchantComplete}
-                    className="inline-flex items-center gap-0.5 text-xs font-semibold whitespace-nowrap text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                  >
-                    {merchant.trim() ? tTx("nextToCategory") : tTx("skipToCategory")}
-                    <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+              <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+                {tTx(isIncomeSource ? "sourceLabel" : "merchant")}
+              </label>
               <MerchantSelect
                 ref={merchantSelectRef}
                 options={allMerchants}

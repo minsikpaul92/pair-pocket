@@ -375,8 +375,6 @@
     "selectSubCategory": "중분류 선택",
     "selectSubCategoryFirst": "먼저 대분류를 선택하세요",
     "selectedCategoryChipHint": "선택한 대분류: {category}. 누르면 대분류 목록으로 이동해요.",
-    "skipToCategory": "건너뛰기",
-    "nextToCategory": "다음",
     "merchant": "사용처",
     "selectMerchant": "사용처 선택",
     "selectSubCategoryForMerchant": "먼저 중분류를 선택하세요",

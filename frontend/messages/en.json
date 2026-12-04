@@ -375,8 +375,6 @@
     "selectSubCategory": "Select sub-category",
     "selectSubCategoryFirst": "Select a category first",
     "selectedCategoryChipHint": "Selected category: {category}. Tap to jump back to categories.",
-    "skipToCategory": "Skip",
-    "nextToCategory": "Next",
     "merchant": "Merchant",
     "selectMerchant": "Select merchant",
     "selectSubCategoryForMerchant": "Select a sub-category first",
