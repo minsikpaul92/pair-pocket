@@ -146,7 +146,7 @@ const SettlementExpenseSelect = forwardRef<SettlementExpenseSelectHandle, Props>
               role="dialog"
               aria-modal="true"
               aria-labelledby={sheetTitleId}
-              className="flex h-[67dvh] w-full flex-col overflow-hidden rounded-t-sheet bg-white shadow-2xl dark:bg-gray-900 sm:max-w-md"
+              className="flex h-[75dvh] w-full flex-col overflow-hidden rounded-t-sheet bg-white shadow-2xl dark:bg-gray-900 sm:max-w-md"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Subtle drag-handle pill */}
