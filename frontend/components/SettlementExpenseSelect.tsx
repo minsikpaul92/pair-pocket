@@ -130,7 +130,7 @@ const SettlementExpenseSelect = forwardRef<SettlementExpenseSelectHandle, Props>
     open && typeof document !== "undefined"
       ? createPortal(
           <div
-            className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40 backdrop-blur-[1px]"
+            className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-[1px] sm:px-4 sm:pb-4"
             onMouseDown={(e) => {
               e.stopPropagation();
               pressStartedOnBackdrop.current = e.target === e.currentTarget;
@@ -146,7 +146,7 @@ const SettlementExpenseSelect = forwardRef<SettlementExpenseSelectHandle, Props>
               role="dialog"
               aria-modal="true"
               aria-labelledby={sheetTitleId}
-              className="flex h-[75dvh] w-full flex-col overflow-hidden rounded-t-sheet bg-white shadow-2xl dark:bg-gray-900 sm:max-w-md"
+              className="flex h-[75dvh] w-full flex-col overflow-hidden rounded-sheet border border-gray-200/80 bg-white shadow-2xl dark:border-white/[0.12] dark:bg-gray-900 sm:max-w-md"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Subtle drag-handle pill */}
