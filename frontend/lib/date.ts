@@ -71,6 +71,13 @@ export function monthLabel(date: Date, locale = "ko"): string {
   }).format(date);
 }
 
+export function monthRangeLabel(start: Date, end: Date, locale = "ko"): string {
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "short",
+  }).formatRange(start, end);
+}
+
 export function addMonths(date: Date, delta: number): Date {
   return new Date(date.getFullYear(), date.getMonth() + delta, 1);
 }

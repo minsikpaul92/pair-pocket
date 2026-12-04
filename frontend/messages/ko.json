@@ -305,6 +305,7 @@
     "period3m": "3개월",
     "period6m": "6개월",
     "periodAll": "전체",
+    "allTimeHeader": "전체 기간",
     "searchInMonthHint": "선택한 월에서 검색 중",
     "searchAllTime": "전체 기간에서 검색",
     "loadMore": "더 보기",

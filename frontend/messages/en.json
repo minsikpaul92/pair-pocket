@@ -305,6 +305,7 @@
     "period3m": "3 months",
     "period6m": "6 months",
     "periodAll": "All",
+    "allTimeHeader": "All time",
     "searchInMonthHint": "Searching this month",
     "searchAllTime": "Search all time",
     "loadMore": "Load more",

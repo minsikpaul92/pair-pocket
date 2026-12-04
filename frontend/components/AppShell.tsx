@@ -40,7 +40,7 @@ import { salesTaxPercent } from "@/lib/canada-tax";
 import CalendarView from "@/components/CalendarView";
 import DashboardView from "@/components/DashboardView";
 import InviteModal from "@/components/InviteModal";
-import ListView from "@/components/ListView";
+import ListView, { type ListPeriod } from "@/components/ListView";
 import NotificationBell from "@/components/NotificationBell";
 import NotificationsView from "@/components/NotificationsView";
 import PullToRefresh from "@/components/PullToRefresh";
@@ -97,7 +97,7 @@ import {
   loadChartRules,
 } from "@/lib/chart-transactions";
 import { Toaster } from "@/components/ui/toast";
-import { addMonths, dayKey, isoDayKey, monthKey, monthLabel, parseDate, scanDate } from "@/lib/date";
+import { addMonths, dayKey, isoDayKey, monthKey, monthLabel, monthRangeLabel, parseDate, scanDate } from "@/lib/date";
 import { translateError } from "@/lib/errors";
 import { formatSubscriptionDate } from "@/lib/subscription-i18n";
 import { hasUnseenWhatsNew } from "@/lib/whats-new";
@@ -222,6 +222,7 @@ export default function AppShell({ user, onLogout }: Props) {
   const tSub = useTranslations("subscriptions");
   const tErrors = useTranslations("errors");
   const tScan = useTranslations("scanQueue");
+  const tList = useTranslations("list");
   const locale = useLocale();
 
   const [view, setView] = useState<View>(() => {
@@ -310,6 +311,7 @@ export default function AppShell({ user, onLogout }: Props) {
   const [fromExpenseChart, setFromExpenseChart] = useState(false);
   // The days a tapped chart slice covers; the list then shows that period's chart entries.
   const [listPeriod, setListPeriod] = useState<ChartPeriod | null>(null);
+  const [listRangeMode, setListRangeMode] = useState<ListPeriod>("month");
   const [chartListTxs, setChartListTxs] = useState<Transaction[]>([]);
   // Bumped when the List tab is opened, so it starts fresh (all accounts and categories).
   const [listKey, setListKey] = useState(0);
@@ -777,6 +779,7 @@ export default function AppShell({ user, onLogout }: Props) {
       setListSubCategoryFilter(undefined);
       setFromExpenseChart(false);
       setListPeriod(null);
+      setListRangeMode("month");
       setListKey((k) => k + 1);
       bumpVersion();
     }
@@ -1470,61 +1473,91 @@ export default function AppShell({ user, onLogout }: Props) {
             data-tour="ledger-month"
             className="mb-1 sm:mb-4 flex shrink-0 items-center justify-between gap-2"
           >
-            <div className="flex min-w-0 items-baseline gap-1.5">
-              {view === "calendar" ||
-              view === "list" ||
-              view === "subscriptions" ||
-              view === "stocks" ||
-              view === "dashboard" ? (
-                <MonthPicker
-                  value={month}
-                  onChange={setMonth}
-                  locale={locale}
-                  triggerClassName="shrink-0"
-                  titleClassName="whitespace-nowrap text-lg sm:text-3xl"
-                />
-              ) : (
-                <h1 className="shrink-0 whitespace-nowrap text-lg sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-                  {monthLabel(month, locale)}
-                </h1>
-              )}
-              {enabledCountries.length > 1 && (
-                <p className="min-w-0 truncate text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                  <span aria-hidden>· </span>
-                  {scopeLabel}
-                </p>
-              )}
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setMonth((m) => addMonths(m, -1))}
-                aria-label={tCommon("previousMonth")}
-                className="rounded-lg p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setMonth(() => {
-                    const n = new Date();
-                    return new Date(n.getFullYear(), n.getMonth(), 1);
-                  })
-                }
-                className="whitespace-nowrap rounded-lg px-1.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              >
-                {tCommon("thisMonth")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setMonth((m) => addMonths(m, 1))}
-                aria-label={tCommon("nextMonth")}
-                className="rounded-lg p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </div>
+            {(() => {
+              const listCustomRange =
+                view === "list" && !fromExpenseChart && listRangeMode !== "month";
+              const isAllTimeList = listCustomRange && listRangeMode === "all";
+              const rangeSpan =
+                listRangeMode === "3m" ? 3 : listRangeMode === "6m" ? 6 : 1;
+              const customMonthLabel =
+                listCustomRange && !isAllTimeList
+                  ? monthRangeLabel(
+                      addMonths(month, -(rangeSpan - 1)),
+                      month,
+                      locale
+                    )
+                  : undefined;
+              return (
+                <>
+                  <div className="flex min-w-0 items-baseline gap-1.5">
+                    {isAllTimeList ? (
+                      <h1 className="shrink-0 whitespace-nowrap text-lg sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+                        {tList("allTimeHeader")}
+                      </h1>
+                    ) : view === "calendar" ||
+                      view === "list" ||
+                      view === "subscriptions" ||
+                      view === "stocks" ||
+                      view === "dashboard" ? (
+                      <MonthPicker
+                        value={month}
+                        onChange={setMonth}
+                        locale={locale}
+                        label={customMonthLabel}
+                        triggerClassName={customMonthLabel ? "min-w-0 truncate" : "shrink-0"}
+                        titleClassName={
+                          customMonthLabel
+                            ? "whitespace-nowrap text-base sm:text-3xl"
+                            : "whitespace-nowrap text-lg sm:text-3xl"
+                        }
+                      />
+                    ) : (
+                      <h1 className="shrink-0 whitespace-nowrap text-lg sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+                        {monthLabel(month, locale)}
+                      </h1>
+                    )}
+                    {enabledCountries.length > 1 && (
+                      <p className="min-w-0 truncate text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                        <span aria-hidden>· </span>
+                        {scopeLabel}
+                      </p>
+                    )}
+                  </div>
+                  {!isAllTimeList && (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setMonth((m) => addMonths(m, -1))}
+                        aria-label={tCommon("previousMonth")}
+                        className="rounded-lg p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                      >
+                        <ChevronLeft className="h-5 w-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMonth(() => {
+                            const n = new Date();
+                            return new Date(n.getFullYear(), n.getMonth(), 1);
+                          })
+                        }
+                        className="whitespace-nowrap rounded-lg px-1.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                      >
+                        {tCommon("thisMonth")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMonth((m) => addMonths(m, 1))}
+                        aria-label={tCommon("nextMonth")}
+                        className="rounded-lg p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                      >
+                        <ChevronRight className="h-5 w-5" />
+                      </button>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
           )}
 
@@ -1568,6 +1601,9 @@ export default function AppShell({ user, onLogout }: Props) {
               key={listKey}
               scope={scope}
               accountType={accountType}
+              month={month}
+              period={listRangeMode}
+              onPeriodChange={setListRangeMode}
               presets={presets}
               transactions={listPeriod ? chartListTxs : transactions}
               pendingOccurrences={listPeriod ? [] : pendingOccurrences}
@@ -1656,6 +1692,7 @@ export default function AppShell({ user, onLogout }: Props) {
                 setFromExpenseChart(!!fromChart);
                 setChartListTxs([]);
                 setListPeriod(fromChart ? period ?? null : null);
+                setListRangeMode("month");
                 setView("list");
               }}
             />

@@ -39,7 +39,7 @@ import {
 import { translateCategory, translateSubCategory } from "@/lib/category-i18n";
 import { currencyFlag } from "@/lib/locale-countries";
 import { merchantLabel, realMerchant } from "@/lib/merchant";
-import { dayKey, parseDate } from "@/lib/date";
+import { dayKey, monthKey, parseDate } from "@/lib/date";
 import { translateError } from "@/lib/errors";
 import { translateSubscriptionSource } from "@/lib/subscription-i18n";
 
@@ -57,6 +57,9 @@ function rowNote(tx: Transaction, title: string): string {
 interface Props {
   scope: LedgerScope;
   accountType?: AccountType;
+  month?: Date;
+  period?: ListPeriod;
+  onPeriodChange?: (next: ListPeriod) => void;
   presets: CategoryPresets | null;
   transactions: Transaction[];
   pendingOccurrences?: SubscriptionOccurrence[];
@@ -100,22 +103,32 @@ export type UnifiedListItem =
       occ: SubscriptionOccurrence;
     };
 
-type ListPeriod = "month" | "3m" | "6m" | "all";
+export type ListPeriod = "month" | "3m" | "6m" | "all";
 const PERIOD_OPTIONS: ListPeriod[] = ["month", "3m", "6m", "all"];
 const REMOTE_PAGE_SIZE = 100;
 
 function periodDateRange(
-  period: ListPeriod
+  period: ListPeriod,
+  anchorMonth: Date
 ): { start: string; end: string } | null {
   if (period !== "3m" && period !== "6m") return null;
-  const months = period === "3m" ? 3 : 6;
-  const today = new Date();
+  const span = period === "3m" ? 3 : 6;
   const start = new Date(
-    today.getFullYear(),
-    today.getMonth() - months,
-    today.getDate()
+    anchorMonth.getFullYear(),
+    anchorMonth.getMonth() - (span - 1),
+    1
   );
-  return { start: dayKey(start), end: dayKey(today) };
+  const end = new Date(
+    anchorMonth.getFullYear(),
+    anchorMonth.getMonth() + 1,
+    0
+  );
+  return { start: dayKey(start), end: dayKey(end) };
+}
+
+function dateFromMonthKey(key: string): Date {
+  const [y, m] = key.split("-").map(Number);
+  return new Date(y, m - 1, 1);
 }
 
 type TypeFilter = "all" | TransactionType | "move";
@@ -154,6 +167,9 @@ function displayAmount(tx: Transaction): number {
 export default function ListView({
   scope,
   accountType = "personal",
+  month,
+  period: controlledPeriod,
+  onPeriodChange,
   presets,
   transactions,
   pendingOccurrences = [],
@@ -210,8 +226,14 @@ export default function ListView({
     };
   }, [accountType]);
 
-  const [period, setPeriod] = useState<ListPeriod>("month");
+  const [internalPeriod, setInternalPeriod] = useState<ListPeriod>("month");
+  const period = controlledPeriod ?? internalPeriod;
+  const setPeriod = (next: ListPeriod) => {
+    setInternalPeriod(next);
+    onPeriodChange?.(next);
+  };
   const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
+  const anchorMonthKey = monthKey(month ?? new Date());
   const [merchantQuery, setMerchantQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("date");
@@ -248,7 +270,7 @@ export default function ListView({
     let cancelled = false;
     setRemoteLoading(true);
     setRemoteHasMore(false);
-    const range = periodDateRange(period);
+    const range = periodDateRange(period, dateFromMonthKey(anchorMonthKey));
     fetchTransactions({
       accountType,
       currency: scope === "ALL" ? undefined : scope,
@@ -273,13 +295,13 @@ export default function ListView({
     return () => {
       cancelled = true;
     };
-  }, [period, scope, accountType, debouncedQuery, refreshKey]);
+  }, [period, scope, accountType, debouncedQuery, refreshKey, anchorMonthKey]);
 
   async function handleLoadMore() {
     if (!isRemotePeriod || remoteLoadingMore || !remoteHasMore) return;
     setRemoteLoadingMore(true);
     try {
-      const range = periodDateRange(period);
+      const range = periodDateRange(period, dateFromMonthKey(anchorMonthKey));
       const more = await fetchTransactions({
         accountType,
         currency: scope === "ALL" ? undefined : scope,
