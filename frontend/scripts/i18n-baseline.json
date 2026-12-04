@@ -4,7 +4,7 @@
     "components/DashboardAnalytics.tsx": 12,
     "components/ImportView.tsx": 2,
     "components/OnboardingWizard.tsx": 22,
-    "components/SubscriptionRegisterModal.tsx": 9,
+    "components/SubscriptionRegisterModal.tsx": 4,
     "components/TransactionModal.tsx": 23,
     "lib/api.ts": 13,
     "lib/banks.ts": 51,

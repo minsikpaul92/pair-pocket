@@ -1,14 +1,29 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type InputHTMLAttributes,
+} from "react";
 import { ChevronDown, Store, Check, Plus } from "lucide-react";
+
+export interface MerchantSelectHandle {
+  focus: () => void;
+  closeAndBlur: () => void;
+}
 
 interface Props {
   options: string[];
   value: string;
   onChange: (value: string) => void;
   onAdd?: (name: string) => Promise<void>;
+  /** Called when the user picks, adds, or confirms (Enter) a merchant in guided button mode. */
+  onComplete?: () => void;
+  enterKeyHint?: InputHTMLAttributes<HTMLInputElement>["enterKeyHint"];
   placeholder?: string;
   disabled?: boolean;
   addLabel?: string;
@@ -16,19 +31,40 @@ interface Props {
   income?: boolean;
 }
 
-export default function MerchantSelect({
-  options,
-  value,
-  onChange,
-  onAdd,
-  placeholder,
-  disabled = false,
-  addLabel,
-  income = false,
-}: Props) {
+const MerchantSelect = forwardRef<MerchantSelectHandle, Props>(function MerchantSelect(
+  {
+    options,
+    value,
+    onChange,
+    onAdd,
+    onComplete,
+    enterKeyHint,
+    placeholder,
+    disabled = false,
+    addLabel,
+    income = false,
+  },
+  forwardedRef
+) {
   const t = useTranslations("transaction");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useImperativeHandle(
+    forwardedRef,
+    () => ({
+      focus: () => {
+        inputRef.current?.focus();
+        setOpen(true);
+      },
+      closeAndBlur: () => {
+        setOpen(false);
+        inputRef.current?.blur();
+      },
+    }),
+    []
+  );
 
   const noun = t(income ? "sourceNoun" : "merchantNoun");
   const resolvedPlaceholder = placeholder ?? t("selectMerchant");
@@ -61,12 +97,23 @@ export default function MerchantSelect({
     <div ref={ref} className="relative w-full">
       <div className="relative flex items-center">
         <input
+          ref={inputRef}
           type="text"
           disabled={disabled}
           value={value}
+          enterKeyHint={enterKeyHint}
           onChange={(e) => {
             onChange(e.target.value);
             setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Enter" && onComplete) {
+              e.preventDefault();
+              setOpen(false);
+              inputRef.current?.blur();
+              onComplete();
+            }
           }}
           onFocus={() => setOpen(true)}
           placeholder={resolvedPlaceholder}
@@ -93,6 +140,8 @@ export default function MerchantSelect({
                 onClick={() => {
                   onAdd(value.trim());
                   setOpen(false);
+                  inputRef.current?.blur();
+                  onComplete?.();
                 }}
                 className="w-full flex items-center gap-1.5 px-2 py-1.5 text-left text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors"
               >
@@ -116,6 +165,8 @@ export default function MerchantSelect({
                     onClick={() => {
                       onChange(opt);
                       setOpen(false);
+                      inputRef.current?.blur();
+                      onComplete?.();
                     }}
                     className="w-full flex items-center justify-between px-3 py-2 text-left text-sm hover:bg-blue-50 dark:hover:bg-blue-950/40 text-gray-800 dark:text-gray-200 transition-colors"
                   >
@@ -142,6 +193,8 @@ export default function MerchantSelect({
                         onClick={() => {
                           onChange(opt);
                           setOpen(false);
+                          inputRef.current?.blur();
+                          onComplete?.();
                         }}
                         className="w-full flex items-center justify-between px-3 py-1.5 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700/60 text-gray-600 dark:text-gray-400 transition-colors"
                       >
@@ -164,4 +217,6 @@ export default function MerchantSelect({
       )}
     </div>
   );
-}
+});
+
+export default MerchantSelect;
