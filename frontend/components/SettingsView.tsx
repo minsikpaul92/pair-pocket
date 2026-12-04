@@ -19,6 +19,7 @@ import {
   Coffee,
   Languages,
   Globe,
+  LayoutGrid,
   Receipt,
   RefreshCw,
   Trash2,
@@ -47,11 +48,13 @@ import {
   setShareGeminiApiKey,
   unlinkPartnership,
   updateLedgerStartDate,
+  updateUserSettings,
   resetUserData,
   downloadMyData,
   deleteMyAccount,
   updateActiveLocale,
   updateEnabledCountries,
+  CategoryPickerMode,
   ResetScope,
   ResetAccountType,
   AccountType,
@@ -217,6 +220,25 @@ export default function SettingsView({
       setProvinceError(true);
     } finally {
       setSavingProvince(false);
+    }
+  }
+
+  const [savingPickerMode, setSavingPickerMode] = useState(false);
+  const [pickerModeError, setPickerModeError] = useState(false);
+  const categoryPickerMode: CategoryPickerMode =
+    settings?.category_picker_mode === "buttons" ? "buttons" : "dropdown";
+
+  async function changeCategoryPickerMode(next: CategoryPickerMode) {
+    if (savingPickerMode || next === categoryPickerMode) return;
+    setSavingPickerMode(true);
+    setPickerModeError(false);
+    try {
+      setSettings(await updateUserSettings({ category_picker_mode: next }));
+      onChanged();
+    } catch {
+      setPickerModeError(true);
+    } finally {
+      setSavingPickerMode(false);
     }
   }
 
@@ -642,6 +664,32 @@ export default function SettingsView({
 
       {tab === "entry" && (
         <>
+                <section className="card-inset p-5 space-y-3">
+                  <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
+                    <LayoutGrid className="h-5 w-5 text-blue-500" />
+                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">
+                      {t("categoryPickerTitle")}
+                    </h2>
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                    {t("categoryPickerHelp")}
+                  </p>
+                  <Segmented<CategoryPickerMode>
+                    value={categoryPickerMode}
+                    onChange={(next) => void changeCategoryPickerMode(next)}
+                    disabled={savingPickerMode}
+                    ariaLabel={t("categoryPickerTitle")}
+                    options={[
+                      { value: "dropdown", label: t("categoryPickerDropdown") },
+                      { value: "buttons", label: t("categoryPickerButtons") },
+                    ]}
+                  />
+                  {pickerModeError && (
+                    <p className="text-xs text-red-500" role="alert">
+                      {t("categoryPickerError")}
+                    </p>
+                  )}
+                </section>
                 <section className="card-inset p-5 space-y-3">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <Receipt className="h-5 w-5 text-blue-500" />
