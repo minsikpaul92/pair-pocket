@@ -19,7 +19,9 @@ import { merchantLabel, realMerchant } from "@/lib/merchant";
 import { useAccountDefaults } from "@/lib/useAccountDefaults";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { cn } from "@/lib/utils";
-import SettlementExpenseSelect from "@/components/SettlementExpenseSelect";
+import SettlementExpenseSelect, {
+  type SettlementExpenseSelectHandle,
+} from "@/components/SettlementExpenseSelect";
 import SubCategorySelect from "@/components/SubCategorySelect";
 import Dropdown from "@/components/ui/dropdown";
 import Segmented from "@/components/ui/segmented";
@@ -313,6 +315,10 @@ export default function TransactionModal({
   // Settling from the other ledger's account (personal ↔ shared).
   const [payAccounts, setPayAccounts] = useState<FinancialAccount[]>([]);
   const [payFromId, setPayFromId] = useState("");
+  const [settlementSourceChosen, setSettlementSourceChosen] = useState(
+    Boolean(editingTransaction || settleExpense)
+  );
+  const settlementExpenseRef = useRef<SettlementExpenseSelectHandle>(null);
   const [accounts, setAccounts] = useState<FinancialAccount[]>([]);
   const [sharedAccounts, setSharedAccounts] = useState<FinancialAccount[]>([]);
   const [personalAccounts, setPersonalAccounts] = useState<FinancialAccount[]>(
@@ -399,6 +405,7 @@ export default function TransactionModal({
     setCategory(INCOME_CATEGORY_SETTLEMENT);
     setSubCategory(SUB_CATEGORY_SETTLEMENT);
     setSettlesExpenseId(settleExpense.id);
+    setSettlementSourceChosen(true);
     setAmount(amountToInput(effectiveExpenseAmount(settleExpense), settleExpense.currency));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1100,6 +1107,7 @@ export default function TransactionModal({
         setCategory("");
         setSubCategory("");
         setSettlesExpenseId("");
+        setSettlementSourceChosen(false);
         setMerchant("");
         setNote("");
         setInstitution("");
@@ -1138,6 +1146,7 @@ export default function TransactionModal({
     setCategory(normalizeTransferCategory(tx.category));
     setSubCategory(normalizeTransferSubCategory(tx.sub_category || ""));
     setSettlesExpenseId(tx.settles_expense_id || "");
+    setSettlementSourceChosen(true);
     setMerchant(realMerchant(tx.merchant));
     setNote(tx.note || "");
     setInstitution(tx.institution || "");
@@ -1598,6 +1607,7 @@ export default function TransactionModal({
   function handleTypeChange(next: TransactionType, move = false) {
     setMoveTab(move);
     setSettlesExpenseId("");
+    setSettlementSourceChosen(false);
     setMerchant("");
     setInstitution("");
     setError(null);
@@ -1626,12 +1636,26 @@ export default function TransactionModal({
     const picked = settleableExpenses.find((e) => e.id === id);
     if (picked?.account_type !== selectedSettleable?.account_type) setPayFromId("");
     setSettlesExpenseId(id);
+    if (id) {
+      requestAnimationFrame(() => {
+        amountInputRef.current?.focus();
+      });
+    }
+  }
+
+  function handleSettlementSourcePick(nextId: string) {
+    setSettlementSourceChosen(true);
+    setPayFromId(nextId);
+    if (!settlesExpenseId) {
+      settlementExpenseRef.current?.open();
+    }
   }
 
   function handleMoveKindChange(next: string) {
     if (next === moveKind) return;
     saveLastMoveKind(next);
     setSettlesExpenseId("");
+    setSettlementSourceChosen(false);
     setMerchantHints([]);
     setInstitution("");
     if (next === MOVE_KIND_SETTLEMENT) {
@@ -2005,6 +2029,7 @@ export default function TransactionModal({
         {tTx("settlementExpense")}
       </label>
       <SettlementExpenseSelect
+        ref={settlementExpenseRef}
         options={settleableExpenses}
         value={settlesExpenseId}
         onChange={handleSettleableChange}
@@ -2095,8 +2120,8 @@ export default function TransactionModal({
               {useAccountButtons ? (
                 <AccountButtonPicker
                   accounts={payAccounts}
-                  value={payFromId}
-                  onChange={setPayFromId}
+                  value={settlementSourceChosen ? payFromId : "__unselected__"}
+                  onChange={handleSettlementSourcePick}
                   disabled={accountsLoading}
                   allowNone={true}
                   noneLabel={tTx("settlementPaidExternalShort")}
@@ -2106,7 +2131,7 @@ export default function TransactionModal({
               ) : (
                 <Dropdown
                   value={payFromId}
-                  onChange={setPayFromId}
+                  onChange={handleSettlementSourcePick}
                   ariaLabel={tTx("settlementPaidFrom")}
                   options={[
                     { value: "", label: tTx("settlementPaidExternal") },

@@ -2,13 +2,17 @@
 
 import { CalendarDays, Check, ChevronDown, Receipt, Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 
 import DayPicker from "@/components/DayPicker";
 import { AccountType, Currency, SettleableExpense, formatAmount } from "@/lib/api";
 import { translateCategory, translateSubCategory } from "@/lib/category-i18n";
 import { merchantLabel, realMerchant } from "@/lib/merchant";
 import { dayKey, formatDayLabel, isoDayKey, parseDate } from "@/lib/date";
+
+export interface SettlementExpenseSelectHandle {
+  open: () => void;
+}
 
 interface Props {
   options: SettleableExpense[];
@@ -36,15 +40,19 @@ function formatOptionLabel(
   return `${dateStr} · ${merchant} · ${tCommon("remaining", { amount: remaining })}`;
 }
 
-export default function SettlementExpenseSelect({
-  options,
-  value,
-  onChange,
-  currency,
-  disabled = false,
-  ledgers,
-  defaultLedger,
-}: Props) {
+const SettlementExpenseSelect = forwardRef<SettlementExpenseSelectHandle, Props>(
+  function SettlementExpenseSelect(
+    {
+      options,
+      value,
+      onChange,
+      currency,
+      disabled = false,
+      ledgers,
+      defaultLedger,
+    },
+    forwardedRef
+  ) {
   const locale = useLocale();
   const tCommon = useTranslations("common");
   const tSettlement = useTranslations("settlement");
@@ -59,6 +67,25 @@ export default function SettlementExpenseSelect({
   const [filterDate, setFilterDate] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const ref = useRef<HTMLDivElement>(null);
+
+  useImperativeHandle(
+    forwardedRef,
+    () => ({
+      open: () => {
+        if (disabled) return;
+        setOpen(true);
+        requestAnimationFrame(() => {
+          const behavior: ScrollBehavior = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+          ).matches
+            ? "auto"
+            : "smooth";
+          ref.current?.scrollIntoView({ behavior, block: "nearest" });
+        });
+      },
+    }),
+    [disabled]
+  );
 
   const selected = options.find((o) => o.id === value);
   const [pickedLedger, setPickedLedger] = useState<AccountType | null>(null);
@@ -248,4 +275,6 @@ export default function SettlementExpenseSelect({
       )}
     </div>
   );
-}
+});
+
+export default SettlementExpenseSelect;
