@@ -303,6 +303,7 @@
   },
   "transaction": {
     "settleThis": "Settle this",
+    "registerAsRecurring": "Register as recurring",
     "new": "New transaction",
     "edit": "Edit transaction",
     "editSave": "Save changes",
@@ -631,6 +632,8 @@
   },
   "subscriptions": {
     "draftHint": "The entry you just saved covers this period. The first charge is set to next month.",
+    "draftSwitchHint": "Carried over from your expense entry. Review and save.",
+    "back": "Back",
     "title": "Fixed expenses",
     "subtitle": "Charges are recorded automatically on due dates · Tap to edit or delete",
     "monthlySubscriptionTotal": "Monthly subscriptions",
@@ -1508,6 +1511,10 @@
   },
   "whatsNew": {
     "items": {
+      "expenseToFixedHandoff": {
+        "title": "Switch from an expense to a recurring bill",
+        "description": "While entering an expense, tap Register as recurring to carry over your details without saving a duplicate entry. Tap Back any time to return to your expense with everything you typed intact."
+      },
       "categoryButtonPicker": {
         "title": "Pick categories with quick tap buttons",
         "description": "You can now switch to a button grid for picking categories and sub-categories in Settings under the Entry tab. Selecting a major category keeps the grid visible while scrolling straight to its sub-categories."
