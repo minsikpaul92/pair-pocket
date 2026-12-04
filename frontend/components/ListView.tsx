@@ -694,7 +694,7 @@ export default function ListView({
           ))}
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:contents">
+        <div className="grid grid-cols-3 gap-2 [&>*]:min-w-0 sm:contents">
         <Dropdown
           value={accountFilter}
           onChange={setAccountFilter}
