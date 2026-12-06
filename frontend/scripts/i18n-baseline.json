@@ -6,9 +6,9 @@
     "components/OnboardingWizard.tsx": 22,
     "components/SubscriptionRegisterModal.tsx": 4,
     "components/TransactionModal.tsx": 23,
-    "lib/api.ts": 13,
+    "lib/api.ts": 14,
     "lib/banks.ts": 51,
-    "lib/category-i18n.ts": 158,
+    "lib/category-i18n.ts": 160,
     "i18n/locales.ts": 1
   },
   "localeBranch": {

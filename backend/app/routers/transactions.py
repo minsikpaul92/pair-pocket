@@ -25,11 +25,13 @@ from app.services.access import (
     resolve_owner_ids,
 )
 from app.services import db_transactions
+from app.models.category_preset import SUB_CATEGORY_REFUND
 from app.services.settlement import (
     SETTLEMENT_EPSILON,
     check_settlement,
-    get_settled_amounts,
+    get_offset_amounts,
     load_settlement_origins,
+    offset_totals,
     settled_total,
 )
 from app.services import cross_settlement
@@ -53,6 +55,7 @@ class SettleableExpenseOut(BaseModel):
     merchant: str
     amount: float
     settled_amount: float
+    refunded_amount: float = 0.0
     remaining_amount: float
     category: str
     sub_category: str
@@ -171,7 +174,7 @@ async def list_transactions(
     if offset > 0:
         cursor = cursor.skip(offset)
     documents = await cursor.limit(limit).to_list(length=limit)
-    settled_map = await get_settled_amounts(
+    settled_map, refunded_map = await get_offset_amounts(
         db,
         owner_ids=owner_ids,
         account_type=account_type,
@@ -186,8 +189,12 @@ async def list_transactions(
         if doc.get("type") == TransactionType.EXPENSE.value:
             exp_id = str(doc["_id"])
             settled = settled_map.get(exp_id, 0.0)
+            refunded = refunded_map.get(exp_id, 0.0)
             row["settled_amount"] = settled
-            row["effective_amount"] = max(float(doc["amount"]) - settled, 0.0)
+            row["refunded_amount"] = refunded
+            row["effective_amount"] = max(
+                float(doc["amount"]) - settled - refunded, 0.0
+            )
         results.append(row)
     return results
 
@@ -352,13 +359,14 @@ async def list_settleable_expenses(
     from app.models.ledger import TransactionKind
 
     owner_ids = await resolve_owner_ids(db, current_user, account_type)
-    settled_map = await get_settled_amounts(
+    settled_map, refunded_map = await get_offset_amounts(
         db,
         owner_ids=owner_ids,
         account_type=account_type,
         shared_group_id=current_user.shared_group_id,
     )
     exclude_amount = 0.0
+    exclude_is_refund = False
     exclude_expense_id: str | None = None
     if exclude_settlement_id and ObjectId.is_valid(exclude_settlement_id):
         existing = await db[COLLECTION].find_one(
@@ -372,6 +380,7 @@ async def list_settleable_expenses(
         if existing and existing.get("settles_expense_id"):
             exclude_expense_id = existing["settles_expense_id"]
             exclude_amount = float(existing["amount"])
+            exclude_is_refund = existing.get("sub_category") == SUB_CATEGORY_REFUND
 
     query = {
         **owner_match(owner_ids),
@@ -392,9 +401,13 @@ async def list_settleable_expenses(
             continue
         exp_id = str(doc["_id"])
         settled = settled_map.get(exp_id, 0.0)
+        refunded = refunded_map.get(exp_id, 0.0)
         if exclude_expense_id == exp_id:
-            settled = max(settled - exclude_amount, 0.0)
-        remaining = max(doc["amount"] - settled, 0.0)
+            if exclude_is_refund:
+                refunded = max(refunded - exclude_amount, 0.0)
+            else:
+                settled = max(settled - exclude_amount, 0.0)
+        remaining = max(doc["amount"] - settled - refunded, 0.0)
         if remaining <= 0:
             continue
         results.append(
@@ -404,6 +417,7 @@ async def list_settleable_expenses(
                 "merchant": doc.get("merchant", "미지정"),
                 "amount": doc["amount"],
                 "settled_amount": settled,
+                "refunded_amount": refunded,
                 "remaining_amount": remaining,
                 "category": doc.get("category", ""),
                 "sub_category": doc.get("sub_category", ""),
@@ -425,7 +439,12 @@ def _document_from_payload(
     from app.models.category_preset import is_transfer_expense
 
     document = payload.model_dump(
-        exclude={"effective_amount", "settled_amount", "linked_transaction_id"}
+        exclude={
+            "effective_amount",
+            "settled_amount",
+            "refunded_amount",
+            "linked_transaction_id",
+        }
     )
     document["category"] = normalize_transfer_category(payload.category)
     document["sub_category"] = normalize_transfer_sub_category(payload.sub_category)
@@ -608,9 +627,10 @@ async def get_transaction(
         transaction_id
     )
     if doc.get("type") == TransactionType.EXPENSE.value:
-        settled = await settled_total(db, transaction_id)
+        settled, refunded = await offset_totals(db, transaction_id)
         row["settled_amount"] = settled
-        row["effective_amount"] = max(float(doc["amount"]) - settled, 0.0)
+        row["refunded_amount"] = refunded
+        row["effective_amount"] = max(float(doc["amount"]) - settled - refunded, 0.0)
     return row
 
 

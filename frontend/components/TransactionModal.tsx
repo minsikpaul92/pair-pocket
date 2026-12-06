@@ -35,6 +35,7 @@ import {
   FinancialAccount,
   INCOME_CATEGORY_SETTLEMENT,
   SUB_CATEGORY_SETTLEMENT,
+  SUB_CATEGORY_REFUND,
   TRANSFER_CATEGORY,
   TRANSFER_SUB_CARD_REPAYMENT,
   TRANSFER_SUB_ACCOUNT_TRANSFER,
@@ -134,8 +135,12 @@ interface Props {
   parsedTransactions?: ParsedTransaction[] | null;
   /** Open on the Settle tab with this expense already picked. */
   settleExpense?: Transaction | null;
+  /** Open in focused Refund mode for this expense. */
+  refundExpense?: Transaction | null;
   /** Editing an expense: close this and start settling it. */
   onStartSettle?: (tx: Transaction) => void;
+  /** Editing an expense: close this and start refunding it. */
+  onStartRefund?: (tx: Transaction) => void;
   allowCurrencyPick?: boolean;
   onCurrencyChange?: (currency: Currency) => void;
   presets: CategoryPresets;
@@ -232,7 +237,9 @@ export default function TransactionModal({
   hasPartner = false,
   parsedTransactions = null,
   settleExpense = null,
+  refundExpense = null,
   onStartSettle,
+  onStartRefund,
   allowCurrencyPick = false,
   onCurrencyChange,
   presets,
@@ -264,16 +271,17 @@ export default function TransactionModal({
   const titleId = useId();
 
   const isEditing = Boolean(editingTransaction);
-  // Only an existing expense with money left to settle (not a transfer, settlement or stock trade).
-  const canSettleThis = Boolean(
-    onStartSettle &&
-      editingTransaction &&
+  // Only an existing expense with money left to settle/refund (not a transfer, settlement or stock trade).
+  const canOffsetThis = Boolean(
+    editingTransaction &&
       editingTransaction.type === "expense" &&
       !editingTransaction.pair_kind &&
       !editingTransaction.is_stock_trade &&
       !isNonCashflowTransaction(editingTransaction) &&
       effectiveExpenseAmount(editingTransaction) > 0
   );
+  const canSettleThis = Boolean(onStartSettle && canOffsetThis);
+  const canRefundThis = Boolean(onStartRefund && canOffsetThis);
 
   const [type, setType] = useState<TransactionType>("expense");
   /** The Settle/Move tab: settlements and transfers are picked by kind, not by category. */
@@ -420,6 +428,20 @@ export default function TransactionModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Opened from an expense's "Refund": start in focused Refund mode for that expense.
+  useEffect(() => {
+    if (!refundExpense) return;
+    setMoveTab(false);
+    setType("income");
+    setCategory(INCOME_CATEGORY_SETTLEMENT);
+    setSubCategory(SUB_CATEGORY_REFUND);
+    setSettlesExpenseId(refundExpense.id);
+    setAmount(amountToInput(effectiveExpenseAmount(refundExpense), refundExpense.currency));
+    setMerchant(realMerchant(refundExpense.merchant));
+    setAccountId(refundExpense.account_id || ACCOUNT_NONE);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Restored when clicking Back in SubscriptionRegisterModal: keep everything typed.
   useEffect(() => {
     if (!initialDraft) return;
@@ -446,7 +468,7 @@ export default function TransactionModal({
   // Manual entry opens with the cursor in the amount. Opening with scanned data (or editing) does
   // not, so a filled form is reviewed first. On phones the amount's onFocus scrolls it into view.
   useEffect(() => {
-    if (editingTransaction || parsedTransactions || settleExpense || initialDraft) return;
+    if (editingTransaction || parsedTransactions || settleExpense || refundExpense || initialDraft) return;
     amountInputRef.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -738,6 +760,12 @@ export default function TransactionModal({
     category === INCOME_CATEGORY_SETTLEMENT &&
     subCategory === SUB_CATEGORY_SETTLEMENT;
 
+  const isRefund =
+    Boolean(refundExpense) ||
+    (type === "income" &&
+      category === INCOME_CATEGORY_SETTLEMENT &&
+      subCategory === SUB_CATEGORY_REFUND);
+
   const moveKind =
     category === TRANSFER_CATEGORY
       ? normalizeTransferSubCategory(subCategory) === TRANSFER_SUB_CARD_REPAYMENT
@@ -807,6 +835,7 @@ export default function TransactionModal({
   const showTax =
     type === "expense" &&
     !moveTab &&
+    !isRefund &&
     transactionCurrency !== "KRW" &&
     !isTaxExemptCategory;
 
@@ -817,15 +846,18 @@ export default function TransactionModal({
 
   const showTip =
     type === "expense" &&
+    !isRefund &&
     transactionCurrency !== "KRW" &&
     ALL_TIP_SUB_CATEGORIES.has(subCategory) &&
     !isTransferCategory;
 
   const HST_RATE = taxPercent / 100;
   // The scan row stays one line until it is tapped or files arrive (picker, paste, drop).
-  const scanShown = !isEditing && !moveTab;
-  const isIncomeSource = type === "income" && !moveTab;
-  const amountLabel = moveTab
+  const scanShown = !isEditing && !moveTab && !isRefund;
+  const isIncomeSource = type === "income" && !moveTab && !isRefund;
+  const amountLabel = isRefund
+    ? tTx("refundAmountLabel")
+    : moveTab
     ? tTx("totalMove")
     : type === "income"
     ? tTx("totalIncome")
@@ -1008,6 +1040,46 @@ export default function TransactionModal({
   const selectedSettleable = settleableExpenses.find(
     (e) => e.id === settlesExpenseId
   );
+  const refundTarget = refundExpense
+    ? {
+        merchant: refundExpense.merchant,
+        date: refundExpense.date,
+        amount: refundExpense.amount,
+        currency: refundExpense.currency,
+        category: refundExpense.category,
+        sub_category: refundExpense.sub_category,
+        remaining: effectiveExpenseAmount(refundExpense),
+      }
+    : isRefund && editingTransaction
+      ? {
+          merchant:
+            selectedSettleable?.merchant ??
+            editingTransaction.origin?.merchant ??
+            editingTransaction.merchant,
+          date:
+            selectedSettleable?.date ??
+            editingTransaction.origin?.date ??
+            editingTransaction.date,
+          amount:
+            selectedSettleable?.amount ??
+            editingTransaction.origin?.amount ??
+            editingTransaction.amount,
+          currency:
+            editingTransaction.origin?.currency ?? editingTransaction.currency,
+          category:
+            selectedSettleable?.category ??
+            editingTransaction.origin?.category ??
+            "",
+          sub_category:
+            selectedSettleable?.sub_category ??
+            editingTransaction.origin?.sub_category ??
+            "",
+          remaining:
+            selectedSettleable?.remaining_amount ??
+            editingTransaction.origin?.amount ??
+            editingTransaction.amount,
+        }
+      : null;
   // The expense is in the other ledger: the money goes there from an account here.
   const settlesOtherLedger =
     !isEditing &&
@@ -1437,7 +1509,7 @@ export default function TransactionModal({
   );
 
   useEffect(() => {
-    if (isEditing || isTransfer) return;
+    if (isEditing || isTransfer || isRefund) return;
     if (manualAccountPickRef.current === accountContextKey) return;
     if (isStock) {
       const preferred = resolveDefaultAccountId(
@@ -1465,6 +1537,7 @@ export default function TransactionModal({
     accountDefaults,
     isTransfer,
     isEditing,
+    isRefund,
     isStock,
     currency,
     accountContextKey,
@@ -1534,7 +1607,7 @@ export default function TransactionModal({
   ]);
 
   useEffect(() => {
-    if (!category || !subCategory || isTransfer || isSettlement) {
+    if (!category || !subCategory || isTransfer || isSettlement || isRefund) {
       setMerchantHints([]);
       return;
     }
@@ -1545,7 +1618,7 @@ export default function TransactionModal({
     return () => {
       active = false;
     };
-  }, [category, subCategory, currency, accountType, isTransfer, isSettlement]);
+  }, [category, subCategory, currency, accountType, isTransfer, isSettlement, isRefund]);
 
   useEffect(() => {
     if (!isInvestment) {
@@ -1564,16 +1637,19 @@ export default function TransactionModal({
   }, [isInvestment, subCategory, currency]);
 
   useEffect(() => {
-    if (!isSettlement) {
+    if (!isSettlement && !isRefund) {
       setSettleableExpenses([]);
-      // Not on the first render of "Settle this", which seeds the picked expense in an effect.
-      if (!isEditing && !settleExpense) setSettlesExpenseId("");
+      // Not on the first render of "Settle this" / "Refund", which seeds the picked expense in an effect.
+      if (!isEditing && !settleExpense && !refundExpense) setSettlesExpenseId("");
+      return;
+    }
+    if (isRefund && !isEditing) {
       return;
     }
     let active = true;
-    // A new settlement may pick an expense from either ledger; an existing one keeps its own.
+    // A new settlement may pick an expense from either ledger; an existing one (or refund) keeps its own.
     const ledgers: AccountType[] =
-      isEditing || !hasPartner ? [accountType] : [accountType, otherLedger];
+      isEditing || isRefund || !hasPartner ? [accountType] : [accountType, otherLedger];
     Promise.all(
       ledgers.map((ledger) =>
         fetchSettleableExpenses(currency, editingTransaction?.id, ledger).then(
@@ -1588,12 +1664,15 @@ export default function TransactionModal({
     };
   }, [
     isSettlement,
+    isRefund,
     currency,
     accountType,
     otherLedger,
     hasPartner,
     isEditing,
     editingTransaction?.id,
+    settleExpense,
+    refundExpense,
   ]);
 
   useEffect(() => {
@@ -1835,7 +1914,7 @@ export default function TransactionModal({
       setError(tErrors("institutionRequired"));
       return;
     }
-    if (isSettlement && !settlesExpenseId) {
+    if ((isSettlement || isRefund) && !settlesExpenseId) {
       setError(tErrors("settlementExpenseRequired"));
       return;
     }
@@ -1861,6 +1940,18 @@ export default function TransactionModal({
       setError(
         tErrors("settlementExceedsRemaining", {
           amount: formatAmount(selectedSettleable.remaining_amount, currency),
+        })
+      );
+      return;
+    }
+    if (
+      isRefund &&
+      refundTarget &&
+      numericAmount > refundTarget.remaining + 0.001
+    ) {
+      setError(
+        tErrors("refundExceedsRemaining", {
+          amount: formatAmount(refundTarget.remaining, currentCurrency),
         })
       );
       return;
@@ -1939,9 +2030,11 @@ export default function TransactionModal({
       sub_category: resolvedSubCategory,
       merchant: isTransfer
         ? transferMerchant
-        : finalMerchant,
+        : isRefund
+          ? finalMerchant || realMerchant(refundTarget?.merchant ?? "")
+          : finalMerchant,
       institution: (isInvestment || isStock) ? finalInstitution : null,
-      settles_expense_id: isSettlement ? settlesExpenseId : null,
+      settles_expense_id: isSettlement || isRefund ? settlesExpenseId : null,
       account_id: accountId || null,
       counter_account_id: isTransfer ? counterAccountId || null : null,
       kind: resolvedKind,
@@ -1950,7 +2043,7 @@ export default function TransactionModal({
       ticker: isStock ? finalTicker.toUpperCase() : undefined,
       shares: isStock ? parseFloat(shares) : undefined,
       price: isStock ? parseFloat(price) : undefined,
-      items: !moveTab && items && items.length > 0
+      items: !moveTab && !isRefund && items && items.length > 0
         ? items.map((it) => ({
             ...it,
             quantity: typeof it.quantity === "number" ? it.quantity : parseFloat(String(it.quantity)) || 1,
@@ -2713,8 +2806,96 @@ export default function TransactionModal({
     </div>
   );
 
+  const refundEligibleAccounts = accounts.filter(
+    (a) => a.is_active && a.currency === currentCurrency
+  );
+
+  const refundFields = isRefund && (
+    <div className="space-y-3">
+      {refundTarget && (
+        <div className="rounded-card-sm border border-teal-200/80 dark:border-teal-500/25 bg-teal-50/50 dark:bg-teal-950/25 px-3.5 py-2.5 space-y-1.5 text-xs">
+          <p className="font-semibold text-teal-700 dark:text-teal-300">
+            {tTx("refundTargetLabel")}
+          </p>
+          <p className="flex items-baseline justify-between gap-3 text-gray-900 dark:text-white">
+            <span className="min-w-0 truncate font-semibold">
+              {merchantLabel(
+                refundTarget,
+                tCategories,
+                tSubCategories,
+                tCommon("unspecified")
+              )}
+            </span>
+            <span className="shrink-0 whitespace-nowrap tabular-nums font-semibold">
+              {formatAmount(refundTarget.amount, refundTarget.currency)}
+            </span>
+          </p>
+          <p className="text-gray-500 dark:text-gray-400 truncate">
+            {new Intl.DateTimeFormat(locale, {
+              year: "numeric",
+              month: "numeric",
+              day: "numeric",
+            }).format(parseDate(refundTarget.date))}
+            {refundTarget.category && (
+              <>
+                {" · "}
+                {translateCategory(refundTarget.category, tCategories)}
+                {refundTarget.sub_category
+                  ? ` › ${translateSubCategory(
+                      refundTarget.sub_category,
+                      tSubCategories
+                    )}`
+                  : ""}
+              </>
+            )}
+          </p>
+          <div className="flex items-baseline justify-between gap-3 border-t border-teal-200/70 dark:border-teal-500/20 pt-1.5">
+            <span className="text-gray-600 dark:text-gray-300">
+              {tTx("refundAfter")}
+            </span>
+            <span className="shrink-0 whitespace-nowrap tabular-nums font-bold text-teal-700 dark:text-teal-300">
+              {formatAmount(
+                Math.max(refundTarget.remaining - (parseAmountInput(amount) || 0), 0),
+                refundTarget.currency
+              )}
+            </span>
+          </div>
+        </div>
+      )}
+      <div>
+        <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+          {tTx("refundAccount")}
+        </label>
+        {useAccountButtons ? (
+          <AccountButtonPicker
+            accounts={refundEligibleAccounts}
+            value={accountId}
+            onChange={pickAccount}
+            disabled={accountsLoading}
+            allowNone={true}
+            ariaLabel={tTx("refundAccount")}
+          />
+        ) : (
+          <Dropdown
+            value={accountId}
+            onChange={pickAccount}
+            ariaLabel={tTx("refundAccount")}
+            placeholder={tTx("refundAccountPlaceholder")}
+            options={[
+              { value: ACCOUNT_NONE, label: tAccount("noneCash") },
+              ...refundEligibleAccounts.map((a) => ({
+                value: a.id,
+                label: accountLabel(a),
+              })),
+            ]}
+          />
+        )}
+      </div>
+    </div>
+  );
+
   const primaryAccountButtonField =
-    useAccountButtons && !moveTab && !isTransfer && !isStock && !isSettlement && (
+    useAccountButtons && !moveTab && !isTransfer && !isStock && !isSettlement && !isRefund && (
       <div>
         <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
           {tTx("paymentAccount")}
@@ -2749,6 +2930,14 @@ export default function TransactionModal({
       return (
         <>
           {institutionField}
+          {merchantField}
+        </>
+      );
+    }
+    if (isRefund) {
+      return (
+        <>
+          {refundFields}
           {merchantField}
         </>
       );
@@ -2854,7 +3043,13 @@ export default function TransactionModal({
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-baseline gap-2">
               <h2 id={titleId} className="shrink-0 text-lg sm:text-xl font-bold tracking-tight whitespace-nowrap">
-                {isEditing ? tTx("edit") : tTx("new")}
+                {isRefund
+                  ? isEditing
+                    ? tTx("refundEditTitle")
+                    : tTx("refundTitle")
+                  : isEditing
+                    ? tTx("edit")
+                    : tTx("new")}
               </h2>
               <p className="min-w-0 text-sm text-gray-500 dark:text-gray-400 truncate">
                 {(!enabledCountries || enabledCountries.length > 1) &&
@@ -2878,8 +3073,9 @@ export default function TransactionModal({
               <X className="h-5 w-5" />
             </button>
           </div>
-          {(allowCurrencyPick ||
-            (!useAccountButtons && !isTransfer && !isStock && !isSettlement)) && (
+          {!isRefund &&
+            (allowCurrencyPick ||
+              (!useAccountButtons && !isTransfer && !isStock && !isSettlement)) && (
             <div className="flex items-center gap-2 min-w-0">
               {allowCurrencyPick && onCurrencyChange && (
                 <div className="flex shrink-0 rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
@@ -2953,7 +3149,7 @@ export default function TransactionModal({
           />
         </div>
 
-        {dayPendingOccurrences.length > 0 && (
+        {!isRefund && dayPendingOccurrences.length > 0 && (
           <ul className="mt-2 card-inset divide-y divide-gray-100 dark:divide-gray-700 max-h-28 overflow-auto">
             {dayPendingOccurrences.map((occ) => {
               const tone = subscriptionScheduleAmountClass(occ.due_date);
@@ -2996,7 +3192,7 @@ export default function TransactionModal({
           </ul>
         )}
 
-        {dayTransactions.length > 0 && (
+        {!isRefund && dayTransactions.length > 0 && (
           <ul className="mt-2 card-inset divide-y divide-gray-100 dark:divide-gray-700 max-h-28 overflow-y-auto">
             {dayTransactions.map((tx) => {
               const settled = hasSettlement(tx);
@@ -3074,6 +3270,7 @@ export default function TransactionModal({
         )}
 
         <form ref={formRef} onSubmit={handleSubmit} className="mt-3 space-y-3">
+          {!isRefund && (
           <div className="flex gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
             <button
               type="button"
@@ -3109,6 +3306,7 @@ export default function TransactionModal({
               {tTx("typeMove")}
             </button>
           </div>
+          )}
 
 
           {scanShown && (
@@ -3384,7 +3582,8 @@ export default function TransactionModal({
                     e.key === "Enter" &&
                     useCategoryButtons &&
                     !isTransfer &&
-                    !isSettlement
+                    !isSettlement &&
+                    !isRefund
                   ) {
                     e.preventDefault();
                     merchantSelectRef.current?.focus();
@@ -3507,7 +3706,7 @@ export default function TransactionModal({
             </>
           )}
 
-          {!isTransfer && !isSettlement && !(moveTab && !moveKind) && (
+          {!isTransfer && !isSettlement && !isRefund && !(moveTab && !moveKind) && (
             <div>
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
                 {tTx(isIncomeSource ? "sourceLabel" : "merchant")}
@@ -3528,7 +3727,7 @@ export default function TransactionModal({
             </div>
           )}
 
-          {moveTab ? (
+          {isRefund ? null : moveTab ? (
             <div className="space-y-3">
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -3593,7 +3792,7 @@ export default function TransactionModal({
           </div>
 
           {/* Sub-items (소분류 세부항목) Expandable Section */}
-          {!moveTab && (
+          {!moveTab && !isRefund && (
           <div className="border-t border-gray-100 dark:border-gray-800/80 pt-4 mt-2">
             <input
               ref={itemsScanInputRef}
@@ -3957,16 +4156,27 @@ export default function TransactionModal({
           {error && <p className="text-sm text-red-500" role="alert">{error}</p>}
 
           {canSettleThis && editingTransaction && (
-            <button
-              type="button"
-              onClick={() => onStartSettle?.(editingTransaction)}
-              className="w-full whitespace-nowrap rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
-            >
-              {tTx("settleThis")}
-            </button>
+            <div className={canRefundThis ? "grid grid-cols-2 gap-2" : undefined}>
+              <button
+                type="button"
+                onClick={() => onStartSettle?.(editingTransaction)}
+                className="pressable btn-raised w-full whitespace-nowrap rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-800 px-3 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/80"
+              >
+                {tTx("settleAction")}
+              </button>
+              {canRefundThis && (
+                <button
+                  type="button"
+                  onClick={() => onStartRefund?.(editingTransaction)}
+                  className="pressable btn-raised w-full whitespace-nowrap rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-800 px-3 py-2.5 text-sm font-semibold text-teal-600 dark:text-teal-400 transition-colors hover:bg-teal-50/60 dark:hover:bg-teal-950/30"
+                >
+                  {tTx("refundAction")}
+                </button>
+              )}
+            </div>
           )}
 
-          {!isEditing && !moveTab && type === "expense" && !isStock && onSwitchToRecurring && (
+          {!isEditing && !moveTab && !isRefund && type === "expense" && !isStock && onSwitchToRecurring && (
             <button
               type="button"
               disabled={submitting}
@@ -3999,11 +4209,13 @@ export default function TransactionModal({
                 ? tCommon("saving")
                 : isEditing
                   ? tTx("editSave")
-                  : currentTabSaved
-                    ? tTx("scanTabSaved")
-                    : inQueue && queueOpenCount > 1
-                      ? tTx("scanSaveNext")
-                      : tCommon("save")}
+                  : isRefund
+                    ? tTx("refundSave")
+                    : currentTabSaved
+                      ? tTx("scanTabSaved")
+                      : inQueue && queueOpenCount > 1
+                        ? tTx("scanSaveNext")
+                        : tCommon("save")}
             </button>
           </div>
         </form>

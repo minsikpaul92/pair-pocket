@@ -65,9 +65,10 @@ class TransactionBase(BaseModel):
     linked_transaction_id: str | None = None
     kind: TransactionKind = TransactionKind.NORMAL
 
-    # Populated by stats layer — effective spend after N빵 settlements (read-only)
+    # Populated by stats/list layer — effective spend after settlements & refunds (read-only)
     effective_amount: float | None = None
     settled_amount: float | None = None
+    refunded_amount: float | None = None
 
     # Set when expense is auto-generated from a subscription/installment schedule.
     subscription_billing_cycle: str | None = None

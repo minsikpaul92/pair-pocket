@@ -10,6 +10,7 @@ import {
   Transaction,
   effectiveExpenseAmount,
   formatPendingDayLabels,
+  isRefundIncome,
   isSettlementTransaction,
   isSubscriptionDueOrPast,
   isTransferTransaction,
@@ -91,7 +92,7 @@ function accumulate(
       : { ...counts, income: 0, expense: 0 });
   map.set(key, entry);
 
-  if (isSettlementTransaction(tx)) {
+  if (isSettlementTransaction(tx) || isRefundIncome(tx)) {
     entry.settlementCount += 1;
     return;
   }

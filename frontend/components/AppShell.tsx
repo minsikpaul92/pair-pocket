@@ -56,7 +56,7 @@ import SettingsView, {
 } from "@/components/SettingsView";
 import ImportView from "@/components/ImportView";
 import MonthPicker from "@/components/MonthPicker";
-import FloatingActionStack, { type FabCorner } from "@/components/FloatingActionStack";
+import FloatingActionStack from "@/components/FloatingActionStack";
 import TourProvider, {
   type TourApi,
   type TourSetupHandlers,
@@ -388,11 +388,10 @@ export default function AppShell({ user, onLogout }: Props) {
     useState<ExpenseReturnDraft | null>(null);
   const [returnDraftNonce, setReturnDraftNonce] = useState(0);
 
-  const [scanMenuOpen, setScanMenuOpen] = useState(false);
-  const [fabCorner, setFabCorner] = useState<FabCorner>("br");
   const [aiParsing, setAiParsing] = useState(false);
   const [parsedData, setParsedData] = useState<any>(null);
   const [settleExpense, setSettleExpense] = useState<Transaction | null>(null);
+  const [refundExpense, setRefundExpense] = useState<Transaction | null>(null);
   const [scanQueue, setScanQueue] = useState<
     { id: string; file: File; previewUrl: string | null }[]
   >([]);
@@ -403,7 +402,6 @@ export default function AppShell({ user, onLogout }: Props) {
   const [scanRestored, setScanRestored] = useState(0);
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const scanMoreInputRef = useRef<HTMLInputElement>(null);
   const MAX_SCAN_FILES = 30;
 
@@ -435,7 +433,6 @@ export default function AppShell({ user, onLogout }: Props) {
     void saveDrafts(entries);
     setScanQueueOpen(true);
     if (cameraInputRef.current) cameraInputRef.current.value = "";
-    if (fileInputRef.current) fileInputRef.current.value = "";
     if (scanMoreInputRef.current) scanMoreInputRef.current.value = "";
   }
 
@@ -575,10 +572,6 @@ export default function AppShell({ user, onLogout }: Props) {
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
   }, []);
-
-  useEffect(() => {
-    setScanMenuOpen(false);
-  }, [view]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -947,6 +940,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setModalDate(null);
     setEditingTransaction(null);
     setSettleExpense(null);
+    setRefundExpense(null);
     setParsedData(null);
     setExpenseReturnDraft(null);
     bumpVersion();
@@ -957,6 +951,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setModalDate(null);
     setEditingTransaction(null);
     setSettleExpense(null);
+    setRefundExpense(null);
     setParsedData(null);
     setExpenseReturnDraft(null);
   }
@@ -997,6 +992,7 @@ export default function AppShell({ user, onLogout }: Props) {
 
   function openModal(date: Date) {
     setSettleExpense(null);
+    setRefundExpense(null);
     setEditingTransaction(null);
     setExpenseReturnDraft(null);
     setModalDate(date);
@@ -1017,14 +1013,26 @@ export default function AppShell({ user, onLogout }: Props) {
   // Leave the edit screen and open a new entry on the Settle tab for this expense.
   function startSettle(tx: Transaction) {
     setEditingTransaction(null);
+    setRefundExpense(null);
     setExpenseReturnDraft(null);
     setSettleExpense(tx);
     setModalCurrency(tx.currency);
     setModalDate(new Date());
   }
 
+  // Leave the edit screen and open a focused refund form for this expense.
+  function startRefund(tx: Transaction) {
+    setEditingTransaction(null);
+    setSettleExpense(null);
+    setExpenseReturnDraft(null);
+    setRefundExpense(tx);
+    setModalCurrency(tx.currency);
+    setModalDate(new Date());
+  }
+
   function openEdit(tx: Transaction) {
     setSettleExpense(null);
+    setRefundExpense(null);
     setExpenseReturnDraft(null);
     setEditingTransaction(tx);
     setModalCurrency(tx.currency);
@@ -1080,7 +1088,6 @@ export default function AppShell({ user, onLogout }: Props) {
       closeModal();
       setDirectSubscriptionDraft(null);
       setInviteOpen(false);
-      setScanMenuOpen(false);
       setScanQueueOpen(false);
     },
   };
@@ -1479,7 +1486,6 @@ export default function AppShell({ user, onLogout }: Props) {
               Boolean(modalDate) ||
               Boolean(editingTransaction) ||
               Boolean(directSubscriptionDraft) ||
-              scanMenuOpen ||
               scanQueueOpen ||
               aiParsing
             }
@@ -1751,7 +1757,7 @@ export default function AppShell({ user, onLogout }: Props) {
         </main>
       </div>
 
-      {/* Hidden File Inputs for Scanning */}
+      {/* Hidden Camera Input for Direct Receipt Capture */}
       <input
         type="file"
         ref={cameraInputRef}
@@ -1759,14 +1765,6 @@ export default function AppShell({ user, onLogout }: Props) {
         className="hidden"
         accept="image/*"
         capture="environment"
-      />
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleFileChange}
-        className="hidden"
-        accept="image/*,application/pdf"
-        multiple
       />
 
       {scanQueueOpen && (
@@ -1903,55 +1901,6 @@ export default function AppShell({ user, onLogout }: Props) {
         </div>
       )}
 
-      {/* Backdrop to close scan menu */}
-      {scanMenuOpen && (
-        <div
-          className="fixed inset-0 z-30"
-          onClick={() => setScanMenuOpen(false)}
-        />
-      )}
-
-      {/* Scan Options Popover */}
-      {scanMenuOpen && (
-        <div className={`fixed ${fabCorner[0] === "t" ? "top-[calc(env(safe-area-inset-top)+15.5rem)]" : "bottom-[calc(var(--mobile-nav-clearance)+11rem)]"} ${fabCorner[1] === "l" ? "left-4" : "right-4"} md:top-auto md:left-auto md:bottom-28 md:right-5 z-40 w-52 rounded-card bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-2xl p-1.5 space-y-0.5 animate-in fade-in slide-in-from-bottom-2 duration-200`}>
-          <button
-            type="button"
-            onClick={() => {
-              setScanMenuOpen(false);
-              cameraInputRef.current?.click();
-            }}
-            className="pressable w-full text-left px-3 py-2.5 rounded-control-sm text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
-          >
-            <Camera className="h-4.5 w-4.5 text-blue-500" />
-            {tScan("takePhoto")}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setScanMenuOpen(false);
-              fileInputRef.current?.click();
-            }}
-            className="pressable w-full text-left px-3 py-2.5 rounded-control-sm text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
-          >
-            <Plus className="h-4.5 w-4.5 text-green-500" />
-            {tScan("uploadFile")}
-          </button>
-          {recentScans.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setScanMenuOpen(false);
-                setScanQueueOpen(true);
-              }}
-              className="pressable w-full text-left px-3 py-2.5 rounded-control-sm text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
-            >
-              <Repeat className="h-4.5 w-4.5 text-gray-500 dark:text-gray-400" />
-              {tScan("openRecent", { count: recentScans.length })}
-            </button>
-          )}
-        </div>
-      )}
-
       <AppUpdateWatcher />
       <TourProvider ref={tourRef} setup={tourSetup} />
 
@@ -1959,8 +1908,13 @@ export default function AppShell({ user, onLogout }: Props) {
       {view !== "stocks" && view !== "subscriptions" && (
         <FloatingActionStack
           key={view} // a new view starts again in the default corner
-          onCornerChange={setFabCorner}
-          onCamera={() => setScanMenuOpen((o) => !o)}
+          onCamera={() => {
+            if (aiParsing) {
+              setScanQueueOpen(true);
+            } else {
+              cameraInputRef.current?.click();
+            }
+          }}
           onAdd={() => openModal(new Date())}
           cameraLabel={tNav("scanReceipt")}
           addLabel={tNav("addTransaction")}
@@ -2068,11 +2022,15 @@ export default function AppShell({ user, onLogout }: Props) {
       {modalDate && presets && (
         <TransactionModal
           key={
-            settleExpense?.id ??
-            (expenseReturnDraft ? `return-${returnDraftNonce}` : "entry")
+            refundExpense
+              ? `refund-${refundExpense.id}`
+              : settleExpense?.id ??
+                (expenseReturnDraft ? `return-${returnDraftNonce}` : "entry")
           }
           settleExpense={settleExpense}
+          refundExpense={refundExpense}
           onStartSettle={startSettle}
+          onStartRefund={startRefund}
           initialDraft={expenseReturnDraft}
           currency={modalCurrency}
           taxPercent={taxPercent}

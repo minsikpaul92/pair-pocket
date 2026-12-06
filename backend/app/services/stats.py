@@ -9,9 +9,9 @@ from app.models.category_preset import (
     EXPENSE_CATEGORY_INVESTMENT,
     INCOME_CATEGORY_SETTLEMENT,
     SUB_CATEGORY_SETTLEMENT,
+    is_expense_offset_income,
     is_investment_expense,
     is_non_cashflow_transfer,
-    is_settlement_income,
 )
 from app.models.ledger import (
     TRANSFER_CATEGORY,
@@ -20,7 +20,7 @@ from app.models.ledger import (
 )
 from app.models.transaction import AccountType, Currency, TransactionType
 from app.services.access import shared_scope
-from app.services.settlement import get_settled_amounts
+from app.services.settlement import get_offset_amounts
 
 COLLECTION = "transactions"
 
@@ -244,8 +244,8 @@ async def compute_stats(
         sub = key.get("sub_category", "")
 
         if tx_type == TransactionType.INCOME.value:
-            # N빵 정산 is an expense offset, not income — exclude from income totals.
-            if is_settlement_income(cat, sub):
+            # N빵 정산 / 환불 is an expense offset, not income — exclude from income totals.
+            if is_expense_offset_income(cat, sub):
                 settlement_refund_total += amount
                 continue
             total_income += amount
@@ -267,10 +267,8 @@ async def compute_stats(
                 by_sub_category.get(f"{cat} › {sub}", 0) + amount
             )
 
-    pure_consumption = max(total_expense - investment_savings_total, 0)
-
-    # Per-expense effective spending after linked N빵 settlements
-    settled_map = await get_settled_amounts(
+    # Per-expense effective spending after linked N빵 settlements and refunds
+    settled_map, refunded_map = await get_offset_amounts(
         db,
         owner_ids=ids,
         account_type=account_type,
@@ -289,6 +287,7 @@ async def compute_stats(
     effective_by_merchant: dict[str, float] = {}
     settlement_details: list[dict] = []
     linked_settlement_total = 0.0
+    linked_consumption_offset = 0.0
     for doc in expense_docs:
         cat = doc.get("category", "")
         sub = doc.get("sub_category", "")
@@ -296,11 +295,16 @@ async def compute_stats(
             continue
         exp_id = str(doc["_id"])
         settled = settled_map.get(exp_id, 0.0)
+        refunded = refunded_map.get(exp_id, 0.0)
+        offset = settled + refunded
         # Same scope as total_expense, so the two stay comparable.
-        linked_settlement_total += min(settled, doc["amount"])
+        capped_offset = min(offset, doc["amount"])
+        linked_settlement_total += capped_offset
+        if not is_investment_expense(cat):
+            linked_consumption_offset += capped_offset
         if is_non_cashflow_transfer(cat, sub):
             continue
-        effective = max(doc["amount"] - settled, 0.0)
+        effective = max(doc["amount"] - offset, 0.0)
 
         # Expense-ratio slices: consumption only — no 투자/저축 or 자산 이동/카드
         # (shared funding, e-Transfer still count toward expense totals).
@@ -314,17 +318,21 @@ async def compute_stats(
         effective_by_merchant[merchant] = (
             effective_by_merchant.get(merchant, 0.0) + effective
         )
-        if settled > 0:
+        if offset > 0:
             settlement_details.append(
                 {
                     "expense_id": exp_id,
                     "merchant": merchant,
                     "original_amount": doc["amount"],
                     "settled_amount": settled,
+                    "refunded_amount": refunded,
                     "effective_amount": effective,
                 }
             )
 
+    pure_consumption = max(
+        total_expense - investment_savings_total - linked_consumption_offset, 0
+    )
     adjusted_expense = max(total_expense - linked_settlement_total, 0)
     # Cash view: refunds received this period, whichever month they paid back.
     received_adjusted_expense = max(total_expense - settlement_refund_total, 0)

@@ -282,6 +282,12 @@
   "list": {
     "stampSettled": "Settled",
     "stampPartial": "Partial",
+    "stampRefunded": "Refunded",
+    "stampRefundPartial": "Partial refund",
+    "stampMixedFull": "Settled/Refunded",
+    "stampMixedPartial": "Settle/Refund",
+    "refundBadge": "Refund",
+    "refundsOrigin": "Refunds: {merchant} · {date} · {amount}",
     "allAccounts": "All accounts",
     "account": "Account",
     "allCategories": "All categories",
@@ -313,6 +319,16 @@
   },
   "transaction": {
     "settleThis": "Settle this",
+    "settleAction": "Settle",
+    "refundAction": "Refund",
+    "refundTitle": "Refund",
+    "refundEditTitle": "Edit refund",
+    "refundAmountLabel": "Refund amount",
+    "refundTargetLabel": "Original expense",
+    "refundAfter": "Net spend after refund",
+    "refundAccount": "Refund to account / card",
+    "refundAccountPlaceholder": "Select account or card",
+    "refundSave": "Save refund",
     "registerAsRecurring": "Register as recurring",
     "new": "New transaction",
     "edit": "Edit transaction",
@@ -639,6 +655,7 @@
     "resale": "Resale",
     "tips": "Tips",
     "splitSettlement": "Settlement / refund",
+    "refund": "Refund",
     "stockSale": "Stock sale proceeds",
     "dividends": "Investment dividends",
     "bankInterest": "Bank interest",
@@ -789,6 +806,7 @@
     "toAccountRequired": "Select a destination account.",
     "accountsMustDiffer": "Source and destination accounts must differ.",
     "settlementExceedsRemaining": "Settlement amount exceeds remaining expense ({amount}).",
+    "refundExceedsRemaining": "Refund amount exceeds remaining expense ({amount}).",
     "saveFailed": "Could not save.",
     "deleteFailed": "Could not delete.",
     "accountNameRequired": "Enter an account/card name.",
@@ -1204,6 +1222,7 @@
     "supportTitle": "Support",
     "supportDescription": "If PairPocket helps you, you can buy me a coffee. No ads in the app.",
     "supportCta": "Buy me a coffee",
+    "bugReportCta": "Report a bug / Feedback",
     "updateTitle": "App update",
     "updateHelp": "An app added to your Dock or home screen keeps running the version it opened with. Refresh to load the latest version.",
     "updateCta": "Refresh app",
@@ -1527,6 +1546,10 @@
   },
   "whatsNew": {
     "items": {
+      "expenseRefundAndDirectCamera": {
+        "title": "Expense refunds, direct camera launch, and bug report link",
+        "description": "Record full or partial refunds right from any expense to keep card balances, account balances, and spending stats accurate. The floating camera button now opens the camera directly, and Settings includes a link to report bugs or share feedback."
+      },
       "unifiedTransferAndAccountButtons": {
         "title": "Unified account transfers and button-style account picker",
         "description": "Pick personal and shared accounts directly from one list when moving money between accounts, with a live summary of what gets recorded. Button picker mode now also works for accounts and recurring items."
