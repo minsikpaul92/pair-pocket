@@ -8,7 +8,7 @@
     "components/TransactionModal.tsx": 23,
     "lib/api.ts": 14,
     "lib/banks.ts": 51,
-    "lib/category-i18n.ts": 160,
+    "lib/category-i18n.ts": 178,
     "i18n/locales.ts": 1
   },
   "localeBranch": {

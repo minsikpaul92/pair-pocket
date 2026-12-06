@@ -68,6 +68,11 @@ interface Props {
   defaultCurrency?: CountryCurrency;
   version: number;
   onChanged?: () => void;
+  onOpenStockTrade?: (opts?: {
+    side?: "buy" | "sell";
+    accountId?: string;
+    currency?: Currency;
+  }) => void;
 }
 
 type SortOption = "yield" | "valuation" | "shares";
@@ -80,6 +85,7 @@ export default function StocksView({
   defaultCurrency = currencyForCountry(HOME_COUNTRY),
   version,
   onChanged,
+  onOpenStockTrade,
 }: Props) {
   const { defaults: accountDefaults } = useAccountDefaults(accountType, version);
   const t = useTranslations("stocks");
@@ -1234,61 +1240,92 @@ export default function StocksView({
             )}
           </div>
         )}
-      </div>      {/* 4. Holdings: one row with the title, view toggle, sort and add button */}
+      </div>      {/* 4. Holdings: title, view toggle, sort, and holding/trade actions */}
       <div className="space-y-2 pt-2">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="min-w-0 truncate text-sm sm:text-base font-bold text-gray-800 dark:text-gray-100">
-            {t("holdingsTitle")}
-          </h2>
-          {/* Value / Price toggle */}
-          <div className="seg-track-sm flex shrink-0">
-            <button
-              onClick={() => setViewMode("valuation")}
-              className={`pressable whitespace-nowrap px-2 py-1 text-xs font-semibold ${
-                viewMode === "valuation" ? "seg-thumb" : "seg-item"
-              }`}
-            >
-              {t("evaluatedAmount")}
-            </button>
-            <button
-              onClick={() => setViewMode("price")}
-              className={`pressable whitespace-nowrap px-2 py-1 text-xs font-semibold ${
-                viewMode === "price" ? "seg-thumb" : "seg-item"
-              }`}
-            >
-              {t("currentPrice")}
-            </button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <h2 className="min-w-0 truncate text-sm sm:text-base font-bold text-gray-800 dark:text-gray-100">
+              {t("holdingsTitle")}
+            </h2>
           </div>
-          <label className="relative inline-flex shrink-0 items-center gap-1 cursor-pointer whitespace-nowrap rounded-md text-xs font-bold text-gray-600 dark:text-gray-300 focus-within:ring-2 focus-within:ring-blue-500">
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              aria-label={t("sortLabel")}
-              className="absolute inset-0 w-full appearance-none cursor-pointer opacity-0 text-base"
-            >
-              <option value="valuation" className="bg-white dark:bg-gray-900">{t("sortValuation")}</option>
-              <option value="yield" className="bg-white dark:bg-gray-900">{t("sortYield")}</option>
-              <option value="shares" className="bg-white dark:bg-gray-900">{t("sortShares")}</option>
-            </select>
-            {/* The select is invisible and 16px so iOS does not zoom; this shows the choice at the row's size. */}
-            <span aria-hidden className="pr-4">
-              {t(sortBy === "yield" ? "sortYield" : sortBy === "shares" ? "sortShares" : "sortValuation")}
-            </span>
-            <ChevronDown
-              className="pointer-events-none absolute right-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-500 dark:text-gray-400"
-              aria-hidden
-            />
-          </label>
-          <button
-            onClick={() => {
-              resetAddForm();
-              setShowAddModal(true);
-            }}
-            className="flex shrink-0 items-center gap-1 whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl shadow-md transition active:scale-95"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {t("addShort")}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
+              {/* Value / Price toggle */}
+              <div className="seg-track-sm flex shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("valuation")}
+                  className={`pressable whitespace-nowrap px-2 py-1 text-xs font-semibold ${
+                    viewMode === "valuation" ? "seg-thumb" : "seg-item"
+                  }`}
+                >
+                  {t("evaluatedAmount")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("price")}
+                  className={`pressable whitespace-nowrap px-2 py-1 text-xs font-semibold ${
+                    viewMode === "price" ? "seg-thumb" : "seg-item"
+                  }`}
+                >
+                  {t("currentPrice")}
+                </button>
+              </div>
+              <label className="relative inline-flex shrink-0 items-center gap-1 cursor-pointer whitespace-nowrap rounded-md text-xs font-bold text-gray-600 dark:text-gray-300 focus-within:ring-2 focus-within:ring-blue-500">
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  aria-label={t("sortLabel")}
+                  className="absolute inset-0 w-full appearance-none cursor-pointer opacity-0 text-base"
+                >
+                  <option value="valuation" className="bg-white dark:bg-gray-900">{t("sortValuation")}</option>
+                  <option value="yield" className="bg-white dark:bg-gray-900">{t("sortYield")}</option>
+                  <option value="shares" className="bg-white dark:bg-gray-900">{t("sortShares")}</option>
+                </select>
+                {/* The select is invisible and 16px so iOS does not zoom; this shows the choice at the row's size. */}
+                <span aria-hidden className="pr-4">
+                  {t(sortBy === "yield" ? "sortYield" : sortBy === "shares" ? "sortShares" : "sortValuation")}
+                </span>
+                <ChevronDown
+                  className="pointer-events-none absolute right-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-500 dark:text-gray-400"
+                  aria-hidden
+                />
+              </label>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  resetAddForm();
+                  setShowAddModal(true);
+                }}
+                className="pressable btn-raised inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-semibold px-2.5 py-1.5 transition"
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                {t("addHoldingShort")}
+              </button>
+              {onOpenStockTrade && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const filteredAcc =
+                      selectedAccountIdFilter !== "ALL"
+                        ? investmentAccounts.find((a) => a.id === selectedAccountIdFilter)
+                        : undefined;
+                    onOpenStockTrade({
+                      side: "buy",
+                      accountId: filteredAcc?.id,
+                      currency: filteredAcc?.currency,
+                    });
+                  }}
+                  className="pressable btn-raised inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-control bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-2.5 py-1.5 shadow-sm transition"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0" />
+                  {t("buySellShort")}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Only while a single account is filtered; the currency toggle lives in the Investments card. */}

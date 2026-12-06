@@ -496,7 +496,15 @@
     "stockCurrencyLabel": "Settlement currency",
     "stockSharesLabel": "Shares",
     "stockUnitPriceLabel": "Unit price ({unit})",
-    "currencyWon": "₩"
+    "currencyWon": "₩",
+    "stockTradeTitle": "Stock trade",
+    "stockTradeEditTitle": "Edit stock trade",
+    "stockSideBuy": "Buy",
+    "stockSideSell": "Sell",
+    "stockTotalBuy": "Total buy",
+    "stockTotalSell": "Total sell",
+    "stockAccountCurrencyLabel": "Account currency",
+    "stockNoHoldings": "No holdings available to sell."
   },
   "settlement": {
     "noExpenses": "No expenses available for settlement.",
@@ -597,7 +605,9 @@
     "settlement": "Settlement",
     "financeOther": "Finance / other",
     "education": "Education",
-    "financeFees": "Finance / fees"
+    "financeTax": "Finance / tax",
+    "financeFees": "Finance / fees",
+    "other": "Other"
   },
   "subCategories": {
     "groceries": "Groceries",
@@ -621,9 +631,11 @@
     "beauty": "Beauty",
     "pets": "Pets",
     "electronics": "Electronics",
+    "childcare": "Childcare / kids",
     "tuition": "Tuition",
     "schoolFees": "School fees",
     "coursebooks": "Course materials",
+    "insurance": "Insurance",
     "cardInterest": "Card interest",
     "feesAnnual": "Fees / annual fee",
     "medical": "Medical / pharmacy",
@@ -637,6 +649,7 @@
     "ceremonial": "Ceremonial expenses",
     "giftsAnniversary": "Gifts / anniversaries",
     "clubFees": "Club / membership fees",
+    "donations": "Donations / charity",
     "stockPurchase": "Stock purchase",
     "fhsaContribution": "FHSA contribution",
     "tfsaContribution": "TFSA contribution",
@@ -650,6 +663,7 @@
     "etransfer": "e-Transfer / bank transfer",
     "salaryMain": "Salary",
     "biweeklyPay": "Bi-weekly pay",
+    "bonus": "Bonus",
     "partTime": "Part-time",
     "sideBusiness": "Side business",
     "resale": "Resale",
@@ -660,7 +674,10 @@
     "dividends": "Investment dividends",
     "bankInterest": "Bank interest",
     "taxRefund": "Government refund (HST/Tax)",
+    "cashbackRewards": "Cashback / rewards",
     "expenseReimbursement": "Reimbursements",
+    "otherExpense": "Other",
+    "otherIncome": "Other income",
     "sharedWithdrawal": "Shared to personal transfer"
   },
   "subscriptions": {
@@ -889,6 +906,8 @@
     "addHolding": "Add stock",
     "holdingsTitle": "Holdings",
     "addShort": "Add",
+    "addHoldingShort": "Add stock",
+    "buySellShort": "Buy / Sell",
     "editHolding": "Edit holding",
     "holdingShares": "Shares",
     "holdingAvgPrice": "Avg. price",
@@ -1549,6 +1568,10 @@
       "expenseRefundAndDirectCamera": {
         "title": "Expense refunds, direct camera launch, and bug report link",
         "description": "Record full or partial refunds right from any expense to keep card balances, account balances, and spending stats accurate. The floating camera button now opens the camera directly, and Settings includes a link to report bugs or share feedback."
+      },
+      "categoryStreamlineAndStockEntry": {
+        "title": "Streamlined categories, stock Buy/Sell entry, and receipt discounts",
+        "description": "Expense and income categories are now streamlined with new options for Insurance, Childcare, Donations, Other, Bonus, Cashback, and Other income. You can also record stock buys and sells directly from the Stocks screen, and receipt scanning captures net totals after coupons or instant savings."
       },
       "unifiedTransferAndAccountButtons": {
         "title": "Unified account transfers and button-style account picker",

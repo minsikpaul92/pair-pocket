@@ -2384,6 +2384,7 @@ export interface ParsedTransaction {
   tax_amount?: number | null;
   tip_amount?: number | null;
   tip_percent?: number | null;
+  note?: string | null;
 }
 
 /** Error codes (in `errors`) for a failed scan, keyed by the server's reason. */
