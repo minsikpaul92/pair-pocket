@@ -37,20 +37,18 @@ EXPENSE_PRESETS: dict[str, list[str]] = {
     "주거/통신": [
         "월세/모기지",
         "관리비/공과금",
-        "통신비",
         "인터넷",
         "휴대폰",
         "가정 정비",
     ],
-    "교통/차량": ["대중교통", "택시/우버", "유류비/충전", "차량 유지", "비행기", "주차/통행료"],
-    "생활/쇼핑": ["생필품", "의류/잡화", "미용/뷰티", "반려동물", "전자기기"],
+    "교통/차량": ["대중교통", "택시/우버", "유류비/충전", "차량 유지", "주차/통행료"],
+    "생활/쇼핑": ["생필품", "의류/잡화", "미용/뷰티", "반려동물", "전자기기", "육아/자녀"],
     "건강/의료": ["병원/약국", "운동/헬스", "영양제"],
-    "문화/취미": ["문화 생활", "취미/엔터", "정기 구독", "학원/교육", "여행/숙박"],
-    "교육": ["학비/등록금", "학교 수수료", "교재/강의"],
-    "경조사/선물": ["경조사비", "선물/기념일", "모임/회비"],
-    "투자/저축": ["주식 매수", "FHSA 납입", "TFSA 납입", "저축성 예금"],
-    "세금": ["세금"],
-    "금융/수수료": ["카드 이자", "수수료/연회비"],
+    "문화/취미": ["문화 생활", "취미/엔터", "정기 구독", "여행/숙박"],
+    "교육": ["학비/등록금", "학교 수수료", "교재/강의", "학원/교육"],
+    "경조사/선물": ["경조사비", "선물/기념일", "모임/회비", "기부/후원"],
+    "금융/세금": ["세금", "보험", "카드 이자", "수수료/연회비"],
+    "기타": ["기타"],
     TRANSFER_CATEGORY: [
         TRANSFER_SUB_CARD_REPAYMENT,
         TRANSFER_SUB_ACCOUNT_TRANSFER,
@@ -61,19 +59,43 @@ EXPENSE_PRESETS: dict[str, list[str]] = {
 }
 
 INCOME_PRESETS: dict[str, list[str]] = {
-    "급여": ["급여", "주급(Bi-weekly)"],
+    "급여": ["급여", "주급(Bi-weekly)", "보너스/상여"],
     "부수입": ["파트타임", "부업", "중고거래", "팁(Tip)"],
     "정산": ["N빵 정산/환급"],
     "금융/기타": [
-        "주식 판매수익",
         "투자 배당금",
         "은행 이자",
         "정부 환급금(HST/Tax Refund)",
+        "캐시백/리워드",
         "비용 환급",
+        "기타 수입",
     ],
     # Receiving side of personal↔shared transfers (linked to an expense twin).
     TRANSFER_CATEGORY: [TRANSFER_SUB_SHARED_FUNDING, TRANSFER_SUB_SHARED_WITHDRAWAL],
 }
+
+# Stock trades and historical/legacy pairs that remain accepted by validation
+# even though they are no longer listed in the regular expense/income pickers.
+LEGACY_AND_STOCK_EXPENSE_PAIRS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("투자/저축", "주식 매수"),
+        ("투자/저축", "FHSA 납입"),
+        ("투자/저축", "TFSA 납입"),
+        ("투자/저축", "저축성 예금"),
+        ("세금", "세금"),
+        ("금융/수수료", "카드 이자"),
+        ("금융/수수료", "수수료/연회비"),
+        ("주거/통신", "통신비"),
+        ("교통/차량", "비행기"),
+        ("문화/취미", "학원/교육"),
+    }
+)
+
+LEGACY_AND_STOCK_INCOME_PAIRS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("금융/기타", "주식 판매수익"),
+    }
+)
 
 PRESETS_BY_TYPE: dict[TransactionType, dict[str, list[str]]] = {
     TransactionType.EXPENSE: EXPENSE_PRESETS,
@@ -115,6 +137,17 @@ def get_sub_categories(
     return presets.get(cat)
 
 
+def is_legacy_or_stock_pair(
+    tx_type: TransactionType, category: str, sub_category: str
+) -> bool:
+    pair = (category, sub_category)
+    if tx_type == TransactionType.EXPENSE:
+        return pair in LEGACY_AND_STOCK_EXPENSE_PAIRS
+    if tx_type == TransactionType.INCOME:
+        return pair in LEGACY_AND_STOCK_INCOME_PAIRS
+    return False
+
+
 def is_valid_pair(tx_type: TransactionType, category: str, sub_category: str) -> bool:
     cat = normalize_transfer_category(category)
     sub = normalize_transfer_sub_category(sub_category)
@@ -124,6 +157,8 @@ def is_valid_pair(tx_type: TransactionType, category: str, sub_category: str) ->
         and cat == TRANSFER_CATEGORY
         and sub == TRANSFER_SUB_ACCOUNT_TRANSFER
     ):
+        return True
+    if is_legacy_or_stock_pair(tx_type, cat, sub):
         return True
     subs = get_sub_categories(tx_type, cat)
     return subs is not None and sub in subs
@@ -190,10 +225,13 @@ __all__ = [
     "SUB_CATEGORY_SETTLEMENT",
     "EXPENSE_PRESETS",
     "INCOME_PRESETS",
+    "LEGACY_AND_STOCK_EXPENSE_PAIRS",
+    "LEGACY_AND_STOCK_INCOME_PAIRS",
     "CategoryGroup",
     "CategoryPresetsOut",
     "build_presets_response",
     "get_sub_categories",
+    "is_legacy_or_stock_pair",
     "is_valid_pair",
     "requires_institution",
     "is_settlement_income",

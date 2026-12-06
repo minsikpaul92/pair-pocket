@@ -20,7 +20,9 @@ export const CATEGORY_KEY_BY_VALUE: Record<string, string> = {
   정산: "settlement",
   "금융/기타": "financeOther",
   교육: "education",
+  "금융/세금": "financeTax",
   "금융/수수료": "financeFees",
+  기타: "other",
 };
 
 export const SUB_CATEGORY_KEY_BY_VALUE: Record<string, string> = {
@@ -45,9 +47,11 @@ export const SUB_CATEGORY_KEY_BY_VALUE: Record<string, string> = {
   "미용/뷰티": "beauty",
   반려동물: "pets",
   전자기기: "electronics",
+  "육아/자녀": "childcare",
   "학비/등록금": "tuition",
   "학교 수수료": "schoolFees",
   "교재/강의": "coursebooks",
+  보험: "insurance",
   "카드 이자": "cardInterest",
   "수수료/연회비": "feesAnnual",
   "병원/약국": "medical",
@@ -61,6 +65,7 @@ export const SUB_CATEGORY_KEY_BY_VALUE: Record<string, string> = {
   경조사비: "ceremonial",
   "선물/기념일": "giftsAnniversary",
   "모임/회비": "clubFees",
+  "기부/후원": "donations",
   "주식 매수": "stockPurchase",
   "FHSA 납입": "fhsaContribution",
   "TFSA 납입": "tfsaContribution",
@@ -75,6 +80,7 @@ export const SUB_CATEGORY_KEY_BY_VALUE: Record<string, string> = {
   "e-Transfer/계좌이체": "etransfer",
   급여: "salaryMain",
   "주급(Bi-weekly)": "biweeklyPay",
+  "보너스/상여": "bonus",
   파트타임: "partTime",
   부업: "sideBusiness",
   중고거래: "resale",
@@ -84,7 +90,10 @@ export const SUB_CATEGORY_KEY_BY_VALUE: Record<string, string> = {
   "투자 배당금": "dividends",
   "은행 이자": "bankInterest",
   "정부 환급금(HST/Tax Refund)": "taxRefund",
+  "캐시백/리워드": "cashbackRewards",
   "비용 환급": "expenseReimbursement",
+  기타: "otherExpense",
+  "기타 수입": "otherIncome",
 };
 
 export function categoryI18nKey(value: string): string | null {
@@ -134,7 +143,9 @@ const CATEGORY_VALUE_BY_ENGLISH: Record<string, string> = {
   Settlement: "정산",
   "Finance / other": "금융/기타",
   Education: "교육",
+  "Finance / tax": "금융/세금",
   "Finance / fees": "금융/수수료",
+  Other: "기타",
 };
 
 const SUB_CATEGORY_VALUE_BY_ENGLISH: Record<string, string> = {
@@ -159,9 +170,11 @@ const SUB_CATEGORY_VALUE_BY_ENGLISH: Record<string, string> = {
   Beauty: "미용/뷰티",
   Pets: "반려동물",
   Electronics: "전자기기",
+  "Childcare / kids": "육아/자녀",
   Tuition: "학비/등록금",
   "School fees": "학교 수수료",
   "Course materials": "교재/강의",
+  Insurance: "보험",
   "Card interest": "카드 이자",
   "Fees / annual fee": "수수료/연회비",
   "Medical / pharmacy": "병원/약국",
@@ -175,6 +188,7 @@ const SUB_CATEGORY_VALUE_BY_ENGLISH: Record<string, string> = {
   "Ceremonial expenses": "경조사비",
   "Gifts / anniversaries": "선물/기념일",
   "Club / membership fees": "모임/회비",
+  "Donations / charity": "기부/후원",
   "Stock purchase": "주식 매수",
   "FHSA contribution": "FHSA 납입",
   "TFSA contribution": "TFSA 납입",
@@ -190,6 +204,7 @@ const SUB_CATEGORY_VALUE_BY_ENGLISH: Record<string, string> = {
   Salary: "급여",
   Tax: "세금",
   "Bi-weekly pay": "주급(Bi-weekly)",
+  Bonus: "보너스/상여",
   "Part-time": "파트타임",
   "Side business": "부업",
   Resale: "중고거래",
@@ -199,7 +214,10 @@ const SUB_CATEGORY_VALUE_BY_ENGLISH: Record<string, string> = {
   "Investment dividends": "투자 배당금",
   "Bank interest": "은행 이자",
   "Government refund (HST/Tax)": "정부 환급금(HST/Tax Refund)",
+  "Cashback / rewards": "캐시백/리워드",
   Reimbursements: "비용 환급",
+  Other: "기타",
+  "Other income": "기타 수입",
 };
 
 /** Map CSV/UI category text (KO or EN) to the canonical Korean value. */

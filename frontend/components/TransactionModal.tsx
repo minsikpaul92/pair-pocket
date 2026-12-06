@@ -59,6 +59,7 @@ import {
   fetchMerchantSuggestions,
   fetchSettleableExpenses,
   effectiveExpenseAmount,
+  resolveAccountCountry,
   resolveDefaultAccountId,
   setAccountDefault,
   formatAmount,
@@ -89,7 +90,15 @@ import {
   ExpenseReturnDraft,
   SubscriptionDraft,
 } from "@/lib/api";
-import { isSubscriptionEntry, translateCategory, translateSubCategory } from "@/lib/category-i18n";
+import {
+  canonicalizeCategory,
+  canonicalizeSubCategory,
+  categoryI18nKey,
+  isSubscriptionEntry,
+  subCategoryI18nKey,
+  translateCategory,
+  translateSubCategory,
+} from "@/lib/category-i18n";
 import { showToast } from "@/components/ui/toast";
 import { dayKey, parseDate, scanDate } from "@/lib/date";
 import { isApiError, translateError } from "@/lib/errors";
@@ -103,13 +112,17 @@ import {
   isCountryCurrency,
 } from "@/lib/locale-countries";
 
+const STOCK_BUY_SUB = canonicalizeSubCategory("Stock purchase");
+const STOCK_SELL_CATEGORY = canonicalizeCategory("Finance / other");
+const STOCK_SELL_SUB = canonicalizeSubCategory("Stock sale proceeds");
+
 const TIP_SUB_CATEGORIES = new Set(["외식/배달", "카페/간식"]);
 const NO_SPIN =
   "[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
 const ITEM_GRID =
   "grid grid-cols-[minmax(6.5rem,2fr)_minmax(5.5rem,1.5fr)_minmax(3.5rem,0.8fr)_minmax(5.5rem,1.2fr)_minmax(4.5rem,1fr)_minmax(4.5rem,1fr)_2rem] gap-2";
 
-type QueueDraft = ParsedTransaction & { note?: string };
+type QueueDraft = ParsedTransaction;
 type QueueStatus = "saved" | "skipped" | undefined;
 
 /** Next tab that is neither saved nor skipped, searching forward from `from` and wrapping; -1 when all are done. */
@@ -134,6 +147,8 @@ interface Props {
   parsedTransactions?: ParsedTransaction[] | null;
   /** Open on the Settle tab with this expense already picked. */
   settleExpense?: Transaction | null;
+  /** Open directly in dedicated stock Buy / Sell mode (from StocksView). */
+  stockTrade?: { side: "buy" | "sell"; accountId?: string } | null;
   /** Editing an expense: close this and start settling it. */
   onStartSettle?: (tx: Transaction) => void;
   allowCurrencyPick?: boolean;
@@ -232,6 +247,7 @@ export default function TransactionModal({
   hasPartner = false,
   parsedTransactions = null,
   settleExpense = null,
+  stockTrade = null,
   onStartSettle,
   allowCurrencyPick = false,
   onCurrencyChange,
@@ -443,10 +459,32 @@ export default function TransactionModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Opened from StocksView "+ Buy / Sell": start directly in stock trade mode.
+  useEffect(() => {
+    if (!stockTrade) return;
+    const side = stockTrade.side;
+    setMoveTab(false);
+    setIsStockTrade(true);
+    setTradeType(side);
+    if (side === "sell") {
+      setType("income");
+      setCategory(STOCK_SELL_CATEGORY);
+      setSubCategory(STOCK_SELL_SUB);
+    } else {
+      setType("expense");
+      setCategory(EXPENSE_CATEGORY_INVESTMENT);
+      setSubCategory(STOCK_BUY_SUB);
+    }
+    if (stockTrade.accountId) {
+      setAccountId(stockTrade.accountId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Manual entry opens with the cursor in the amount. Opening with scanned data (or editing) does
   // not, so a filled form is reviewed first. On phones the amount's onFocus scrolls it into view.
   useEffect(() => {
-    if (editingTransaction || parsedTransactions || settleExpense || initialDraft) return;
+    if (editingTransaction || parsedTransactions || settleExpense || initialDraft || stockTrade) return;
     amountInputRef.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -711,18 +749,30 @@ export default function TransactionModal({
       pairedTransferLedgers(editingTransaction.sub_category || "")
   );
 
-  const categoryOptions = useMemo(
-    () =>
-      categoriesForType(presets, type).filter(
-        (c) => c !== TRANSFER_CATEGORY && c !== INCOME_CATEGORY_SETTLEMENT
-      ),
-    [presets, type]
-  );
+  const categoryOptions = useMemo(() => {
+    const base = categoriesForType(presets, type).filter(
+      (c) => c !== TRANSFER_CATEGORY && c !== INCOME_CATEGORY_SETTLEMENT
+    );
+    if (
+      isEditing &&
+      category &&
+      !base.includes(category) &&
+      category !== TRANSFER_CATEGORY &&
+      category !== INCOME_CATEGORY_SETTLEMENT
+    ) {
+      return [...base, category];
+    }
+    return base;
+  }, [presets, type, isEditing, category]);
 
-  const subCategoryOptions = useMemo(
-    () => (category ? subCategoriesFor(presets, type, category) : []),
-    [presets, type, category]
-  );
+  const subCategoryOptions = useMemo(() => {
+    if (!category) return [];
+    const base = subCategoriesFor(presets, type, category);
+    if (isEditing && subCategory && !base.includes(subCategory)) {
+      return [...base, subCategory];
+    }
+    return base;
+  }, [presets, type, category, isEditing, subCategory]);
 
   const moveKindOptions = [
     { value: MOVE_KIND_ACCOUNT, label: tTx("moveKindTransfer") },
@@ -774,6 +824,19 @@ export default function TransactionModal({
   const isStockBuy = type === "expense" && category === "투자/저축" && subCategory === "주식 매수";
   const isStockSell = type === "income" && category === "금융/기타" && subCategory === "주식 판매수익";
   const isStock = isStockBuy || isStockSell;
+  const isStockMode = Boolean(stockTrade) || Boolean(editingTransaction?.is_stock_trade) || isStock;
+
+  const stockAccountFilter = useCallback(
+    (acc: FinancialAccount) => {
+      if (acc.kind !== "investment") return false;
+      if (ledgerScope === "ALL") return true;
+      const want = countryForCurrency(ledgerScope);
+      const accCountry = resolveAccountCountry(acc);
+      if (accCountry && want) return accCountry === want;
+      return acc.currency === ledgerScope;
+    },
+    [ledgerScope]
+  );
 
   const TAX_EXEMPT_SUB_CATEGORIES = useMemo(
     () =>
@@ -801,7 +864,9 @@ export default function TransactionModal({
   const isTaxExemptCategory =
     category === "투자/저축" ||
     category === "세금" ||
+    categoryI18nKey(category) === "financeTax" ||
     category === TRANSFER_CATEGORY ||
+    subCategoryI18nKey(subCategory) === "insurance" ||
     TAX_EXEMPT_SUB_CATEGORIES.has(subCategory);
 
   const showTax =
@@ -823,9 +888,13 @@ export default function TransactionModal({
 
   const HST_RATE = taxPercent / 100;
   // The scan row stays one line until it is tapped or files arrive (picker, paste, drop).
-  const scanShown = !isEditing && !moveTab;
+  const scanShown = !isEditing && !moveTab && !isStockMode;
   const isIncomeSource = type === "income" && !moveTab;
-  const amountLabel = moveTab
+  const amountLabel = isStockMode
+    ? isStockSell
+      ? tTx("stockTotalSell")
+      : tTx("stockTotalBuy")
+    : moveTab
     ? tTx("totalMove")
     : type === "income"
     ? tTx("totalIncome")
@@ -959,19 +1028,19 @@ export default function TransactionModal({
     setTaxAmount(amountToInput(tax, transactionCurrency));
   }
 
-  // Filter owned holdings by active ledger currency scope and payment account
+  // Filter owned holdings by active ledger scope and selected brokerage account
   const visibleHoldings = useMemo(() => {
     return ownedHoldings.filter((h) => {
       // 1. If account is selected, show holdings under that account
       if (accountId && accountId !== ACCOUNT_NONE) {
         return h.account_id === accountId;
       }
-      // 2. Otherwise, check if account currency matches ledger currency (unless ALL)
+      // 2. Otherwise, check if the holding's brokerage matches the current scope
       if (ledgerScope === "ALL") return true;
       const acc = accounts.find((a) => a.id === h.account_id);
-      return acc ? acc.currency === ledgerScope : true;
+      return acc ? stockAccountFilter(acc) : true;
     });
-  }, [ownedHoldings, accountId, ledgerScope, accounts]);
+  }, [ownedHoldings, accountId, ledgerScope, accounts, stockAccountFilter]);
 
   const currentCurrency = isStock ? transactionCurrency : currency;
 
@@ -1080,7 +1149,8 @@ export default function TransactionModal({
   useEffect(() => {
     let active = true;
     setAccountsLoading(true);
-    const filterCurrency = ledgerScope === "ALL" ? undefined : (ledgerScope as Currency);
+    const filterCurrency =
+      ledgerScope === "ALL" || isStockMode ? undefined : (ledgerScope as Currency);
     fetchAccounts({ currency: filterCurrency, accountType })
       .then((list) => {
         if (!active) return;
@@ -1095,7 +1165,7 @@ export default function TransactionModal({
     return () => {
       active = false;
     };
-  }, [ledgerScope, accountType]);
+  }, [ledgerScope, accountType, isStockMode]);
 
   useEffect(() => {
     if (!isLedgerTransfer && !isUnifiedAccountTransfer) {
@@ -1193,6 +1263,7 @@ export default function TransactionModal({
     setPrice(tx.price ? tx.price.toString() : "");
     setFee(tx.fee ? tx.fee.toString() : "");
     setTxCurrency(tx.currency);
+    setTransactionCurrency(tx.currency);
     setItems(tx.items || []);
     setShowItems((tx.items || []).length > 0);
     setSubtotal(
@@ -1219,12 +1290,26 @@ export default function TransactionModal({
     setHydratedEditId(tx.id);
   }, [editingTransaction, hydratedEditId, currency]);
 
+  // Hydrate selected holding when editing an existing stock sell transaction.
+  useEffect(() => {
+    if (!editingTransaction || !isStockSell || selectedHoldingId) return;
+    if (!ownedHoldings.length || !editingTransaction.ticker) return;
+    const targetTicker = editingTransaction.ticker.toUpperCase();
+    const match = ownedHoldings.find(
+      (h) =>
+        h.ticker.toUpperCase() === targetTicker &&
+        (!editingTransaction.account_id || h.account_id === editingTransaction.account_id)
+    );
+    if (match) setSelectedHoldingId(match.id);
+  }, [editingTransaction, isStockSell, ownedHoldings, selectedHoldingId]);
+
   const applyParsedTransaction = useCallback(
     (parsed: ParsedTransaction) => {
       const txCurr = parsed.currency || transactionCurrency || currency;
       const totAmount = parsed.amount || 0;
       setAmount(totAmount > 0 ? amountToInput(totAmount, txCurr) : "");
       setMerchant(parsed.merchant || "");
+      setNote(parsed.note || "");
       setTxCurrency(txCurr);
       setCategory(parsed.category || "");
       setSubCategory(parsed.sub_category || "");
@@ -1422,11 +1507,15 @@ export default function TransactionModal({
 
   // Defaults load asynchronously; never override an account the user chose
   // (or just created) for the current type / currency.
-  const accountContextKey = `${type}|${currency}|${isStock}|${isTransfer}`;
+  const accountContextKey = isStockMode
+    ? `stock|${currency}`
+    : `${type}|${currency}|${isStock}|${isTransfer}`;
   const manualAccountPickRef = useRef<string | null>(
-    initialDraft?.accountId && initialDraft.accountId !== ACCOUNT_NONE
-      ? `expense|${initialDraft.currency}|false|false`
-      : null
+    stockTrade?.accountId
+      ? `stock|${currency}`
+      : initialDraft?.accountId && initialDraft.accountId !== ACCOUNT_NONE
+        ? `expense|${initialDraft.currency}|false|false`
+        : null
   );
   const pickAccount = useCallback(
     (id: string) => {
@@ -1440,15 +1529,20 @@ export default function TransactionModal({
     if (isEditing || isTransfer) return;
     if (manualAccountPickRef.current === accountContextKey) return;
     if (isStock) {
-      const preferred = resolveDefaultAccountId(
-        accountDefaults,
-        currency,
-        "stock",
-        accounts
-      );
-      const selected = accounts.find((a) => a.id === preferred);
+      const investmentAccounts = accounts.filter(stockAccountFilter);
+      const preferred =
+        resolveDefaultAccountId(
+          accountDefaults,
+          currency,
+          "stock",
+          investmentAccounts
+        ) || investmentAccounts[0]?.id || "";
+      const selected = investmentAccounts.find((a) => a.id === preferred);
       setAccountId(preferred || ACCOUNT_NONE);
-      if (selected) setInstitution(selected.institution || selected.name);
+      if (selected) {
+        setInstitution(selected.institution || selected.name);
+        setTransactionCurrency(selected.currency);
+      }
     } else {
       setAccountId(
         resolveDefaultAccountId(
@@ -1468,7 +1562,21 @@ export default function TransactionModal({
     isStock,
     currency,
     accountContextKey,
+    stockAccountFilter,
   ]);
+
+  // Keep institution and settlement currency aligned with a preselected brokerage account.
+  useEffect(() => {
+    if (!isStockMode || !accountId || accountId === ACCOUNT_NONE) return;
+    const selected = accounts.find((a) => a.id === accountId);
+    if (!selected) return;
+    if (!institution) {
+      setInstitution(selected.institution || selected.name);
+    }
+    if (!isEditing) {
+      setTransactionCurrency(selected.currency);
+    }
+  }, [isStockMode, accountId, accounts, institution, isEditing]);
 
   useEffect(() => {
     // Never wipe transfer accounts while editing — keep the saved from/to cards.
@@ -1638,6 +1746,23 @@ export default function TransactionModal({
       handleTotalChange(amount, true);
     } else if (parseAmountInput(subtotal) > 0) {
       handleSubtotalChange(subtotal, true);
+    }
+  }
+
+  function handleStockSideChange(side: "buy" | "sell") {
+    setMoveTab(false);
+    setIsStockTrade(true);
+    setTradeType(side);
+    setError(null);
+    if (side === "sell") {
+      setType("income");
+      setCategory(STOCK_SELL_CATEGORY);
+      setSubCategory(STOCK_SELL_SUB);
+    } else {
+      setType("expense");
+      setCategory(EXPENSE_CATEGORY_INVESTMENT);
+      setSubCategory(STOCK_BUY_SUB);
+      setSelectedHoldingId("");
     }
   }
 
@@ -1816,7 +1941,7 @@ export default function TransactionModal({
       return;
     }
     if (isStock) {
-      if (!ticker.trim()) {
+      if (!(ticker.trim() || tickerSearch.trim())) {
         setError(tErrors("stockTickerRequired"));
         return;
       }
@@ -2463,6 +2588,33 @@ export default function TransactionModal({
     </div>
   );
 
+  const stockHoldingOptions = useMemo(
+    () =>
+      visibleHoldings.map((h) => {
+        const acc = accounts.find((a) => a.id === h.account_id);
+        const accName = acc ? (acc.nickname || acc.name) : tTx("unknownAccount");
+        return {
+          value: h.id,
+          label: tTx("stockHoldingOption", {
+            account: accName,
+            name: h.name,
+            ticker: h.ticker,
+            shares: h.shares,
+          }),
+        };
+      }),
+    [visibleHoldings, accounts, tTx]
+  );
+
+  const stockCurrencyOptions = useMemo(
+    () => [
+      { value: "CAD", label: "CAD" },
+      { value: "USD", label: "USD" },
+      { value: "KRW", label: "KRW" },
+    ],
+    []
+  );
+
   const stockFields = isStock && (
     <div className="space-y-4">
       <div>
@@ -2478,6 +2630,7 @@ export default function TransactionModal({
               const selected = accounts.find((a) => a.id === val);
               if (selected) {
                 setInstitution(selected.institution || selected.name);
+                setTransactionCurrency(selected.currency);
               }
             }}
             onRegister={() => {
@@ -2486,7 +2639,7 @@ export default function TransactionModal({
             }}
             disabled={accountsLoading || !subCategory}
             allowNone={false}
-            filterAccounts={(acc) => acc.kind === "investment"}
+            filterAccounts={stockAccountFilter}
             ariaLabel={tTx("stockAccountLabel")}
           />
         ) : (
@@ -2498,6 +2651,7 @@ export default function TransactionModal({
               const selected = accounts.find((a) => a.id === val);
               if (selected) {
                 setInstitution(selected.institution || selected.name);
+                setTransactionCurrency(selected.currency);
               }
             }}
             onRegister={() => {
@@ -2508,7 +2662,7 @@ export default function TransactionModal({
             allowNone={false}
             placeholder={tTx("stockAccountPlaceholder")}
             variant="field"
-            filterAccounts={(acc) => acc.kind === "investment"}
+            filterAccounts={stockAccountFilter}
           />
         )}
         {accountId && accountId !== ACCOUNT_NONE && (
@@ -2554,22 +2708,23 @@ export default function TransactionModal({
           <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
             {tTx("stockSelectHoldingLabel")}
           </label>
-          <select
+          <Dropdown
             value={selectedHoldingId}
-            onChange={(e) => {
-              const val = e.target.value;
+            options={stockHoldingOptions}
+            onChange={(val) => {
               setSelectedHoldingId(val);
-              const h = ownedHoldings.find(x => x.id === val);
+              const h = ownedHoldings.find((x) => x.id === val);
               if (h) {
                 setTicker(h.ticker);
                 setStockName(h.name);
                 setTickerSearch(h.ticker);
                 setMerchant(`${h.name} (${h.ticker})`);
-                
-                // Auto select account
-                setAccountId(h.account_id);
-                
-                // Set native currency
+                pickAccount(h.account_id);
+                const acc = accounts.find((a) => a.id === h.account_id);
+                if (acc) {
+                  setInstitution(acc.institution || acc.name);
+                  setTransactionCurrency(acc.currency);
+                }
                 setTxCurrency(h.currency as Currency);
               } else {
                 setTicker("");
@@ -2578,30 +2733,21 @@ export default function TransactionModal({
                 setMerchant("");
               }
             }}
-            className="w-full rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
-            required
-          >
-            <option value="">{tTx("stockSelectHoldingPlaceholder")}</option>
-            {visibleHoldings.map((h) => {
-              const acc = accounts.find((a) => a.id === h.account_id);
-              const accName = acc ? (acc.nickname || acc.name) : tTx("unknownAccount");
-              return (
-                <option key={h.id} value={h.id}>
-                  {tTx("stockHoldingOption", {
-                    account: accName,
-                    name: h.name,
-                    ticker: h.ticker,
-                    shares: h.shares,
-                  })}
-                </option>
-              );
-            })}
-          </select>
+            ariaLabel={tTx("stockSelectHoldingLabel")}
+            placeholder={
+              stockHoldingOptions.length > 0
+                ? tTx("stockSelectHoldingPlaceholder")
+                : ticker
+                  ? ticker
+                  : tTx("stockNoHoldings")
+            }
+            disabled={stockHoldingOptions.length === 0}
+          />
           {selectedHoldingId && (() => {
-            const h = ownedHoldings.find(x => x.id === selectedHoldingId);
+            const h = ownedHoldings.find((x) => x.id === selectedHoldingId);
             if (!h) return null;
             return (
-              <div className="mt-1.5 text-xs text-blue-600 dark:text-blue-400 font-bold bg-blue-50 dark:bg-blue-950/30 px-3 py-1.5 rounded-lg flex items-center justify-between">
+              <div className="mt-1.5 text-xs text-blue-600 dark:text-blue-400 font-bold bg-blue-50 dark:bg-blue-950/30 px-3 py-1.5 rounded-control flex items-center justify-between">
                 <span>{tTx("stockHoldingShares", { shares: h.shares })}</span>
                 <span>{tTx("stockHoldingAvgPrice", { price: formatAmount(h.avg_price, h.currency as Currency) })}</span>
               </div>
@@ -2618,13 +2764,14 @@ export default function TransactionModal({
             value={tickerSearch}
             onChange={(e) => {
               setTickerSearch(e.target.value);
+              setTicker(e.target.value.trim().toUpperCase());
             }}
-            className="w-full rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:border-blue-500 focus:outline-none dark:text-white"
+            className="w-full rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900 px-3.5 py-2.5 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:border-blue-500 focus:outline-none dark:text-white"
             placeholder={tTx("stockSearchPlaceholder")}
             required
           />
           {tickerSuggestions.length > 0 && (
-            <div className="absolute left-0 right-0 z-50 mt-1 max-h-48 overflow-y-auto rounded-lg border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 p-1 shadow-lg">
+            <div className="absolute left-0 right-0 z-50 mt-1 max-h-48 overflow-y-auto rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900 p-1 shadow-lg">
               {tickerSuggestions.map((s) => (
                 <button
                   key={s.ticker}
@@ -2639,13 +2786,17 @@ export default function TransactionModal({
                     // Auto-infer currency based on ticker suffix
                     if (s.ticker.endsWith(".KS") || s.ticker.endsWith(".KQ")) {
                       setTxCurrency("KRW");
-                    } else if (s.ticker.endsWith(".TO") || s.ticker.endsWith(".V")) {
+                    } else if (
+                      s.ticker.endsWith(".TO") ||
+                      s.ticker.endsWith(".NE") ||
+                      s.ticker.endsWith(".V")
+                    ) {
                       setTxCurrency("CAD");
                     } else {
                       setTxCurrency("USD");
                     }
                   }}
-                  className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md transition-colors flex items-center justify-between"
+                  className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 rounded-control-sm transition-colors flex items-center justify-between"
                 >
                   <span className="font-semibold text-gray-800 dark:text-gray-200">{s.ticker}</span>
                   <span className="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[200px]">{s.name}</span>
@@ -2660,13 +2811,13 @@ export default function TransactionModal({
         <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
           {tTx("stockCurrencyLabel")}
         </label>
-        <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5 max-w-[12rem]">
+        <div className="flex rounded-control-sm bg-gray-100 dark:bg-gray-800 p-0.5 max-w-[12rem]">
           {(["USD", "CAD", "KRW"] as Currency[]).map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setTxCurrency(c)}
-              className={`flex-1 rounded-md py-1 text-xs font-semibold transition-colors ${
+              className={`flex-1 rounded-md py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
                 txCurrency === c
                   ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
                   : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
@@ -2688,7 +2839,7 @@ export default function TransactionModal({
             step="any"
             value={shares}
             onChange={(e) => setShares(e.target.value)}
-            className="w-full rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
+            className="w-full rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900 px-3.5 py-2.5 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
             placeholder="0"
             required
           />
@@ -2704,7 +2855,7 @@ export default function TransactionModal({
             step="any"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            className="w-full rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
+            className="w-full rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900 px-3.5 py-2.5 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
             placeholder="0.00"
             required
           />
@@ -2744,7 +2895,14 @@ export default function TransactionModal({
         </>
       );
     }
-    if (isStock) return stockFields;
+    if (isStock) {
+      return (
+        <>
+          {stockFields}
+          {merchantField}
+        </>
+      );
+    }
     if (isInvestment) {
       return (
         <>
@@ -2854,7 +3012,13 @@ export default function TransactionModal({
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-baseline gap-2">
               <h2 id={titleId} className="shrink-0 text-lg sm:text-xl font-bold tracking-tight whitespace-nowrap">
-                {isEditing ? tTx("edit") : tTx("new")}
+                {isStockMode
+                  ? isEditing
+                    ? tTx("stockTradeEditTitle")
+                    : tTx("stockTradeTitle")
+                  : isEditing
+                    ? tTx("edit")
+                    : tTx("new")}
               </h2>
               <p className="min-w-0 text-sm text-gray-500 dark:text-gray-400 truncate">
                 {(!enabledCountries || enabledCountries.length > 1) &&
@@ -2953,7 +3117,7 @@ export default function TransactionModal({
           />
         </div>
 
-        {dayPendingOccurrences.length > 0 && (
+        {!isStockMode && dayPendingOccurrences.length > 0 && (
           <ul className="mt-2 card-inset divide-y divide-gray-100 dark:divide-gray-700 max-h-28 overflow-auto">
             {dayPendingOccurrences.map((occ) => {
               const tone = subscriptionScheduleAmountClass(occ.due_date);
@@ -2996,7 +3160,7 @@ export default function TransactionModal({
           </ul>
         )}
 
-        {dayTransactions.length > 0 && (
+        {!isStockMode && dayTransactions.length > 0 && (
           <ul className="mt-2 card-inset divide-y divide-gray-100 dark:divide-gray-700 max-h-28 overflow-y-auto">
             {dayTransactions.map((tx) => {
               const settled = hasSettlement(tx);
@@ -3074,41 +3238,68 @@ export default function TransactionModal({
         )}
 
         <form ref={formRef} onSubmit={handleSubmit} className="mt-3 space-y-3">
-          <div className="flex gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
-            <button
-              type="button"
-              onClick={() => handleTypeChange("expense")}
-              className={`${segmentBase} ${
-                !moveTab && type === "expense"
-                  ? "bg-white dark:bg-gray-700 text-red-500 shadow-sm"
-                  : "text-gray-500 dark:text-gray-400"
-              }`}
-            >
-              {tCommon("expense")}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTypeChange("income")}
-              className={`${segmentBase} ${
-                !moveTab && type === "income"
-                  ? "bg-white dark:bg-gray-700 text-blue-500 dark:text-blue-400 shadow-sm"
-                  : "text-gray-500 dark:text-gray-400"
-              }`}
-            >
-              {tCommon("income")}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTypeChange("expense", true)}
-              className={`${segmentBase} ${
-                moveTab
-                  ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm"
-                  : "text-gray-500 dark:text-gray-400"
-              }`}
-            >
-              {tTx("typeMove")}
-            </button>
-          </div>
+          {isStockMode ? (
+            <div className="flex gap-2 rounded-control bg-gray-100 dark:bg-gray-800 p-1">
+              <button
+                type="button"
+                onClick={() => handleStockSideChange("buy")}
+                className={`${segmentBase} ${
+                  isStockBuy
+                    ? "bg-white dark:bg-gray-700 text-red-500 shadow-sm"
+                    : "text-gray-500 dark:text-gray-400"
+                }`}
+              >
+                {tTx("stockSideBuy")}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleStockSideChange("sell")}
+                className={`${segmentBase} ${
+                  isStockSell
+                    ? "bg-white dark:bg-gray-700 text-blue-500 dark:text-blue-400 shadow-sm"
+                    : "text-gray-500 dark:text-gray-400"
+                }`}
+              >
+                {tTx("stockSideSell")}
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
+              <button
+                type="button"
+                onClick={() => handleTypeChange("expense")}
+                className={`${segmentBase} ${
+                  !moveTab && type === "expense"
+                    ? "bg-white dark:bg-gray-700 text-red-500 shadow-sm"
+                    : "text-gray-500 dark:text-gray-400"
+                }`}
+              >
+                {tCommon("expense")}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTypeChange("income")}
+                className={`${segmentBase} ${
+                  !moveTab && type === "income"
+                    ? "bg-white dark:bg-gray-700 text-blue-500 dark:text-blue-400 shadow-sm"
+                    : "text-gray-500 dark:text-gray-400"
+                }`}
+              >
+                {tCommon("income")}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTypeChange("expense", true)}
+                className={`${segmentBase} ${
+                  moveTab
+                    ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm"
+                    : "text-gray-500 dark:text-gray-400"
+                }`}
+              >
+                {tTx("typeMove")}
+              </button>
+            </div>
+          )}
 
 
           {scanShown && (
@@ -3396,20 +3587,20 @@ export default function TransactionModal({
                 onChange={(e) => handleTotalChange(e.target.value)}
                 placeholder="0"
                 style={{ fontSize: amountFontPx(amount.length, amountFocused) }}
-                className={`input-field px-14 py-0 text-center font-bold leading-none tabular-nums sm:h-20 ${
+                className={`input-field ${isStock ? "px-24" : "px-14"} py-0 text-center font-bold leading-none tabular-nums sm:h-20 ${
                   amountFocused ? "h-[88px]" : "h-28"
                 }`}
               />
               {isStock ? (
-                <select
-                  value={transactionCurrency}
-                  onChange={(e) => setTransactionCurrency(e.target.value as Currency)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-gray-50 dark:bg-gray-800 text-base sm:text-xs font-bold text-gray-700 dark:text-gray-200 border-0 rounded-lg py-1.5 px-2 focus:ring-0 focus:outline-none"
-                >
-                  <option value="KRW">KRW</option>
-                  <option value="CAD">CAD</option>
-                  <option value="USD">USD</option>
-                </select>
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 w-[4.75rem]">
+                  <Dropdown
+                    size="sm"
+                    value={transactionCurrency}
+                    options={stockCurrencyOptions}
+                    onChange={(val) => setTransactionCurrency(val as Currency)}
+                    ariaLabel={tTx("stockAccountCurrencyLabel")}
+                  />
+                </div>
               ) : (
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-500 dark:text-gray-400">
                   {transactionCurrency}
@@ -3507,7 +3698,7 @@ export default function TransactionModal({
             </>
           )}
 
-          {!isTransfer && !isSettlement && !(moveTab && !moveKind) && (
+          {!isTransfer && !isSettlement && !isStockMode && !(moveTab && !moveKind) && (
             <div>
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
                 {tTx(isIncomeSource ? "sourceLabel" : "merchant")}
@@ -3528,7 +3719,7 @@ export default function TransactionModal({
             </div>
           )}
 
-          {moveTab ? (
+          {isStockMode ? null : moveTab ? (
             <div className="space-y-3">
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -3593,7 +3784,7 @@ export default function TransactionModal({
           </div>
 
           {/* Sub-items (소분류 세부항목) Expandable Section */}
-          {!moveTab && (
+          {!moveTab && !isStockMode && (
           <div className="border-t border-gray-100 dark:border-gray-800/80 pt-4 mt-2">
             <input
               ref={itemsScanInputRef}

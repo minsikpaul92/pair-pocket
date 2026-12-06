@@ -184,7 +184,7 @@ const FIXED_BILL_OPTIONS = [
   },
   {
     id: "academy",
-    category: "문화/취미",
+    category: "교육",
     sub_category: "학원/교육",
   },
 ] as const;
