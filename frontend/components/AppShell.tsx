@@ -393,6 +393,10 @@ export default function AppShell({ user, onLogout }: Props) {
   const [aiParsing, setAiParsing] = useState(false);
   const [parsedData, setParsedData] = useState<any>(null);
   const [settleExpense, setSettleExpense] = useState<Transaction | null>(null);
+  const [stockTradeInitial, setStockTradeInitial] = useState<{
+    side: "buy" | "sell";
+    accountId?: string;
+  } | null>(null);
   const [scanQueue, setScanQueue] = useState<
     { id: string; file: File; previewUrl: string | null }[]
   >([]);
@@ -938,6 +942,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setSubscriptionOffer([]);
     setModalDate(null);
     setEditingTransaction(null);
+    setStockTradeInitial(null);
     setSubscriptionQueue(drafts);
     if (scope !== "ALL" && drafts[0]) setScope(drafts[0].currency);
     setView("subscriptions");
@@ -947,6 +952,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setModalDate(null);
     setEditingTransaction(null);
     setSettleExpense(null);
+    setStockTradeInitial(null);
     setParsedData(null);
     setExpenseReturnDraft(null);
     bumpVersion();
@@ -957,6 +963,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setModalDate(null);
     setEditingTransaction(null);
     setSettleExpense(null);
+    setStockTradeInitial(null);
     setParsedData(null);
     setExpenseReturnDraft(null);
   }
@@ -997,15 +1004,36 @@ export default function AppShell({ user, onLogout }: Props) {
 
   function openModal(date: Date) {
     setSettleExpense(null);
+    setStockTradeInitial(null);
     setEditingTransaction(null);
     setExpenseReturnDraft(null);
     setModalDate(date);
     setModalCurrency(resolveScopeCurrency(scope, defaultUserCurrency));
   }
 
+  function openStockTradeModal(opts?: {
+    side?: "buy" | "sell";
+    accountId?: string;
+    currency?: Currency;
+  }) {
+    setSettleExpense(null);
+    setEditingTransaction(null);
+    setExpenseReturnDraft(null);
+    setParsedData(null);
+    setStockTradeInitial({
+      side: opts?.side ?? "buy",
+      accountId: opts?.accountId,
+    });
+    setModalCurrency(
+      opts?.currency ?? resolveScopeCurrency(scope, defaultUserCurrency)
+    );
+    setModalDate(new Date());
+  }
+
   function openSubscriptionById(subscriptionId: string, currency?: Currency) {
     setModalDate(null);
     setEditingTransaction(null);
+    setStockTradeInitial(null);
     setSubscriptionFocusId(subscriptionId);
     setSubscriptionCancelAction(false);
     if (currency && scope !== "ALL") {
@@ -1018,6 +1046,7 @@ export default function AppShell({ user, onLogout }: Props) {
   function startSettle(tx: Transaction) {
     setEditingTransaction(null);
     setExpenseReturnDraft(null);
+    setStockTradeInitial(null);
     setSettleExpense(tx);
     setModalCurrency(tx.currency);
     setModalDate(new Date());
@@ -1025,6 +1054,7 @@ export default function AppShell({ user, onLogout }: Props) {
 
   function openEdit(tx: Transaction) {
     setSettleExpense(null);
+    setStockTradeInitial(null);
     setExpenseReturnDraft(null);
     setEditingTransaction(tx);
     setModalCurrency(tx.currency);
@@ -1701,6 +1731,7 @@ export default function AppShell({ user, onLogout }: Props) {
               defaultCurrency={defaultUserCurrency}
               version={version}
               onChanged={bumpVersion}
+              onOpenStockTrade={openStockTradeModal}
             />
           ) : view === "import" ? (
             <ImportView
@@ -2069,9 +2100,14 @@ export default function AppShell({ user, onLogout }: Props) {
         <TransactionModal
           key={
             settleExpense?.id ??
-            (expenseReturnDraft ? `return-${returnDraftNonce}` : "entry")
+            (stockTradeInitial
+              ? `stock-${stockTradeInitial.side}-${stockTradeInitial.accountId ?? "any"}`
+              : expenseReturnDraft
+                ? `return-${returnDraftNonce}`
+                : "entry")
           }
           settleExpense={settleExpense}
+          stockTrade={stockTradeInitial}
           onStartSettle={startSettle}
           initialDraft={expenseReturnDraft}
           currency={modalCurrency}
@@ -2081,7 +2117,12 @@ export default function AppShell({ user, onLogout }: Props) {
           accountType={accountType}
           hasPartner={hasPartner}
           parsedTransactions={parsedData}
-          allowCurrencyPick={scope === "ALL" && !editingTransaction && enabledCountries.length > 1}
+          allowCurrencyPick={
+            scope === "ALL" &&
+            !editingTransaction &&
+            !stockTradeInitial &&
+            enabledCountries.length > 1
+          }
           onCurrencyChange={setModalCurrency}
           presets={presets}
           defaultDate={modalDate}

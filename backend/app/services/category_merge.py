@@ -6,6 +6,7 @@ from app.models.category_preset import (
     PRESETS_BY_TYPE,
     CategoryGroup,
     CategoryPresetsOut,
+    is_legacy_or_stock_pair,
 )
 from app.models.transaction import TransactionType
 from app.models.user_settings import CustomCategoryMap
@@ -70,6 +71,8 @@ def is_valid_merged_pair(
 
     cat = normalize_transfer_category(category)
     sub = normalize_transfer_sub_category(sub_category)
+    if is_legacy_or_stock_pair(tx_type, cat, sub):
+        return True
     subs = get_merged_sub_categories(custom, tx_type, cat)
     if subs is None and category == TRANSFER_CATEGORY_LEGACY:
         subs = get_merged_sub_categories(custom, tx_type, TRANSFER_CATEGORY)

@@ -480,7 +480,15 @@
     "stockCurrencyLabel": "결제 통화",
     "stockSharesLabel": "수량",
     "stockUnitPriceLabel": "단가 ({unit})",
-    "currencyWon": "원"
+    "currencyWon": "원",
+    "stockTradeTitle": "주식 매수/매도",
+    "stockTradeEditTitle": "주식 거래 수정",
+    "stockSideBuy": "매수",
+    "stockSideSell": "매도",
+    "stockTotalBuy": "총 매수 금액",
+    "stockTotalSell": "총 매도 금액",
+    "stockAccountCurrencyLabel": "정산 통화",
+    "stockNoHoldings": "매도할 보유 종목이 없습니다."
   },
   "settlement": {
     "noExpenses": "정산 가능한 지출이 없습니다.",
@@ -581,6 +589,7 @@
     "settlement": "정산",
     "financeOther": "금융/기타",
     "education": "교육",
+    "financeTax": "금융/세금",
     "financeFees": "금융/수수료"
   },
   "subCategories": {
@@ -605,9 +614,11 @@
     "beauty": "미용/뷰티",
     "pets": "반려동물",
     "electronics": "전자기기",
+    "childcare": "육아/자녀",
     "tuition": "학비/등록금",
     "schoolFees": "학교 수수료",
     "coursebooks": "교재/강의",
+    "insurance": "보험",
     "cardInterest": "카드 이자",
     "feesAnnual": "수수료/연회비",
     "medical": "병원/약국",
@@ -621,6 +632,7 @@
     "ceremonial": "경조사비",
     "giftsAnniversary": "선물/기념일",
     "clubFees": "모임/회비",
+    "donations": "기부/후원",
     "stockPurchase": "주식 매수",
     "fhsaContribution": "FHSA 납입",
     "tfsaContribution": "TFSA 납입",
@@ -634,6 +646,7 @@
     "etransfer": "e-Transfer/계좌이체",
     "salaryMain": "급여",
     "biweeklyPay": "주급(Bi-weekly)",
+    "bonus": "보너스/상여",
     "partTime": "파트타임",
     "sideBusiness": "부업",
     "resale": "중고거래",
@@ -643,6 +656,7 @@
     "dividends": "투자 배당금",
     "bankInterest": "은행 이자",
     "taxRefund": "정부 환급금(HST/Tax Refund)",
+    "cashbackRewards": "캐시백/리워드",
     "expenseReimbursement": "비용 환급",
     "sharedWithdrawal": "개인 계좌로 인출"
   },
@@ -871,6 +885,8 @@
     "addHolding": "보유 주식 추가",
     "holdingsTitle": "보유 종목",
     "addShort": "추가",
+    "addHoldingShort": "보유 등록",
+    "buySellShort": "매수/매도",
     "editHolding": "보유 주식 수정",
     "holdingShares": "보유 주수",
     "holdingAvgPrice": "평균 매수가",
@@ -1527,6 +1543,10 @@
   },
   "whatsNew": {
     "items": {
+      "categoryStreamlineAndStockEntry": {
+        "title": "카테고리 정리, 주식 매수·매도 입력과 영수증 할인 인식",
+        "description": "지출 대분류를 9개(3x3)로 정리하고 보험, 육아/자녀, 기부/후원, 보너스/상여, 캐시백/리워드를 추가했어요. 이제 증권 화면에서 바로 주식 매수·매도를 기록할 수 있고, 영수증 스캔 시 쿠폰과 포인트 할인이 반영된 실결제 금액으로 인식됩니다."
+      },
       "unifiedTransferAndAccountButtons": {
         "title": "한눈에 고르는 개인·공용 계좌 이동과 버튼형 계좌 선택",
         "description": "계좌 이동에서 받는 곳 전환 없이 개인과 공용 계좌를 한 목록에서 바로 고를 수 있어요. 설정에서 버튼 방식을 켜면 거래와 구독 입력 시 계좌도 버튼으로 빠르게 선택할 수 있습니다."

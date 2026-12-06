@@ -18,6 +18,8 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { categoryI18nKey } from "@/lib/category-i18n";
+
 const ICON_MAP: Record<string, LucideIcon> = {
   식비: Utensils,
   "주거/통신": Home,
@@ -40,8 +42,15 @@ const ICON_MAP: Record<string, LucideIcon> = {
   "카페/간식": Utensils,
 };
 
+const ICON_MAP_BY_KEY: Record<string, LucideIcon> = {
+  financeTax: Landmark,
+};
+
 export function categoryIcon(category: string): LucideIcon {
-  return ICON_MAP[category] ?? Tag;
+  if (ICON_MAP[category]) return ICON_MAP[category];
+  const key = categoryI18nKey(category);
+  if (key && ICON_MAP_BY_KEY[key]) return ICON_MAP_BY_KEY[key];
+  return Tag;
 }
 
 export default function CategoryIcon({

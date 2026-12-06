@@ -39,7 +39,7 @@ import {
   setCategoryColor,
 } from "@/lib/api";
 import { useEscapeKey } from "@/lib/useEscapeKey";
-import { translateCategory, translateSubCategory } from "@/lib/category-i18n";
+import { categoryI18nKey, translateCategory, translateSubCategory } from "@/lib/category-i18n";
 import { realMerchant } from "@/lib/merchant";
 import {
   ChartPeriod,
@@ -93,6 +93,10 @@ const CATEGORY_DEFAULT_COLORS: Record<string, string> = {
   "주거/통신": "#3B82F6",  // Blue
   "교육": "#65A30D",       // Lime
   "생활/쇼핑": "#EC4899",  // Pink
+};
+
+const CATEGORY_DEFAULT_COLORS_BY_KEY: Record<string, string> = {
+  financeTax: "#0D9488", // Teal
 };
 
 /** Show icon inside pie slice only when the slice is large enough. */
@@ -310,6 +314,10 @@ interface Props {
 export function defaultCategoryColor(category: string): string {
   if (CATEGORY_DEFAULT_COLORS[category]) {
     return CATEGORY_DEFAULT_COLORS[category];
+  }
+  const key = categoryI18nKey(category);
+  if (key && CATEGORY_DEFAULT_COLORS_BY_KEY[key]) {
+    return CATEGORY_DEFAULT_COLORS_BY_KEY[key];
   }
   let hash = 0;
   for (let i = 0; i < category.length; i += 1) {

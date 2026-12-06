@@ -9,6 +9,7 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  { id: "categoryStreamlineAndStockEntry", version: "0.47.0", date: "2026-12-05" },
   { id: "unifiedTransferAndAccountButtons", version: "0.46.0", date: "2026-12-04" },
   { id: "listPeriodAndSearch", version: "0.45.0", date: "2026-12-04" },
   { id: "expenseToFixedHandoff", version: "0.44.0", date: "2026-12-04" },

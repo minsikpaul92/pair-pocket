@@ -311,11 +311,11 @@ def _receipt_prompt(flow_type: str = "expense") -> str:
         role = "income"
         pairs = (
             "For category and sub_category, map them STRICTLY to one of the following valid income pairs:\n"
-            "- Category: '급여' -> sub_category must be exactly one of: '급여', '주급(Bi-weekly)'\n"
+            "- Category: '급여' -> sub_category must be exactly one of: '급여', '주급(Bi-weekly)', '보너스/상여'\n"
             "- Category: '부수입' -> sub_category must be exactly one of: '파트타임', '부업', '중고거래', '팁(Tip)'\n"
             "- Category: '정산' -> sub_category must be exactly: 'N빵 정산/환급'\n"
             "- Category: '금융/기타' -> sub_category must be exactly one of: "
-            "'주식 판매수익', '투자 배당금', '은행 이자', '정부 환급금(HST/Tax Refund)', '비용 환급'\n"
+            "'투자 배당금', '은행 이자', '정부 환급금(HST/Tax Refund)', '캐시백/리워드', '비용 환급'\n"
             "Ignore expense receipts; only extract income / deposit / payroll / refund style amounts.\n"
         )
         merchant_hint = (
@@ -331,19 +331,19 @@ def _receipt_prompt(flow_type: str = "expense") -> str:
         pairs = (
             "For category and sub_category, map them STRICTLY to one of the following valid expense pairs:\n"
             "- Category: '식비' -> sub_category must be exactly one of: '식재료/장보기', '외식/배달', '카페/간식', '술'\n"
-            "- Category: '주거/통신' -> sub_category must be exactly one of: '월세/모기지', '관리비/공과금', '통신비', '인터넷', '휴대폰', '가정 정비'\n"
-            "- Category: '교통/차량' -> sub_category must be exactly one of: '대중교통', '택시/우버', '유류비/충전', '차량 유지', '비행기', '주차/통행료'\n"
-            "- Category: '생활/쇼핑' -> sub_category must be exactly one of: '생필품', '의류/잡화', '미용/뷰티', '반려동물', '전자기기'\n"
+            "- Category: '주거/통신' -> sub_category must be exactly one of: '월세/모기지', '관리비/공과금', '인터넷', '휴대폰', '가정 정비'\n"
+            "- Category: '교통/차량' -> sub_category must be exactly one of: '대중교통', '택시/우버', '유류비/충전', '차량 유지', '주차/통행료'\n"
+            "- Category: '생활/쇼핑' -> sub_category must be exactly one of: '생필품', '의류/잡화', '미용/뷰티', '반려동물', '전자기기', '육아/자녀'\n"
             "- Category: '건강/의료' -> sub_category must be exactly one of: '병원/약국', '운동/헬스', '영양제'\n"
             "- Category: '문화/취미' -> sub_category must be exactly one of: '문화 생활', '취미/엔터', '정기 구독', '여행/숙박'\n"
-            "- Category: '교육' -> sub_category must be exactly one of: '학비/등록금', '학교 수수료', '교재/강의'\n"
-            "- Category: '경조사/선물' -> sub_category must be exactly one of: '경조사비', '선물/기념일', '모임/회비'\n"
-            "- Category: '투자/저축' -> sub_category must be exactly one of: '주식 매수', 'FHSA 납입', 'TFSA 납입', '저축성 예금'\n"
-            "- Category: '세금' -> sub_category must be exactly: '세금'\n"
-            "- Category: '금융/수수료' -> sub_category must be exactly one of: '카드 이자', '수수료/연회비'\n"
-            "Card interest charges go to '카드 이자'; returned-payment, late, annual and conversion fees go to '수수료/연회비'. "
-            "Tuition and school fees go to '교육'; software and streaming subscriptions go to '문화/취미' -> '정기 구독'; "
-            "phone plans go to '주거/통신' -> '휴대폰'; alcohol (e.g. LCBO) goes to '식비' -> '술'.\n"
+            "- Category: '교육' -> sub_category must be exactly one of: '학비/등록금', '학교 수수료', '교재/강의', '학원/교육'\n"
+            "- Category: '경조사/선물' -> sub_category must be exactly one of: '경조사비', '선물/기념일', '모임/회비', '기부/후원'\n"
+            "- Category: '금융/세금' -> sub_category must be exactly one of: '세금', '보험', '카드 이자', '수수료/연회비'\n"
+            "Taxes go to '금융/세금' -> '세금'; insurance premiums go to '금융/세금' -> '보험'; "
+            "card interest charges go to '금융/세금' -> '카드 이자'; returned-payment, late, annual and conversion fees go to '금융/세금' -> '수수료/연회비'. "
+            "Tuition, school fees, coursebooks, and academies/tutoring go to '교육'; software and streaming subscriptions go to '문화/취미' -> '정기 구독'; "
+            "phone plans go to '주거/통신' -> '휴대폰'; childcare/kids purchases go to '생활/쇼핑' -> '육아/자녀'; "
+            "donations/charity go to '경조사/선물' -> '기부/후원'; alcohol (e.g. LCBO) goes to '식비' -> '술'.\n"
             "Ignore income/payroll documents; only extract purchase / bill / payment expenses.\n"
         )
         merchant_hint = (
@@ -358,6 +358,10 @@ def _receipt_prompt(flow_type: str = "expense") -> str:
             "For Canadian receipts: extract subtotal (pre-tax), tax_amount (HST/GST/PST), tip_amount if shown, tip_percent if shown, "
             "and amount as the final total paid. Line item unit_price should be pre-tax when the receipt shows it; "
             "otherwise use the printed line total divided by quantity.\n"
+            "DISCOUNT / COUPON / POINTS RULE: When a receipt shows instant savings, coupons, promo discounts, or redeemed points "
+            "(e.g. Costco 'INSTANT SAVINGS', a '-45.00' coupon applied to a '$180.00' subtotal resulting in '$135.00' total paid), "
+            "'amount' MUST be the actual net total paid after all discounts, coupons, and redeemed points (NEVER the pre-discount subtotal). "
+            "Include a brief summary of the discount in 'note' (e.g. '쿠폰 -$45 적용' or 'Coupon -$45').\n"
             "Line item parsing rules: each row must align to columns name | standardized_name | quantity | unit | unit_price | total_price. "
             "standardized_name is a normalized product label for cross-store price comparison (same meat cut at different stores).\n"
             "VISIBLE-ONLY FALLBACK RULE: If the receipt or card slip does NOT explicitly list subtotal, tax, or tip line items (e.g. only a single total amount is printed), "
@@ -414,7 +418,7 @@ def _receipt_response_schema() -> dict[str, Any]:
                         },
                         "amount": {
                             "type": "NUMBER",
-                            "description": "Final total paid (after tax and tip).",
+                            "description": "Actual net total paid after discounts, coupons, redeemed points, tax, and tip.",
                         },
                         "subtotal": {
                             "type": "NUMBER",
@@ -447,6 +451,10 @@ def _receipt_response_schema() -> dict[str, Any]:
                         "sub_category": {
                             "type": "STRING",
                             "description": "Suggested subcategory name.",
+                        },
+                        "note": {
+                            "type": "STRING",
+                            "description": "Optional brief note summarizing applied discounts, coupons, or redeemed points (e.g. '쿠폰 -$45 적용' or 'Coupon -$45').",
                         },
                         "items": {
                             "type": "ARRAY",
