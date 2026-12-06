@@ -17,6 +17,7 @@ import {
   Users,
   CalendarDays,
   Coffee,
+  Bug,
   Languages,
   Globe,
   LayoutGrid,
@@ -79,7 +80,7 @@ import {
   defaultCountry,
   enabledCountriesFromSettings,
 } from "@/lib/locale-countries";
-import { BUY_ME_A_COFFEE_URL } from "@/lib/links";
+import { BUY_ME_A_COFFEE_URL, GITHUB_ISSUES_URL } from "@/lib/links";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { LOCALE_OPTIONS, type AppLocale } from "@/i18n/locales";
 
@@ -1138,15 +1139,26 @@ export default function SettingsView({
                   <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
                     {t("supportDescription")}
                   </p>
-                  <a
-                    href={BUY_ME_A_COFFEE_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-amber-50 hover:bg-amber-100 active:bg-amber-200 dark:bg-amber-950/30 dark:hover:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-semibold py-2.5 text-sm transition-colors border border-amber-200/80 dark:border-amber-800/50"
-                  >
-                    <Coffee className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{t("supportCta")}</span>
-                  </a>
+                  <div className="space-y-2">
+                    <a
+                      href={BUY_ME_A_COFFEE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pressable w-full flex items-center justify-center gap-2 rounded-control bg-amber-50 hover:bg-amber-100 active:bg-amber-200 dark:bg-amber-950/30 dark:hover:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-semibold py-2.5 px-3 text-sm transition-colors border border-amber-200/80 dark:border-amber-800/50"
+                    >
+                      <Coffee className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="whitespace-nowrap">{t("supportCta")}</span>
+                    </a>
+                    <a
+                      href={GITHUB_ISSUES_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pressable btn-raised w-full flex items-center justify-center gap-2 rounded-control bg-white hover:bg-gray-50 active:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700/80 text-gray-700 dark:text-gray-200 font-semibold py-2.5 px-3 text-sm transition-colors border border-gray-200 dark:border-white/[0.14]"
+                    >
+                      <Bug className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+                      <span className="whitespace-nowrap">{t("bugReportCta")}</span>
+                    </a>
+                  </div>
                 </section>
                 <section className="card-inset p-5 space-y-3">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">

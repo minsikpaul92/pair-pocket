@@ -280,8 +280,14 @@
     "moreTransactions": "외 {count}건 더보기 (클릭)"
   },
   "list": {
-    "stampSettled": "정산완료",
-    "stampPartial": "정산",
+    "stampSettled": "정산 완료",
+    "stampPartial": "일부 정산",
+    "stampRefunded": "환불 완료",
+    "stampRefundPartial": "부분 환불",
+    "stampMixedFull": "정산·환불 완료",
+    "stampMixedPartial": "정산·환불",
+    "refundBadge": "환불",
+    "refundsOrigin": "환불 원 거래: {merchant} · {date} · {amount}",
     "allAccounts": "전체 계좌",
     "account": "계좌",
     "allCategories": "전체 대분류",
@@ -313,6 +319,16 @@
   },
   "transaction": {
     "settleThis": "이 지출 정산하기",
+    "settleAction": "정산하기",
+    "refundAction": "환불 처리",
+    "refundTitle": "환불 처리",
+    "refundEditTitle": "환불 수정",
+    "refundAmountLabel": "환불 금액",
+    "refundTargetLabel": "환불 대상 지출",
+    "refundAfter": "환불 후 실지출",
+    "refundAccount": "환불 받을 계좌 / 카드",
+    "refundAccountPlaceholder": "계좌 또는 카드 선택",
+    "refundSave": "환불 저장",
     "registerAsRecurring": "고정지출·구독으로 등록",
     "new": "새 거래",
     "edit": "거래 수정",
@@ -653,6 +669,7 @@
     "resale": "중고거래",
     "tips": "팁(Tip)",
     "splitSettlement": "정산/환급",
+    "refund": "환불",
     "stockSale": "주식 판매수익",
     "dividends": "투자 배당금",
     "bankInterest": "은행 이자",
@@ -806,6 +823,7 @@
     "toAccountRequired": "입금 계좌를 선택해 주세요.",
     "accountsMustDiffer": "출금 계좌와 입금 계좌는 서로 달라야 합니다.",
     "settlementExceedsRemaining": "정산 금액이 남은 지출({amount})을 초과합니다.",
+    "refundExceedsRemaining": "환불 금액이 남은 지출({amount})을 초과합니다.",
     "saveFailed": "저장 중 오류가 발생했습니다.",
     "deleteFailed": "삭제 중 오류가 발생했습니다.",
     "accountNameRequired": "계좌/카드 이름을 입력해 주세요.",
@@ -1223,6 +1241,7 @@
     "supportTitle": "후원",
     "supportDescription": "PairPocket이 도움이 됐다면 커피 한 잔으로 응원할 수 있어요. 광고는 없습니다.",
     "supportCta": "Buy me a coffee",
+    "bugReportCta": "버그 제보 / 피드백",
     "updateTitle": "앱 업데이트",
     "updateHelp": "Dock이나 홈 화면에 추가한 앱은 처음 열린 버전을 계속 사용해요. 새로고침하면 최신 버전으로 바뀝니다.",
     "updateCta": "앱 새로고침",
@@ -1546,6 +1565,10 @@
   },
   "whatsNew": {
     "items": {
+      "expenseRefundAndDirectCamera": {
+        "title": "지출 환불 처리, 바로 카메라 실행, 버그 제보 링크",
+        "description": "지출 수정 화면에서 전체 또는 부분 환불을 바로 기록해 카드 대금과 계좌 잔액, 소비 통계를 자동으로 맞출 수 있어요. 카메라 버튼은 누르자마자 촬영 화면으로 열리고, 설정의 후원 카드에 버그 제보 링크가 추가됐습니다."
+      },
       "categoryStreamlineAndStockEntry": {
         "title": "카테고리 정리, 주식 매수·매도 입력과 영수증 할인 인식",
         "description": "지출·수입 카테고리를 깔끔하게 정리하고 보험, 육아/자녀, 기부/후원, 기타, 보너스/상여, 캐시백/리워드, 기타 수입을 추가했어요. 이제 증권 화면에서 바로 주식 매수·매도를 기록할 수 있고, 영수증 스캔 시 쿠폰과 포인트 할인이 반영된 실결제 금액으로 인식됩니다."

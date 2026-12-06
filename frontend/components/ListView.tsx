@@ -29,8 +29,9 @@ import {
   fetchTransactions,
   FinancialAccount,
   formatAmount,
-  hasSettlement,
-  settlementStamp,
+  hasExpenseOffset,
+  expenseOffsetStamp,
+  isRefundIncome,
   isMoveTransaction,
   isNonCashflowTransaction,
   isSubscriptionDueOrPast,
@@ -926,8 +927,9 @@ export default function ListView({
               }
 
               const tx = item.tx;
-              const settled = hasSettlement(tx);
-              const stamp = settlementStamp(tx);
+              const offset = hasExpenseOffset(tx);
+              const stamp = expenseOffsetStamp(tx);
+              const refundRow = isRefundIncome(tx);
               const transfer = isNonCashflowTransaction(tx);
               const title = rowTitle(tx, (t) =>
                 merchantLabel(t, tCategories, tSubCategories, tCommon("unspecified"))
@@ -954,8 +956,33 @@ export default function ListView({
                             {title}
                           </p>
                           {stamp && (
-                            <span className="shrink-0 -rotate-6 whitespace-nowrap rounded border-2 border-red-500/70 px-1 py-px text-[10px] font-extrabold leading-none text-red-500/80">
-                              {tList(stamp === "full" ? "stampSettled" : "stampPartial")}
+                            <span
+                              className={
+                                stamp === "refunded_full" || stamp === "refunded_partial"
+                                  ? "shrink-0 whitespace-nowrap rounded-md border border-teal-500/35 bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold leading-none text-teal-700 dark:border-teal-400/35 dark:bg-teal-950/50 dark:text-teal-300"
+                                  : stamp === "mixed_full" || stamp === "mixed_partial"
+                                    ? "shrink-0 whitespace-nowrap rounded-md border border-amber-500/35 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold leading-none text-amber-700 dark:border-amber-400/35 dark:bg-amber-950/50 dark:text-amber-300"
+                                    : "shrink-0 -rotate-6 whitespace-nowrap rounded border-2 border-red-500/70 px-1 py-px text-[10px] font-extrabold leading-none text-red-500/80"
+                              }
+                            >
+                              {tList(
+                                stamp === "refunded_full"
+                                  ? "stampRefunded"
+                                  : stamp === "refunded_partial"
+                                    ? "stampRefundPartial"
+                                    : stamp === "mixed_full"
+                                      ? "stampMixedFull"
+                                      : stamp === "mixed_partial"
+                                        ? "stampMixedPartial"
+                                        : stamp === "settled_full"
+                                          ? "stampSettled"
+                                          : "stampPartial"
+                              )}
+                            </span>
+                          )}
+                          {refundRow && (
+                            <span className="shrink-0 whitespace-nowrap rounded-md border border-teal-500/35 bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold leading-none text-teal-700 dark:border-teal-400/35 dark:bg-teal-950/50 dark:text-teal-300">
+                              {tList("refundBadge")}
                             </span>
                           )}
                         </div>
@@ -967,8 +994,14 @@ export default function ListView({
                           {note ? ` - ${note}` : ""}
                         </p>
                         {tx.origin && (
-                          <p className="text-xs text-blue-500 truncate">
-                            {tList("settlesOrigin", {
+                          <p
+                            className={`text-xs truncate ${
+                              refundRow
+                                ? "text-teal-600 dark:text-teal-400"
+                                : "text-blue-500"
+                            }`}
+                          >
+                            {tList(refundRow ? "refundsOrigin" : "settlesOrigin", {
                               merchant: merchantLabel(
                                 tx.origin,
                                 tCategories,
@@ -984,19 +1017,30 @@ export default function ListView({
                           </p>
                         )}
                       </div>
-                      <p
-                        className={`shrink-0 text-sm font-semibold tabular-nums ${
-                          transfer
-                            ? "text-gray-500 dark:text-gray-400"
-                            : tx.type === "income"
-                              ? "text-blue-500"
-                              : "text-gray-900 dark:text-white"
-                        }`}
-                      >
-                        {settled
-                          ? formatAmount(effective, tx.currency)
-                          : formatAmount(effective, tx.currency)}
-                      </p>
+                      {offset ? (
+                        <div className="shrink-0 flex flex-col items-end tabular-nums whitespace-nowrap">
+                          <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 line-through">
+                            {formatAmount(tx.amount, tx.currency)}
+                          </span>
+                          <span className="text-sm font-semibold text-gray-900 dark:text-white">
+                            {formatAmount(effective, tx.currency)}
+                          </span>
+                        </div>
+                      ) : (
+                        <p
+                          className={`shrink-0 text-sm font-semibold tabular-nums whitespace-nowrap ${
+                            refundRow
+                              ? "text-teal-600 dark:text-teal-400"
+                              : transfer
+                                ? "text-gray-500 dark:text-gray-400"
+                                : tx.type === "income"
+                                  ? "text-blue-500"
+                                  : "text-gray-900 dark:text-white"
+                          }`}
+                        >
+                          {formatAmount(effective, tx.currency)}
+                        </p>
+                      )}
                     </button>
                   </SwipeableRow>
                 </li>

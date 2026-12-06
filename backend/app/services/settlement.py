@@ -7,8 +7,11 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.models.category_preset import (
     INCOME_CATEGORY_SETTLEMENT,
+    SUB_CATEGORY_REFUND,
     SUB_CATEGORY_SETTLEMENT,
 )
+
+OFFSET_SUB_CATEGORIES = [SUB_CATEGORY_SETTLEMENT, SUB_CATEGORY_REFUND]
 
 from app.models.transaction import AccountType
 from app.models.user import UserOut
@@ -17,7 +20,7 @@ from app.services.access import assert_can_access_doc, shared_scope
 COLLECTION = "transactions"
 
 
-async def get_settled_amounts(
+async def get_offset_amounts(
     db: AsyncIOMotorDatabase,
     owner_id: str | None = None,
     *,
@@ -25,11 +28,11 @@ async def get_settled_amounts(
     account_type: AccountType = AccountType.PERSONAL,
     shared_group_id: str | None = None,
     session=None,
-) -> dict[str, float]:
-    """Map expense_id → total settlement income already received."""
+) -> tuple[dict[str, float], dict[str, float]]:
+    """Return (settled_map, refunded_map) mapping expense_id -> total offset received."""
     ids = owner_ids if owner_ids is not None else ([owner_id] if owner_id else [])
     if not ids:
-        return {}
+        return {}, {}
     owner_filter: dict = (
         {"owner_id": ids[0]} if len(ids) == 1 else {"owner_id": {"$in": ids}}
     )
@@ -41,21 +44,59 @@ async def get_settled_amounts(
                 **shared_scope(account_type, shared_group_id),
                 "type": "income",
                 "category": INCOME_CATEGORY_SETTLEMENT,
-                "sub_category": SUB_CATEGORY_SETTLEMENT,
+                "sub_category": {"$in": OFFSET_SUB_CATEGORIES},
                 "settles_expense_id": {"$exists": True, "$ne": None},
             }
         },
         {
             "$group": {
-                "_id": "$settles_expense_id",
+                "_id": {
+                    "expense_id": "$settles_expense_id",
+                    "sub_category": "$sub_category",
+                },
                 "total": {"$sum": "$amount"},
             }
         },
     ]
     docs = await db[COLLECTION].aggregate(pipeline, session=session).to_list(
-        length=500
+        length=1000
     )
-    return {d["_id"]: d["total"] for d in docs if d["_id"]}
+    settled_map: dict[str, float] = {}
+    refunded_map: dict[str, float] = {}
+    for d in docs:
+        key = d.get("_id") or {}
+        exp_id = key.get("expense_id")
+        if not exp_id:
+            continue
+        if key.get("sub_category") == SUB_CATEGORY_REFUND:
+            refunded_map[exp_id] = float(d["total"])
+        else:
+            settled_map[exp_id] = float(d["total"])
+    return settled_map, refunded_map
+
+
+async def get_settled_amounts(
+    db: AsyncIOMotorDatabase,
+    owner_id: str | None = None,
+    *,
+    owner_ids: list[str] | None = None,
+    account_type: AccountType = AccountType.PERSONAL,
+    shared_group_id: str | None = None,
+    session=None,
+) -> dict[str, float]:
+    """Map expense_id -> combined settlement + refund income already received."""
+    settled_map, refunded_map = await get_offset_amounts(
+        db,
+        owner_id=owner_id,
+        owner_ids=owner_ids,
+        account_type=account_type,
+        shared_group_id=shared_group_id,
+        session=session,
+    )
+    combined: dict[str, float] = dict(settled_map)
+    for exp_id, amount in refunded_map.items():
+        combined[exp_id] = combined.get(exp_id, 0.0) + amount
+    return combined
 
 
 async def get_remaining_settlement(
@@ -122,6 +163,35 @@ async def get_remaining_settlement(
 SETTLEMENT_EPSILON = 0.001
 
 
+async def offset_totals(
+    db: AsyncIOMotorDatabase,
+    expense_id: str,
+    *,
+    exclude_settlement_id: str | None = None,
+    session=None,
+) -> tuple[float, float]:
+    """Return (settled_amount, refunded_amount) linked to one expense."""
+    query: dict = {
+        "type": "income",
+        "category": INCOME_CATEGORY_SETTLEMENT,
+        "sub_category": {"$in": OFFSET_SUB_CATEGORIES},
+        "settles_expense_id": expense_id,
+    }
+    if exclude_settlement_id and ObjectId.is_valid(exclude_settlement_id):
+        query["_id"] = {"$ne": ObjectId(exclude_settlement_id)}
+    settled = 0.0
+    refunded = 0.0
+    async for doc in db[COLLECTION].find(
+        query, {"amount": 1, "sub_category": 1}, session=session
+    ):
+        amt = float(doc["amount"])
+        if doc.get("sub_category") == SUB_CATEGORY_REFUND:
+            refunded += amt
+        else:
+            settled += amt
+    return settled, refunded
+
+
 async def settled_total(
     db: AsyncIOMotorDatabase,
     expense_id: str,
@@ -129,19 +199,14 @@ async def settled_total(
     exclude_settlement_id: str | None = None,
     session=None,
 ) -> float:
-    """Sum of settlement income linked to one expense."""
-    query: dict = {
-        "type": "income",
-        "category": INCOME_CATEGORY_SETTLEMENT,
-        "sub_category": SUB_CATEGORY_SETTLEMENT,
-        "settles_expense_id": expense_id,
-    }
-    if exclude_settlement_id and ObjectId.is_valid(exclude_settlement_id):
-        query["_id"] = {"$ne": ObjectId(exclude_settlement_id)}
-    total = 0.0
-    async for doc in db[COLLECTION].find(query, {"amount": 1}, session=session):
-        total += float(doc["amount"])
-    return total
+    """Combined sum of settlement + refund income linked to one expense."""
+    settled, refunded = await offset_totals(
+        db,
+        expense_id,
+        exclude_settlement_id=exclude_settlement_id,
+        session=session,
+    )
+    return settled + refunded
 
 
 async def check_settlement(

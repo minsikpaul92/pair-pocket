@@ -30,6 +30,7 @@ from app.models.ledger import (
 EXPENSE_CATEGORY_INVESTMENT = "투자/저축"
 INCOME_CATEGORY_SETTLEMENT = "정산"
 SUB_CATEGORY_SETTLEMENT = "N빵 정산/환급"
+SUB_CATEGORY_REFUND = "환불"
 
 
 EXPENSE_PRESETS: dict[str, list[str]] = {
@@ -61,7 +62,7 @@ EXPENSE_PRESETS: dict[str, list[str]] = {
 INCOME_PRESETS: dict[str, list[str]] = {
     "급여": ["급여", "주급(Bi-weekly)", "보너스/상여"],
     "부수입": ["파트타임", "부업", "중고거래", "팁(Tip)"],
-    "정산": ["N빵 정산/환급"],
+    "정산": [SUB_CATEGORY_SETTLEMENT, SUB_CATEGORY_REFUND],
     "금융/기타": [
         "투자 배당금",
         "은행 이자",
@@ -175,6 +176,19 @@ def is_settlement_income(category: str, sub_category: str) -> bool:
     )
 
 
+def is_refund_income(category: str, sub_category: str) -> bool:
+    return (
+        category == INCOME_CATEGORY_SETTLEMENT
+        and sub_category == SUB_CATEGORY_REFUND
+    )
+
+
+def is_expense_offset_income(category: str, sub_category: str) -> bool:
+    return is_settlement_income(category, sub_category) or is_refund_income(
+        category, sub_category
+    )
+
+
 def is_investment_expense(category: str) -> bool:
     return category == EXPENSE_CATEGORY_INVESTMENT
 
@@ -214,7 +228,7 @@ def requires_settlement_link(
 ) -> bool:
     return (
         tx_type == TransactionType.INCOME
-        and is_settlement_income(category, sub_category)
+        and is_expense_offset_income(category, sub_category)
     )
 
 
@@ -223,6 +237,7 @@ __all__ = [
     "EXPENSE_CATEGORY_INVESTMENT",
     "INCOME_CATEGORY_SETTLEMENT",
     "SUB_CATEGORY_SETTLEMENT",
+    "SUB_CATEGORY_REFUND",
     "EXPENSE_PRESETS",
     "INCOME_PRESETS",
     "LEGACY_AND_STOCK_EXPENSE_PAIRS",
@@ -235,6 +250,8 @@ __all__ = [
     "is_valid_pair",
     "requires_institution",
     "is_settlement_income",
+    "is_refund_income",
+    "is_expense_offset_income",
     "is_investment_expense",
     "is_transfer_expense",
     "is_internal_asset_move",

@@ -28,6 +28,8 @@ const TRANSFER_SUB_ETRANSFER_LEGACY = "e-Transfer/계좌이체";
 export const INCOME_CATEGORY_SETTLEMENT = "정산";
 /** Stored value. Shown to users as 정산/환급 through the message files. */
 export const SUB_CATEGORY_SETTLEMENT = "N빵 정산/환급";
+/** Stored value for expense refunds linked via settles_expense_id. */
+export const SUB_CATEGORY_REFUND = "환불";
 
 const CASHFLOW_TRANSFER_SUBS = new Set([
   TRANSFER_SUB_SHARED_FUNDING,
@@ -94,13 +96,30 @@ export function isSettlementTransaction(tx: {
   );
 }
 
-/** Internal transfers and settlements: grey, excluded from income/expense totals. */
-export function isNonCashflowTransaction(tx: {
-  kind?: TransactionKind | null;
+export function isRefundIncome(tx: {
+  type?: TransactionType;
   category: string;
   sub_category?: string | null;
 }): boolean {
-  return isTransferTransaction(tx) || isSettlementTransaction(tx);
+  return (
+    (tx.type === undefined || tx.type === "income") &&
+    tx.category === INCOME_CATEGORY_SETTLEMENT &&
+    tx.sub_category === SUB_CATEGORY_REFUND
+  );
+}
+
+/** Internal transfers, settlements, and refunds: excluded from income/expense totals. */
+export function isNonCashflowTransaction(tx: {
+  kind?: TransactionKind | null;
+  type?: TransactionType;
+  category: string;
+  sub_category?: string | null;
+}): boolean {
+  return (
+    isTransferTransaction(tx) ||
+    isSettlementTransaction(tx) ||
+    isRefundIncome(tx)
+  );
 }
 
 /** Personal ↔ shared transfers (공용 계좌 입금, 개인 계좌로 인출). */
@@ -512,6 +531,7 @@ export interface Transaction {
   kind?: TransactionKind;
   owner_id: string;
   settled_amount?: number;
+  refunded_amount?: number;
   effective_amount?: number;
   subscription_billing_cycle?: BillingCycle | null;
   subscription_id?: string | null;
@@ -676,6 +696,41 @@ export function hasSettlement(tx: Transaction): boolean {
     (tx.settled_amount ?? 0) > 0 &&
     (tx.effective_amount ?? tx.amount) < tx.amount
   );
+}
+
+export function hasRefund(tx: Transaction): boolean {
+  return (
+    tx.type === "expense" &&
+    (tx.refunded_amount ?? 0) > 0 &&
+    (tx.effective_amount ?? tx.amount) < tx.amount
+  );
+}
+
+export function hasExpenseOffset(tx: Transaction): boolean {
+  return (
+    tx.type === "expense" &&
+    ((tx.settled_amount ?? 0) > 0 || (tx.refunded_amount ?? 0) > 0) &&
+    (tx.effective_amount ?? tx.amount) < tx.amount
+  );
+}
+
+export type ExpenseOffsetStamp =
+  | "settled_full"
+  | "settled_partial"
+  | "refunded_full"
+  | "refunded_partial"
+  | "mixed_full"
+  | "mixed_partial";
+
+/** Stamp for the list: distinguishes settled, refunded, and mixed offset expenses. */
+export function expenseOffsetStamp(tx: Transaction): ExpenseOffsetStamp | null {
+  if (!hasExpenseOffset(tx)) return null;
+  const settled = (tx.settled_amount ?? 0) > 0;
+  const refunded = (tx.refunded_amount ?? 0) > 0;
+  const full = (tx.effective_amount ?? tx.amount) <= 0.005;
+  if (settled && refunded) return full ? "mixed_full" : "mixed_partial";
+  if (refunded) return full ? "refunded_full" : "refunded_partial";
+  return full ? "settled_full" : "settled_partial";
 }
 
 /** Stamp for the list: "full" when nothing is left to pay, "partial" when some of it was settled. */
@@ -1006,6 +1061,7 @@ export interface SettleableExpense {
   merchant: string;
   amount: number;
   settled_amount: number;
+  refunded_amount?: number;
   remaining_amount: number;
   category: string;
   sub_category: string;
