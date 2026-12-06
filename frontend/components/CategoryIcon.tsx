@@ -44,6 +44,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
 
 const ICON_MAP_BY_KEY: Record<string, LucideIcon> = {
   financeTax: Landmark,
+  other: Tag,
 };
 
 export function categoryIcon(category: string): LucideIcon {

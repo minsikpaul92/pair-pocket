@@ -22,6 +22,7 @@ export const CATEGORY_KEY_BY_VALUE: Record<string, string> = {
   교육: "education",
   "금융/세금": "financeTax",
   "금융/수수료": "financeFees",
+  기타: "other",
 };
 
 export const SUB_CATEGORY_KEY_BY_VALUE: Record<string, string> = {
@@ -91,6 +92,8 @@ export const SUB_CATEGORY_KEY_BY_VALUE: Record<string, string> = {
   "정부 환급금(HST/Tax Refund)": "taxRefund",
   "캐시백/리워드": "cashbackRewards",
   "비용 환급": "expenseReimbursement",
+  기타: "otherExpense",
+  "기타 수입": "otherIncome",
 };
 
 export function categoryI18nKey(value: string): string | null {
@@ -142,6 +145,7 @@ const CATEGORY_VALUE_BY_ENGLISH: Record<string, string> = {
   Education: "교육",
   "Finance / tax": "금융/세금",
   "Finance / fees": "금융/수수료",
+  Other: "기타",
 };
 
 const SUB_CATEGORY_VALUE_BY_ENGLISH: Record<string, string> = {
@@ -212,6 +216,8 @@ const SUB_CATEGORY_VALUE_BY_ENGLISH: Record<string, string> = {
   "Government refund (HST/Tax)": "정부 환급금(HST/Tax Refund)",
   "Cashback / rewards": "캐시백/리워드",
   Reimbursements: "비용 환급",
+  Other: "기타",
+  "Other income": "기타 수입",
 };
 
 /** Map CSV/UI category text (KO or EN) to the canonical Korean value. */

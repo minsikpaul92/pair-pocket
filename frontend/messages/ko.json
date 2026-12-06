@@ -590,7 +590,8 @@
     "financeOther": "금융/기타",
     "education": "교육",
     "financeTax": "금융/세금",
-    "financeFees": "금융/수수료"
+    "financeFees": "금융/수수료",
+    "other": "기타"
   },
   "subCategories": {
     "groceries": "식재료/장보기",
@@ -658,6 +659,8 @@
     "taxRefund": "정부 환급금(HST/Tax Refund)",
     "cashbackRewards": "캐시백/리워드",
     "expenseReimbursement": "비용 환급",
+    "otherExpense": "기타",
+    "otherIncome": "기타 수입",
     "sharedWithdrawal": "개인 계좌로 인출"
   },
   "subscriptions": {
@@ -1545,7 +1548,7 @@
     "items": {
       "categoryStreamlineAndStockEntry": {
         "title": "카테고리 정리, 주식 매수·매도 입력과 영수증 할인 인식",
-        "description": "지출 대분류를 9개(3x3)로 정리하고 보험, 육아/자녀, 기부/후원, 보너스/상여, 캐시백/리워드를 추가했어요. 이제 증권 화면에서 바로 주식 매수·매도를 기록할 수 있고, 영수증 스캔 시 쿠폰과 포인트 할인이 반영된 실결제 금액으로 인식됩니다."
+        "description": "지출·수입 카테고리를 깔끔하게 정리하고 보험, 육아/자녀, 기부/후원, 기타, 보너스/상여, 캐시백/리워드, 기타 수입을 추가했어요. 이제 증권 화면에서 바로 주식 매수·매도를 기록할 수 있고, 영수증 스캔 시 쿠폰과 포인트 할인이 반영된 실결제 금액으로 인식됩니다."
       },
       "unifiedTransferAndAccountButtons": {
         "title": "한눈에 고르는 개인·공용 계좌 이동과 버튼형 계좌 선택",

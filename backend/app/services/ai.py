@@ -315,7 +315,7 @@ def _receipt_prompt(flow_type: str = "expense") -> str:
             "- Category: '부수입' -> sub_category must be exactly one of: '파트타임', '부업', '중고거래', '팁(Tip)'\n"
             "- Category: '정산' -> sub_category must be exactly: 'N빵 정산/환급'\n"
             "- Category: '금융/기타' -> sub_category must be exactly one of: "
-            "'투자 배당금', '은행 이자', '정부 환급금(HST/Tax Refund)', '캐시백/리워드', '비용 환급'\n"
+            "'투자 배당금', '은행 이자', '정부 환급금(HST/Tax Refund)', '캐시백/리워드', '비용 환급', '기타 수입'\n"
             "Ignore expense receipts; only extract income / deposit / payroll / refund style amounts.\n"
         )
         merchant_hint = (
@@ -339,6 +339,7 @@ def _receipt_prompt(flow_type: str = "expense") -> str:
             "- Category: '교육' -> sub_category must be exactly one of: '학비/등록금', '학교 수수료', '교재/강의', '학원/교육'\n"
             "- Category: '경조사/선물' -> sub_category must be exactly one of: '경조사비', '선물/기념일', '모임/회비', '기부/후원'\n"
             "- Category: '금융/세금' -> sub_category must be exactly one of: '세금', '보험', '카드 이자', '수수료/연회비'\n"
+            "- Category: '기타' -> sub_category must be exactly: '기타'\n"
             "Taxes go to '금융/세금' -> '세금'; insurance premiums go to '금융/세금' -> '보험'; "
             "card interest charges go to '금융/세금' -> '카드 이자'; returned-payment, late, annual and conversion fees go to '금융/세금' -> '수수료/연회비'. "
             "Tuition, school fees, coursebooks, and academies/tutoring go to '교육'; software and streaming subscriptions go to '문화/취미' -> '정기 구독'; "

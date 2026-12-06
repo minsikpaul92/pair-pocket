@@ -590,7 +590,8 @@
     "financeOther": "Finance / other",
     "education": "Education",
     "financeTax": "Finance / tax",
-    "financeFees": "Finance / fees"
+    "financeFees": "Finance / fees",
+    "other": "Other"
   },
   "subCategories": {
     "groceries": "Groceries",
@@ -658,6 +659,8 @@
     "taxRefund": "Government refund (HST/Tax)",
     "cashbackRewards": "Cashback / rewards",
     "expenseReimbursement": "Reimbursements",
+    "otherExpense": "Other",
+    "otherIncome": "Other income",
     "sharedWithdrawal": "Shared to personal transfer"
   },
   "subscriptions": {
@@ -1545,7 +1548,7 @@
     "items": {
       "categoryStreamlineAndStockEntry": {
         "title": "Streamlined categories, stock Buy/Sell entry, and receipt discounts",
-        "description": "Expense categories now fit a clean 3x3 grid with new options for Insurance, Childcare, Donations, Bonus, and Cashback. You can now record stock buys and sells directly from the Stocks screen, and receipt scanning captures net totals after coupons or instant savings."
+        "description": "Expense and income categories are now streamlined with new options for Insurance, Childcare, Donations, Other, Bonus, Cashback, and Other income. You can also record stock buys and sells directly from the Stocks screen, and receipt scanning captures net totals after coupons or instant savings."
       },
       "unifiedTransferAndAccountButtons": {
         "title": "Unified account transfers and button-style account picker",

@@ -97,6 +97,7 @@ const CATEGORY_DEFAULT_COLORS: Record<string, string> = {
 
 const CATEGORY_DEFAULT_COLORS_BY_KEY: Record<string, string> = {
   financeTax: "#0D9488", // Teal
+  other: "#64748B",      // Slate
 };
 
 /** Show icon inside pie slice only when the slice is large enough. */

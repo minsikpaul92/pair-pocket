@@ -48,6 +48,7 @@ EXPENSE_PRESETS: dict[str, list[str]] = {
     "교육": ["학비/등록금", "학교 수수료", "교재/강의", "학원/교육"],
     "경조사/선물": ["경조사비", "선물/기념일", "모임/회비", "기부/후원"],
     "금융/세금": ["세금", "보험", "카드 이자", "수수료/연회비"],
+    "기타": ["기타"],
     TRANSFER_CATEGORY: [
         TRANSFER_SUB_CARD_REPAYMENT,
         TRANSFER_SUB_ACCOUNT_TRANSFER,
@@ -67,6 +68,7 @@ INCOME_PRESETS: dict[str, list[str]] = {
         "정부 환급금(HST/Tax Refund)",
         "캐시백/리워드",
         "비용 환급",
+        "기타 수입",
     ],
     # Receiving side of personal↔shared transfers (linked to an expense twin).
     TRANSFER_CATEGORY: [TRANSFER_SUB_SHARED_FUNDING, TRANSFER_SUB_SHARED_WITHDRAWAL],

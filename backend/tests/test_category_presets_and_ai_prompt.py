@@ -16,7 +16,7 @@ from app.services.ai import _receipt_prompt, _receipt_response_schema
 from app.services.category_merge import is_valid_merged_pair
 
 
-def test_expense_presets_have_nine_major_categories():
+def test_expense_presets_have_ten_major_categories():
     regular = [c for c in EXPENSE_PRESETS if c != TRANSFER_CATEGORY]
     assert regular == [
         "식비",
@@ -28,8 +28,9 @@ def test_expense_presets_have_nine_major_categories():
         "교육",
         "경조사/선물",
         "금융/세금",
+        "기타",
     ]
-    assert len(regular) == 9
+    assert len(regular) == 10
     assert EXPENSE_CATEGORY_INVESTMENT not in EXPENSE_PRESETS
     assert "세금" not in EXPENSE_PRESETS
     assert "금융/수수료" not in EXPENSE_PRESETS
@@ -82,6 +83,7 @@ def test_expense_presets_have_nine_major_categories():
         "카드 이자",
         "수수료/연회비",
     ]
+    assert EXPENSE_PRESETS["기타"] == ["기타"]
 
 
 def test_income_presets_have_three_regular_categories_and_keep_special_ones():
@@ -99,6 +101,7 @@ def test_income_presets_have_three_regular_categories_and_keep_special_ones():
         "정부 환급금(HST/Tax Refund)",
         "캐시백/리워드",
         "비용 환급",
+        "기타 수입",
     ]
     assert "주식 판매수익" not in INCOME_PRESETS["금융/기타"]
     assert INCOME_CATEGORY_SETTLEMENT in INCOME_PRESETS
@@ -129,8 +132,10 @@ def test_income_presets_have_three_regular_categories_and_keep_special_ones():
         (TransactionType.EXPENSE, "금융/세금", "보험"),
         (TransactionType.EXPENSE, "금융/세금", "카드 이자"),
         (TransactionType.EXPENSE, "금융/세금", "수수료/연회비"),
+        (TransactionType.EXPENSE, "기타", "기타"),
         (TransactionType.INCOME, "급여", "보너스/상여"),
         (TransactionType.INCOME, "금융/기타", "캐시백/리워드"),
+        (TransactionType.INCOME, "금융/기타", "기타 수입"),
     ],
 )
 def test_valid_new_legacy_and_stock_pairs(tx_type, category, sub_category):
@@ -167,6 +172,7 @@ def test_ai_receipt_prompt_matches_new_presets_and_discount_rules():
         "'육아/자녀'",
         "'기부/후원'",
         "'학원/교육'",
+        "'기타'",
         "INSTANT SAVINGS",
         "DISCOUNT / COUPON / POINTS RULE",
         "쿠폰 -$45 적용",
@@ -178,6 +184,7 @@ def test_ai_receipt_prompt_matches_new_presets_and_discount_rules():
     income_prompt = _receipt_prompt("income")
     assert "'보너스/상여'" in income_prompt
     assert "'캐시백/리워드'" in income_prompt
+    assert "'기타 수입'" in income_prompt
     assert "'주식 판매수익'" not in income_prompt
 
     schema = _receipt_response_schema()
