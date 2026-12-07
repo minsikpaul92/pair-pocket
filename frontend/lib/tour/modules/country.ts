@@ -9,7 +9,7 @@ export const countryTour: TourModule = {
   steps: [
     {
       id: "country.why",
-      target: null,
+      target: ["settings-language", "settings-countries"],
       setup: [{ action: "closeModals" }, { action: "openSettingsTab", tab: "app" }],
       advanceOn: "next",
       allowInteraction: false,

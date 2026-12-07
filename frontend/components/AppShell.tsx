@@ -66,6 +66,7 @@ import TourProvider, {
 import TutorialOfferCard from "@/components/tour/TutorialOfferCard";
 import {
   signal,
+  signalDashboardChartView,
   signalEntryType,
   signalListTab,
   signalMoveKind,
@@ -99,6 +100,7 @@ import {
   Transaction,
   TutorialModuleId,
   TutorialProgress,
+  effectiveExpenseAmount,
   fetchAllPendingOccurrences,
   fetchAllTransactions,
   fetchCategoryPresets,
@@ -110,6 +112,7 @@ import {
   fetchTransactions,
   fetchUnreadNotificationCount,
   fetchUserSettings,
+  isNonCashflowTransaction,
   preferredLocalesList,
   saveTutorialProgress,
   signOut,
@@ -127,6 +130,10 @@ import {
   loadChartRules,
 } from "@/lib/chart-transactions";
 import { Toaster } from "@/components/ui/toast";
+import {
+  canonicalizeCategory,
+  canonicalizeSubCategory,
+} from "@/lib/category-i18n";
 import { addMonths, dayKey, isoDayKey, monthKey, monthLabel, monthRangeLabel, parseDate, scanDate } from "@/lib/date";
 import { translateError } from "@/lib/errors";
 import { formatSubscriptionDate } from "@/lib/subscription-i18n";
@@ -212,6 +219,7 @@ const SCOPE_KEY = "pairpocket.scope";
 const SETTINGS_TAB_KEY = "pairpocket.settingsTab";
 
 const REMEMBERED_SCOPES: LedgerScope[] = ["ALL", "CAD", "KRW"];
+const TOUR_SAMPLE_EXPENSE_ID = "__tour_sample_expense__";
 
 function readStored(key: string): string | null {
   try {
@@ -337,18 +345,9 @@ export default function AppShell({ user, onLogout }: Props) {
   const [tourEntryType, setTourEntryType] = useState<TourEntryType | null>(null);
   const [tourMoveKind, setTourMoveKind] = useState<TourMoveKind | null>(null);
   const [tourListTab, setTourListTab] = useState<TourListTab | null>(null);
-  const handleTourActiveChange = useCallback((active: boolean) => {
-    tourActiveRef.current = active;
-    setTourActive(active);
-    if (!active) {
-      setTourPreview({});
-      setTourMoveKind(null);
-      setTourListTab(null);
-    }
-  }, []);
-  const handleBeforeStepSetup = useCallback(() => {
-    setTourPreview({});
-  }, []);
+  const [tourSampleExpenseOpen, setTourSampleExpenseOpen] = useState(false);
+  const tourSampleExpenseOpenRef = useRef(false);
+  const newEntryModalOpenRef = useRef(false);
   const showPartnerToggle = hasPartner || Boolean(tourPreview.partner);
   const headerLedgers = useMemo(
     () =>
@@ -1036,6 +1035,9 @@ export default function AppShell({ user, onLogout }: Props) {
   }
 
   function handleSaved() {
+    newEntryModalOpenRef.current = false;
+    tourSampleExpenseOpenRef.current = false;
+    setTourSampleExpenseOpen(false);
     setModalDate(null);
     setEditingTransaction(null);
     setSettleExpense(null);
@@ -1050,6 +1052,9 @@ export default function AppShell({ user, onLogout }: Props) {
   }
 
   function closeModal() {
+    newEntryModalOpenRef.current = false;
+    tourSampleExpenseOpenRef.current = false;
+    setTourSampleExpenseOpen(false);
     setModalDate(null);
     setEditingTransaction(null);
     setSettleExpense(null);
@@ -1096,6 +1101,9 @@ export default function AppShell({ user, onLogout }: Props) {
   }
 
   function openModal(date: Date, opts?: { triggerFirstUse?: boolean }) {
+    newEntryModalOpenRef.current = true;
+    tourSampleExpenseOpenRef.current = false;
+    setTourSampleExpenseOpen(false);
     setSettleExpense(null);
     setRefundExpense(null);
     setStockTradeInitial(null);
@@ -1164,6 +1172,9 @@ export default function AppShell({ user, onLogout }: Props) {
   }
 
   function openEdit(tx: Transaction) {
+    newEntryModalOpenRef.current = false;
+    tourSampleExpenseOpenRef.current = false;
+    setTourSampleExpenseOpen(false);
     setSettleExpense(null);
     setRefundExpense(null);
     setStockTradeInitial(null);
@@ -1210,6 +1221,27 @@ export default function AppShell({ user, onLogout }: Props) {
     tutorialProgressRef.current = synced;
     setTutorialProgress(synced);
     writeCachedTutorialProgress(synced);
+  }, []);
+
+  const handleTourActiveChange = useCallback((active: boolean) => {
+    tourActiveRef.current = active;
+    setTourActive(active);
+    if (!active) {
+      setTourPreview({});
+      setTourMoveKind(null);
+      setTourListTab(null);
+      if (tourSampleExpenseOpenRef.current) {
+        tourSampleExpenseOpenRef.current = false;
+        newEntryModalOpenRef.current = false;
+        setTourSampleExpenseOpen(false);
+        setModalDate(null);
+        setEditingTransaction(null);
+      }
+    }
+  }, []);
+
+  const handleBeforeStepSetup = useCallback(() => {
+    setTourPreview({});
   }, []);
 
   const handleTourComplete = useCallback(
@@ -1311,7 +1343,9 @@ export default function AppShell({ user, onLogout }: Props) {
     },
     expandFab: () => signal("expandFab"),
     openEntryModal: () => {
-      if (!modalDate) openModal(new Date(), { triggerFirstUse: false });
+      if (!newEntryModalOpenRef.current) {
+        openModal(new Date(), { triggerFirstUse: false });
+      }
     },
     setEntryType: ({ entryType }) => {
       setTourEntryType(entryType);
@@ -1326,6 +1360,49 @@ export default function AppShell({ user, onLogout }: Props) {
     setListTab: ({ tab }) => {
       setTourListTab(tab);
       signalListTab(tab);
+    },
+    setDashboardChartView: ({ chartView }) =>
+      signalDashboardChartView(chartView),
+    openSampleExpenseForTour: () => {
+      const realExpense = transactions.find(
+        (tx) =>
+          tx.type === "expense" &&
+          !tx.pair_kind &&
+          !tx.is_stock_trade &&
+          !isNonCashflowTransaction(tx) &&
+          effectiveExpenseAmount(tx) > 0
+      );
+      const sample: Transaction = realExpense ?? {
+        id: TOUR_SAMPLE_EXPENSE_ID,
+        type: "expense",
+        amount: 100,
+        currency: defaultUserCurrency,
+        category: canonicalizeCategory("Food"),
+        sub_category: canonicalizeSubCategory("Dining / delivery"),
+        merchant: "Sample Cafe",
+        institution: null,
+        settles_expense_id: null,
+        owner_id: currentUser.id,
+        date: new Date().toISOString().slice(0, 10),
+        account_type: accountType,
+        settled_amount: 0,
+        refunded_amount: 0,
+      };
+      newEntryModalOpenRef.current = false;
+      tourSampleExpenseOpenRef.current = true;
+      setTourSampleExpenseOpen(true);
+      setDirectSubscriptionDraft(null);
+      setInviteOpen(false);
+      setScanQueueOpen(false);
+      setSettleExpense(null);
+      setRefundExpense(null);
+      setStockTradeInitial(null);
+      setExpenseReturnDraft(null);
+      setTourEntryType(null);
+      setTourMoveKind(null);
+      setEditingTransaction(sample);
+      setModalCurrency(sample.currency);
+      setModalDate(parseDate(sample.date));
     },
     openInviteModal: () => {
       closeModal();
@@ -2334,14 +2411,16 @@ export default function AppShell({ user, onLogout }: Props) {
       {modalDate && presets && (
         <TransactionModal
           key={
-            refundExpense
-              ? `refund-${refundExpense.id}`
-              : settleExpense?.id ??
-                (stockTradeInitial
-                  ? `stock-${stockTradeInitial.side}-${stockTradeInitial.accountId ?? "any"}`
-                  : expenseReturnDraft
-                    ? `return-${returnDraftNonce}`
-                    : "entry")
+            tourSampleExpenseOpen
+              ? "tour-sample-expense"
+              : refundExpense
+                ? `refund-${refundExpense.id}`
+                : settleExpense?.id ??
+                  (stockTradeInitial
+                    ? `stock-${stockTradeInitial.side}-${stockTradeInitial.accountId ?? "any"}`
+                    : expenseReturnDraft
+                      ? `return-${returnDraftNonce}`
+                      : "entry")
           }
           settleExpense={settleExpense}
           refundExpense={refundExpense}

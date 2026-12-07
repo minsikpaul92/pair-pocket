@@ -18,6 +18,7 @@ export const SIGNALS = {
   openInviteModal: "openInviteModal",
   setMoveKind: "setMoveKind",
   setListTab: "setListTab",
+  setDashboardChartView: "setDashboardChartView",
 } as const;
 
 export type TourSignal = (typeof SIGNALS)[keyof typeof SIGNALS];
@@ -25,6 +26,7 @@ export type TourSignal = (typeof SIGNALS)[keyof typeof SIGNALS];
 export type EntryTypeSignalValue = "expense" | "income" | "move";
 export type MoveKindSignalValue = "transfer" | "card" | "settlement";
 export type ListTabSignalValue = "all" | "expense" | "income" | "move";
+export type DashboardChartViewSignalValue = "donut" | "line";
 
 const EVENT_PREFIX = "pairpocket:tour:";
 
@@ -113,6 +115,35 @@ export function onListTabSignal(
   const handler = (event: Event) => {
     const detail = (event as CustomEvent<{ tab?: ListTabSignalValue }>).detail;
     if (detail?.tab) fn(detail.tab);
+  };
+  window.addEventListener(type, handler);
+  return () => window.removeEventListener(type, handler);
+}
+
+/** Asks DashboardView to switch its spending chart view (donut vs line). */
+export function signalDashboardChartView(
+  view: DashboardChartViewSignalValue
+): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent<{ view: DashboardChartViewSignalValue }>(
+      EVENT_PREFIX + SIGNALS.setDashboardChartView,
+      { detail: { view } }
+    )
+  );
+}
+
+/** Listens for tour requests to switch DashboardView's chart view. */
+export function onDashboardChartViewSignal(
+  fn: (view: DashboardChartViewSignalValue) => void
+): () => void {
+  if (typeof window === "undefined") return () => {};
+  const type = EVENT_PREFIX + SIGNALS.setDashboardChartView;
+  const handler = (event: Event) => {
+    const detail = (
+      event as CustomEvent<{ view?: DashboardChartViewSignalValue }>
+    ).detail;
+    if (detail?.view) fn(detail.view);
   };
   window.addEventListener(type, handler);
   return () => window.removeEventListener(type, handler);

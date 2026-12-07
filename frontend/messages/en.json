@@ -1935,10 +1935,10 @@
         "tags": "basics, start, ledger, calendar, list, dashboard, add, entry, expense, income, settle, move, category, tax, tip, save"
       },
       "concepts": {
-        "tab": "Settle/Move",
-        "title": "Settle, Refund & Move",
-        "summary": "Understand personal vs shared ledgers, unified transfers, card repayments, settlements, and refunds.",
-        "tags": "settlement, reimbursement, refund, transfer, cross-ledger, card payment, personal, shared, split, move"
+        "tab": "Move/Settle",
+        "title": "Move, Settle & Refund",
+        "summary": "Understand personal vs shared ledgers, unified transfers, card payoffs, settlements, and refunds.",
+        "tags": "settlement, reimbursement, refund, transfer, cross-ledger, card payoff, card payment, personal, shared, split, move"
       },
       "partner": {
         "tab": "Partner",
@@ -1978,7 +1978,7 @@
         },
         "details": {
           "title": "Type, category and total",
-          "summary": "Pick Expense, Income, or Settle/Move, set category, tax and tip.",
+          "summary": "Pick Expense, Income, or Move/Settle, set category, tax and tip.",
           "tags": "expense, income, settle, move, category, merchant, tax, tip"
         },
         "saveAndViews": {
@@ -1994,9 +1994,9 @@
           "tags": "personal, shared, ledger, partner, switch"
         },
         "transfers": {
-          "title": "Transfers & card repayment",
+          "title": "Transfers & card payoff",
           "summary": "Move money between own or personal/shared accounts and pay card bills.",
-          "tags": "transfer, card payment, cross-ledger, account move, balance"
+          "tags": "transfer, card payoff, card payment, cross-ledger, account move, balance"
         },
         "settlement": {
           "title": "Settlement & refunds",
@@ -2006,7 +2006,7 @@
         "settleList": {
           "title": "Settled & refunded list",
           "summary": "Review transfers, settlements, and Settled/Refunded badges in List.",
-          "tags": "list, settle, move, settled, refunded, badge"
+          "tags": "list, move, settle, settled, refunded, badge"
         }
       },
       "partner": {
@@ -2082,7 +2082,7 @@
         },
         "type": {
           "title": "Choose entry type",
-          "body": "Pick Expense, Income, or Settle/Move for transfers and reimbursements."
+          "body": "Pick Expense, Income, or Move/Settle for transfers and reimbursements."
         },
         "fields": {
           "title": "Merchant and category",
@@ -2108,17 +2108,13 @@
         }
       },
       "move": {
-        "intro": {
-          "title": "Transfers & card repayment",
-          "body": "Moving money between accounts or paying a card bill is not spending or income. Record both under Settle/Move to keep balances accurate."
-        },
         "tab": {
-          "title": "Open Settle/Move",
-          "body": "Pick Settle/Move at the top of the entry form for account transfers, card repayments, and expense settlements."
+          "title": "Open Move/Settle",
+          "body": "Transfers, card payoffs, and settlements do not count as spending or income. Pick the Move/Settle tab at the top to keep balances accurate."
         },
         "kind": {
-          "title": "Pick transfer kind",
-          "body": "Choose Transfer for moving money between accounts, Card repayment for paying a card bill, or Settlement when someone pays you back."
+          "title": "Pick a Move/Settle kind",
+          "body": "Pick Transfer for moving between accounts, Card payoff for paying a credit card bill, or Settle when you covered a group bill and got paid back later."
         },
         "accounts": {
           "title": "Choose From & To accounts",
@@ -2127,20 +2123,24 @@
       },
       "settle": {
         "explain": {
-          "title": "How settlement & refund work",
-          "body": "Settlements and refunds lower the original expense instead of inflating income. Start from Settle | Refund inside an expense, or via Settle/Move > Settlement."
+          "title": "Settle or Refund an expense",
+          "body": "Open any existing expense and use Settle or Refund at the bottom to handle it right away. Both lower the original expense without inflating income."
         },
         "pick": {
           "title": "Pick the expense to settle",
-          "body": "Search and choose the original expense from Personal or Shared ledgers. The remaining settleable amount updates automatically."
+          "body": "You can also start from Move/Settle > Settle. Search and choose the original expense from your Personal or Shared ledger."
         },
         "amount": {
-          "title": "Amount, payer & accounts",
-          "body": "Enter up to the remaining cap and optional payer name. Choose external reimbursement or Paid from / Receive in accounts for Personal and Shared settlements."
+          "title": "Enter settlement amount",
+          "body": "After picking the expense, enter the amount you received back here. Both partial and full settlements work up to the remaining balance."
+        },
+        "accounts": {
+          "title": "Source, account & payer",
+          "body": "Choose whether payment came from outside (friends/family) or your other ledger, then pick the receiving account and enter who paid."
         },
         "list": {
-          "title": "Review in Settle/Move tab",
-          "body": "List groups transfers and settlements under the Settle/Move tab. Original expenses keep Settled or Refunded badges so every payback stays clear."
+          "title": "Review in Move/Settle tab",
+          "body": "List separates transfers and settlements into the Move/Settle tab. Original expenses keep Settled or Refunded badges so every payback stays clear."
         }
       },
       "partner": {
@@ -2167,8 +2167,8 @@
       },
       "country": {
         "why": {
-          "title": "Countries vs app language",
-          "body": "Countries control which currency ledgers (CAD, KRW) you track. They stay independent from the app's Korean or English display language."
+          "title": "Language vs country ledgers",
+          "body": "Language above only changes UI text, while Countries below choose which currency ledgers (CAD, KRW) to track. Each setting works independently."
         },
         "settings": {
           "title": "Turn countries on or off",
@@ -2197,8 +2197,8 @@
           "body": "Choose category buttons or dropdowns, set your Canadian province tax rate, and save a Gemini API key for receipt scanning."
         },
         "app": {
-          "title": "Language, countries & style",
-          "body": "The App tab holds Language, Countries, Liquid Glass or Classic UI style, and this App Guide whenever you want a refresher."
+          "title": "Theme & UI style",
+          "body": "Switch dark mode and Liquid Glass or Classic UI style here. Language, Countries, and App guide sit right above in the same App tab."
         }
       }
     }

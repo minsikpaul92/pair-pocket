@@ -1011,7 +1011,7 @@ export default function SettingsView({
                   />
                 )}
                 {install.ready && !install.done && <InstallAppCard install={install} />}
-                <section className="card-inset p-5 space-y-3">
+                <section data-tour="settings-language" className="card-inset p-5 space-y-3">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <Languages className="h-5 w-5 text-blue-500" />
                     <h2 className="text-base font-semibold text-gray-900 dark:text-white">

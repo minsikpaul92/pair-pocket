@@ -9,7 +9,7 @@ export const partnerTour: TourModule = {
   steps: [
     {
       id: "partner.why",
-      target: null,
+      target: "settings-partner",
       setup: [{ action: "closeModals" }, { action: "openSettingsTab", tab: "partner" }],
       advanceOn: "next",
       allowInteraction: false,

@@ -67,6 +67,8 @@ export type TourSetup =
   | { action: "setEntryType"; entryType: TourEntryType }
   | { action: "setMoveKind"; kind: TourMoveKind }
   | { action: "setListTab"; tab: TourListTab }
+  | { action: "setDashboardChartView"; chartView: "donut" | "line" }
+  | { action: "openSampleExpenseForTour" }
   | { action: "openInviteModal" }
   | { action: "openSubModal" }
   | { action: "openStockModal" }

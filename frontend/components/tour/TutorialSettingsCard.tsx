@@ -224,9 +224,7 @@ export default function TutorialSettingsCard({
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
-        className={`w-full text-left space-y-1.5 rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-          expanded ? "border-b border-gray-100 pb-3 dark:border-white/[0.08]" : ""
-        }`}
+        className="w-full text-left space-y-1.5 rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
       >
         <div className="flex flex-wrap items-center gap-2">
           <Compass className="h-5 w-5 shrink-0 text-blue-500" aria-hidden="true" />
@@ -256,7 +254,7 @@ export default function TutorialSettingsCard({
       </button>
 
       {expanded && (
-      <div className="mt-4 space-y-4">
+      <div className="mt-3 space-y-4 border-t border-gray-100 pt-4 dark:border-white/[0.08]">
       {/* Search field */}
       <div className="relative">
         <Search
