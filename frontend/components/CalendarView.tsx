@@ -131,6 +131,7 @@ export default function CalendarView({
 
   const cells = useMemo(() => buildCalendarGrid(month, true), [month]);
   const today = new Date();
+  const hasTodayInMonth = isSameMonth(today, month);
   const displayCurrency = resolveScopeCurrency(scope);
   const allCurrencies: CountryCurrency[] = useMemo(
     () => currenciesForScope("ALL", enabledCountries),
@@ -181,6 +182,9 @@ export default function CalendarView({
           const key = dayKey(cell);
           const inMonth = isSameMonth(cell, month);
           const isToday = isSameDay(cell, today);
+          const isTourDay = hasTodayInMonth
+            ? isToday
+            : inMonth && cell.getDate() === 1;
           const totals = perDay.get(key);
           const hasTx = totals !== undefined && dayEntryCount(totals) > 0;
           const dayPending = pendingByDay.get(key) ?? [];
@@ -200,6 +204,7 @@ export default function CalendarView({
             <button
               key={key}
               type="button"
+              data-tour={isTourDay ? "calendar-day" : undefined}
               onClick={() => onDayClick(cell)}
               className={`group relative flex flex-col items-center rounded-2xl border transition active:scale-[0.97] sm:min-h-[7rem] py-0.5 sm:py-2 px-0.5 ${
                 inMonth

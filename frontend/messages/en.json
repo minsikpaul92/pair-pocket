@@ -1356,7 +1356,25 @@
     "deleteAccountPhrase": "DELETE",
     "deleteAccountTypePrompt": "Type {phrase} below to confirm permanent account deletion.",
     "deleteAccountConfirmButton": "Delete my account",
-    "deletingAccount": "Deleting..."
+    "deletingAccount": "Deleting...",
+    "tutorialTitle": "App guide",
+    "tutorialHelp": "Learn features by pressing the real buttons. Search by keyword or jump straight to a topic.",
+    "tutorialProgress": "{done}/{total} done",
+    "tutorialSearchPlaceholder": "Search guides or keywords",
+    "tutorialSearchClear": "Clear search",
+    "tutorialTabsLabel": "Guide modules",
+    "tutorialTabAll": "All",
+    "tutorialStepCount": "{count} steps",
+    "tutorialDoneBadge": "Done",
+    "tutorialStart": "Start",
+    "tutorialReplay": "Replay",
+    "tutorialJump": "Open",
+    "tutorialReset": "Reset progress",
+    "tutorialResetDone": "Guide progress reset.",
+    "tutorialResetError": "Could not reset progress.",
+    "tutorialSearchEmpty": "No matching guides",
+    "tutorialSearchEmptyHint": "Try another keyword like add, calendar, or tax.",
+    "tutorialShowAllMatches": "Show all"
   },
   "onboarding": {
     "title": "Get started",
@@ -1565,6 +1583,10 @@
   },
   "whatsNew": {
     "items": {
+      "appTutorial": {
+        "title": "Hands-on app guide",
+        "description": "Learn PairPocket by pressing the real buttons, with nothing saved unless you choose to. Search guides by topic or replay them anytime from Settings."
+      },
       "expenseRefundAndDirectCamera": {
         "title": "Expense refunds, direct camera launch, and bug report link",
         "description": "Record full or partial refunds right from any expense to keep card balances, account balances, and spending stats accurate. The floating camera button now opens the camera directly, and Settings includes a link to report bugs or share feedback."
@@ -1888,6 +1910,49 @@
       "skipStep": "Skip this step",
       "notFound": "This part is not on screen right now. You can skip this step or exit the tour."
     },
+    "offer": {
+      "title": "Take a quick tour?",
+      "body": "Learn the basics by pressing the real buttons. Nothing is saved unless you save.",
+      "start": "Take a tour",
+      "notNow": "Not now"
+    },
+    "modules": {
+      "basics": {
+        "tab": "Basics",
+        "title": "Basics",
+        "summary": "Move around the app, switch ledgers, and add your first entry.",
+        "tags": "basics, start, ledger, calendar, list, dashboard, add, entry, expense, income, settle, move, category, tax, tip, save"
+      }
+    },
+    "topics": {
+      "basics": {
+        "nav": {
+          "title": "Navigation and views",
+          "summary": "Open Calendar, List, Dashboard, Fixed expenses, and Stocks.",
+          "tags": "navigation, tabs, menu, calendar, list, dashboard"
+        },
+        "ledger": {
+          "title": "Ledger and month",
+          "summary": "Switch between personal and shared ledgers and change months.",
+          "tags": "ledger, personal, shared, month, date"
+        },
+        "add": {
+          "title": "Add a new entry",
+          "summary": "Open the entry form from the floating add button.",
+          "tags": "add, new, plus, receipt, entry"
+        },
+        "details": {
+          "title": "Type, category and total",
+          "summary": "Pick Expense, Income, or Settle/Move, set category, tax and tip.",
+          "tags": "expense, income, settle, move, category, merchant, tax, tip"
+        },
+        "saveAndViews": {
+          "title": "Save and quick views",
+          "summary": "Save when ready and jump between Calendar, List, and Dashboard.",
+          "tags": "save, calendar, day, list, dashboard, summary"
+        }
+      }
+    },
     "steps": {
       "basics": {
         "nav": {
@@ -1901,6 +1966,26 @@
         "add": {
           "title": "Add an entry",
           "body": "Press the add button to open the entry form. Nothing is saved until you choose to save."
+        },
+        "type": {
+          "title": "Choose entry type",
+          "body": "Pick Expense, Income, or Settle/Move for transfers and reimbursements."
+        },
+        "fields": {
+          "title": "Merchant and category",
+          "body": "Add a merchant and pick a category. Past merchants fill in their category for you."
+        },
+        "total": {
+          "title": "Amount, tax and tip",
+          "body": "Enter the total amount. Tap the summary line above it to adjust tax or tip."
+        },
+        "save": {
+          "title": "Save when ready",
+          "body": "Press Save to record an entry, or press Skip to continue without saving anything."
+        },
+        "views": {
+          "title": "Calendar, list and summary",
+          "body": "Tap any day here to add an entry, use List to search and filter, or open Dashboard for monthly totals."
         }
       }
     }

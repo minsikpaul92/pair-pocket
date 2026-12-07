@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, Camera, Check, ChevronDown, Loader2, SkipForward, Trash2, X, Plus, ImagePlus, Play, RotateCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { formatTaxPercent } from "@/lib/canada-tax";
 
 import AccountButtonPicker from "@/components/AccountButtonPicker";
@@ -103,6 +103,8 @@ import {
 import { showToast } from "@/components/ui/toast";
 import { dayKey, parseDate, scanDate } from "@/lib/date";
 import { isApiError, translateError } from "@/lib/errors";
+import { onEntryTypeSignal } from "@/lib/tour/signals";
+import type { TourEntryType } from "@/lib/tour/steps";
 import { translateSubscriptionSource } from "@/lib/subscription-i18n";
 import type { BankCountry } from "@/lib/banks";
 import {
@@ -168,6 +170,8 @@ interface Props {
   onSaved: () => void;
   /** Restored expense draft when returning from SubscriptionRegisterModal via Back. */
   initialDraft?: ExpenseReturnDraft | null;
+  /** Optional entry type set by an active tutorial step when opening the form. */
+  initialEntryType?: TourEntryType | null;
   /** A new entry that repeats (culture > subscription), so it can also become a subscription. */
   onSubscriptionEntry?: (draft: SubscriptionDraft) => void;
   /** Switch to SubscriptionRegisterModal in-place without saving an expense, storing a return draft. */
@@ -265,6 +269,7 @@ export default function TransactionModal({
   dayPendingOccurrences = [],
   editingTransaction = null,
   initialDraft = null,
+  initialEntryType = null,
   onClose,
   onSaved,
   onSubscriptionEntry,
@@ -1873,6 +1878,25 @@ export default function TransactionModal({
     setSubCategory("");
   }
 
+  // Apply a tour's requested entry type on open or while open.
+  const applyTourEntryType = useEffectEvent((entryType: TourEntryType) => {
+    if (isEditing || isRefund || isStockMode) return;
+    if (entryType === "move") handleTypeChange("expense", true);
+    else handleTypeChange(entryType, false);
+  });
+
+  useEffect(() => {
+    let frame = 0;
+    if (initialEntryType) {
+      frame = window.requestAnimationFrame(() => applyTourEntryType(initialEntryType));
+    }
+    const off = onEntryTypeSignal((entryType) => applyTourEntryType(entryType));
+    return () => {
+      window.cancelAnimationFrame(frame);
+      off();
+    };
+  }, [initialEntryType]);
+
   function handleSwitchToRecurring() {
     const numericAmount = parseAmountInput(amount);
     const draftName = merchant.trim() || note.trim();
@@ -3458,7 +3482,7 @@ export default function TransactionModal({
               </button>
             </div>
           ) : (
-            <div className="flex gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
+            <div data-tour="entry-type" className="flex gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
               <button
                 type="button"
                 onClick={() => handleTypeChange("expense")}
@@ -3709,6 +3733,7 @@ export default function TransactionModal({
             </div>
           )}
 
+          <div data-tour="entry-total" className="space-y-3">
           <div ref={amountRowRef}>
             <div className="mb-1.5 flex items-center gap-2">
               <label
@@ -3892,7 +3917,9 @@ export default function TransactionModal({
           )}
             </>
           )}
+          </div>
 
+          <div data-tour="entry-fields" className="space-y-3">
           {!isTransfer && !isSettlement && !isRefund && !isStockMode && !(moveTab && !moveKind) && (
             <div>
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -3972,6 +3999,7 @@ export default function TransactionModal({
             </div>
             </>
           )}
+          </div>
 
           <div ref={afterCategoryRef} className="scroll-mt-3 space-y-3">
             {primaryAccountButtonField}
@@ -4389,6 +4417,7 @@ export default function TransactionModal({
             )}
             <button
               type="submit"
+              data-tour="entry-save"
               disabled={submitting || deleting || currentTabSaved}
               className="flex-1 btn-primary disabled:opacity-50"
             >

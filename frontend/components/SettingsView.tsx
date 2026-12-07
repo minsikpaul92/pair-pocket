@@ -37,6 +37,8 @@ import ThemeToggle from "@/components/ThemeToggle";
 import DayPicker from "@/components/DayPicker";
 import GeminiKeyGuide from "@/components/GeminiKeyGuide";
 import InstallAppCard from "@/components/InstallAppCard";
+import TutorialSettingsCard from "@/components/tour/TutorialSettingsCard";
+import type { TourStartOptions } from "@/components/tour/TourProvider";
 import ExpenseRatioHiddenSettings from "@/components/ExpenseRatioHiddenSettings";
 import InfoTip from "@/components/InfoTip";
 import Dropdown from "@/components/ui/dropdown";
@@ -55,14 +57,21 @@ import {
   deleteMyAccount,
   updateActiveLocale,
   updateEnabledCountries,
+  saveTutorialProgress,
   CategoryPickerMode,
   ResetScope,
   ResetAccountType,
   AccountType,
   LedgerScope,
+  TutorialModuleId,
+  TutorialProgress,
   UserSettings,
   PartnerSummary,
 } from "@/lib/api";
+import {
+  normalizeTutorialProgress,
+  resetCompletedModules,
+} from "@/lib/tour/progress";
 import {
   CANADA_PROVINCES,
   DEFAULT_SALES_TAX_PROVINCE,
@@ -94,6 +103,9 @@ interface Props {
   scope: LedgerScope;
   tab: SettingsTab;
   onTabChange: (tab: SettingsTab) => void;
+  tutorialProgress?: TutorialProgress;
+  onStartTour?: (tourId: TutorialModuleId, options?: TourStartOptions) => void;
+  onResetTutorialProgress?: () => Promise<void>;
 }
 
 export type SettingsTab =
@@ -181,6 +193,9 @@ export default function SettingsView({
   scope,
   tab,
   onTabChange,
+  tutorialProgress,
+  onStartTour,
+  onResetTutorialProgress,
 }: Props) {
   const t = useTranslations("settingsPage");
   const install = useInstallPrompt();
@@ -988,6 +1003,26 @@ export default function SettingsView({
                     {t("updateCta")}
                   </button>
                 </section>
+                {onStartTour && (
+                  <TutorialSettingsCard
+                    progress={
+                      tutorialProgress ??
+                      normalizeTutorialProgress(settings?.tutorial)
+                    }
+                    onStartTour={onStartTour}
+                    onResetProgress={async () => {
+                      if (onResetTutorialProgress) {
+                        await onResetTutorialProgress();
+                      } else {
+                        const next = resetCompletedModules(
+                          normalizeTutorialProgress(settings?.tutorial)
+                        );
+                        setSettings(await saveTutorialProgress(next));
+                      }
+                      onChanged();
+                    }}
+                  />
+                )}
                 <section className="card-inset p-5 space-y-3">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <Languages className="h-5 w-5 text-blue-500" />
