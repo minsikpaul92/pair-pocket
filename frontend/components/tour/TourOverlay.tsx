@@ -136,7 +136,13 @@ export default function TourOverlay({
   const [narrow, setNarrow] = useState(
     () => typeof window !== "undefined" && window.innerWidth < SHEET_BELOW
   );
+  const [viewportSize, setViewportSize] = useState(() =>
+    typeof window !== "undefined"
+      ? { w: window.innerWidth, h: window.innerHeight }
+      : { w: 0, h: 0 }
+  );
   const [cardPos, setCardPos] = useState<{ top: number; left: number } | null>(null);
+  const [cardHeight, setCardHeight] = useState(0);
   const targetKey = stepTargets(step).join("|");
 
   // Find the target, wait for it, and follow it as the page moves.
@@ -144,14 +150,19 @@ export default function TourOverlay({
     const ids = targetKey.split("|");
     let frame = 0;
     let timer: number | undefined;
+    let settleTimer: number | undefined;
     let observed: HTMLElement[] = [];
-    let scrolled = false;
+    let scrollAttempts = 0;
+    const mountedAt = Date.now();
 
     const resizeObserver = new ResizeObserver(() => schedule());
 
     function measure() {
       frame = 0;
-      setNarrow(window.innerWidth < SHEET_BELOW);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      setNarrow(vw < SHEET_BELOW);
+      setViewportSize((prev) => (prev.w === vw && prev.h === vh ? prev : { w: vw, h: vh }));
       const els = findTargets(ids);
       if (!sameList(els, observed)) {
         resizeObserver.disconnect();
@@ -168,16 +179,17 @@ export default function TourOverlay({
       window.clearTimeout(timer);
       timer = undefined;
       setMissing(false);
-      if (!scrolled) {
-        scrolled = true;
-        const r = els[0].getBoundingClientRect();
-        if (r.top < MARGIN || r.bottom > window.innerHeight - MARGIN) {
-          els[0].scrollIntoView({
-            block: "center",
-            inline: "nearest",
-            behavior: prefersReducedMotion() ? "auto" : "smooth",
-          });
-        }
+      const r = els[0].getBoundingClientRect();
+      const offscreen = r.top < MARGIN || r.bottom > vh - MARGIN;
+      if (offscreen && (scrollAttempts === 0 || (scrollAttempts < 3 && Date.now() - mountedAt < 450))) {
+        scrollAttempts += 1;
+        els[0].scrollIntoView({
+          block: "center",
+          inline: "nearest",
+          behavior: scrollAttempts === 1 && !prefersReducedMotion() ? "smooth" : "auto",
+        });
+        window.clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(() => schedule(), 120);
       }
       const next = unionBox(els);
       setBox((prev) => (sameBox(prev, next) ? prev : next));
@@ -209,6 +221,7 @@ export default function TourOverlay({
     return () => {
       window.cancelAnimationFrame(frame);
       window.clearTimeout(timer);
+      window.clearTimeout(settleTimer);
       mutationObserver.disconnect();
       resizeObserver.disconnect();
       window.removeEventListener("resize", schedule);
@@ -260,16 +273,18 @@ export default function TourOverlay({
       : "sheet-bottom";
 
   useLayoutEffect(() => {
-    if (layout !== "float") return;
     const card = cardRef.current;
     if (!card) return;
-    const next = placeFloating(hole, card.offsetWidth, card.offsetHeight);
+    const h = card.offsetHeight;
+    setCardHeight((prev) => (prev === h ? prev : h));
+    if (layout !== "float") return;
+    const next = placeFloating(hole, card.offsetWidth, h);
     setCardPos((prev) =>
       prev && prev.top === next.top && prev.left === next.left ? prev : next
     );
     // `hole` is derived from `box`; `missing` changes the card's height.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout, box, missing, narrow]);
+  }, [layout, box, missing, narrow, viewportSize]);
 
   // Move focus to the card for each step so screen readers read it.
   useEffect(() => {
@@ -289,7 +304,12 @@ export default function TourOverlay({
           pointerEvents: cardPos ? undefined : "none",
         }
       : layout === "sheet-lifted" && hole
-        ? { bottom: window.innerHeight - hole.top + GAP }
+        ? {
+            bottom: Math.min(
+              Math.max(MARGIN, viewportSize.h - hole.top + GAP),
+              Math.max(MARGIN, viewportSize.h - (cardHeight || 220) - MARGIN)
+            ),
+          }
         : undefined;
 
   return createPortal(

@@ -135,7 +135,7 @@ export default function TutorialSettingsCard({
       const modHeaderText = `${entry.tabLabel} ${entry.title} ${entry.summary} ${entry.tags.join(" ")}`.toLowerCase();
       const headerMatches = matchesTokens(modHeaderText, tokens);
       const matchingTopics = entry.topics.filter((topic) =>
-        matchesTokens(`${modHeaderText} ${topic.searchable}`, tokens)
+        matchesTokens(topic.searchable, tokens)
       );
       if (matchingTopics.length > 0) {
         out.push({ entry, topics: matchingTopics });

@@ -413,6 +413,9 @@ export default function TransactionModal({
   // Phones: the sheet never moves on open. When the amount is tapped, the sheet scrolls so the
   // amount row sits at the top (scan panel scrolled out) once the keyboard has resized the view.
   function scrollAmountToTop() {
+    if (typeof document !== "undefined" && document.querySelector("[data-tour-overlay]")) {
+      return;
+    }
     const dialog = dialogRef.current;
     const row = amountRowRef.current;
     if (!dialog || !row || !window.matchMedia("(max-width: 639px)").matches) return;
