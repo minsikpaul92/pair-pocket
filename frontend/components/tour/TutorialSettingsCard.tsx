@@ -363,7 +363,7 @@ export default function TutorialSettingsCard({
           role="tab"
           aria-selected={activeTab === "all"}
           onClick={() => setActiveTab("all")}
-          className={`pressable inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
+          className={`pressable inline-flex min-h-9 flex-1 min-w-fit items-center justify-center whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
             activeTab === "all" ? "seg-thumb" : "seg-item"
           }`}
         >
@@ -379,7 +379,7 @@ export default function TutorialSettingsCard({
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveTab(entry.mod.id)}
-              className={`pressable inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
+              className={`pressable inline-flex min-h-9 flex-1 min-w-fit items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
                 isSelected ? "seg-thumb" : "seg-item"
               }`}
             >

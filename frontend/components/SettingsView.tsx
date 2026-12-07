@@ -37,6 +37,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import DayPicker from "@/components/DayPicker";
 import GeminiKeyGuide from "@/components/GeminiKeyGuide";
 import InstallAppCard from "@/components/InstallAppCard";
+import FeedbackModal from "@/components/FeedbackModal";
 import TutorialSettingsCard from "@/components/tour/TutorialSettingsCard";
 import type { TourStartOptions } from "@/components/tour/TourProvider";
 import ExpenseRatioHiddenSettings from "@/components/ExpenseRatioHiddenSettings";
@@ -89,7 +90,7 @@ import {
   defaultCountry,
   enabledCountriesFromSettings,
 } from "@/lib/locale-countries";
-import { BUY_ME_A_COFFEE_URL, GITHUB_ISSUES_URL } from "@/lib/links";
+import { BUY_ME_A_COFFEE_URL } from "@/lib/links";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { LOCALE_OPTIONS, type AppLocale } from "@/i18n/locales";
 
@@ -117,11 +118,11 @@ export type SettingsTab =
   | "app";
 
 export const SETTINGS_TABS: SettingsTab[] = [
-  "accounts",
+  "app",
   "dashboard",
+  "accounts",
   "entry",
   "partner",
-  "app",
 ];
 
 const TAB_LABEL_KEYS = {
@@ -262,6 +263,7 @@ export default function SettingsView({
 
   const [savingCountries, setSavingCountries] = useState(false);
   const [countriesError, setCountriesError] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const enabledCountries = enabledCountriesFromSettings(settings);
   const currentDefaultCountry = defaultCountry(settings);
 
@@ -1172,17 +1174,19 @@ export default function SettingsView({
                       <Coffee className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span className="whitespace-nowrap">{t("supportCta")}</span>
                     </a>
-                    <a
-                      href={GITHUB_ISSUES_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <button
+                      type="button"
+                      onClick={() => setFeedbackOpen(true)}
                       className="pressable btn-raised w-full flex items-center justify-center gap-2 rounded-control bg-white hover:bg-gray-50 active:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700/80 text-gray-700 dark:text-gray-200 font-semibold py-2.5 px-3 text-sm transition-colors border border-gray-200 dark:border-white/[0.14]"
                     >
                       <Bug className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                       <span className="whitespace-nowrap">{t("bugReportCta")}</span>
-                    </a>
+                    </button>
                   </div>
                 </section>
+                {feedbackOpen && (
+                  <FeedbackModal onClose={() => setFeedbackOpen(false)} />
+                )}
                 <section className="card-inset p-5 space-y-3">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <RefreshCw className="h-5 w-5 text-blue-500" />

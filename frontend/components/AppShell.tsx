@@ -271,7 +271,7 @@ export default function AppShell({ user, onLogout }: Props) {
   const [previousView, setPreviousView] = useState<View>("calendar");
   const [unreadCount, setUnreadCount] = useState(0);
   const [whatsNewUnseen, setWhatsNewUnseen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>("accounts");
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("app");
   const [enabledCountries, setEnabledCountries] = useState<BankCountry[]>([
     HOME_COUNTRY,
   ]);
