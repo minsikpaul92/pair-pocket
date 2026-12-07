@@ -1,5 +1,6 @@
 """Tests for in-app bug report and feedback submission (`POST /api/feedback`)."""
 
+import asyncio
 from unittest.mock import patch
 
 import mongomock
@@ -44,8 +45,7 @@ USER = UserOut(
 )
 
 
-@pytest.mark.asyncio
-async def test_submit_feedback_stores_and_emails_owner():
+def test_submit_feedback_stores_and_emails_owner():
     db = AsyncDB()
     fake_settings = Settings(
         feedback_to_email="owner@example.com",
@@ -67,16 +67,18 @@ async def test_submit_feedback_stores_and_emails_owner():
         patch("app.routers.feedback.send_email", side_effect=fake_send_email),
         patch("app.core.rate_limit.get_settings", return_value=fake_settings),
     ):
-        result = await submit_feedback(
-            FeedbackBody(
-                category="bug",
-                title="Chart flicker",
-                message="Line chart flickers on mobile resize.",
-                app_version="0.49.0",
-                locale="ko",
-            ),
-            current_user=USER,
-            db=db,
+        result = asyncio.run(
+            submit_feedback(
+                FeedbackBody(
+                    category="bug",
+                    title="Chart flicker",
+                    message="Line chart flickers on mobile resize.",
+                    app_version="0.49.0",
+                    locale="ko",
+                ),
+                current_user=USER,
+                db=db,
+            )
         )
 
     assert result.emailed is True
@@ -88,8 +90,7 @@ async def test_submit_feedback_stores_and_emails_owner():
     assert "0.49.0" in sent["body"]
 
 
-@pytest.mark.asyncio
-async def test_submit_feedback_without_email_config_still_saves():
+def test_submit_feedback_without_email_config_still_saves():
     db = AsyncDB()
     fake_settings = Settings(
         feedback_to_email="",
@@ -102,20 +103,21 @@ async def test_submit_feedback_without_email_config_still_saves():
         patch("app.routers.feedback.email_configured", return_value=False),
         patch("app.core.rate_limit.get_settings", return_value=fake_settings),
     ):
-        result = await submit_feedback(
-            FeedbackBody(category="feedback", title="Nice app", message="Love the guide."),
-            current_user=USER,
-            db=db,
+        result = asyncio.run(
+            submit_feedback(
+                FeedbackBody(category="feedback", title="Nice app", message="Love the guide."),
+                current_user=USER,
+                db=db,
+            )
         )
 
     assert result.emailed is False
-    saved = await db["feedback_reports"].find_one({"user_id": USER.id})
+    saved = asyncio.run(db["feedback_reports"].find_one({"user_id": USER.id}))
     assert saved is not None
     assert saved["title"] == "Nice app"
 
 
-@pytest.mark.asyncio
-async def test_submit_feedback_enforces_daily_rate_limit():
+def test_submit_feedback_enforces_daily_rate_limit():
     db = AsyncDB()
     fake_settings = Settings(
         feedback_to_email="",
@@ -126,15 +128,19 @@ async def test_submit_feedback_enforces_daily_rate_limit():
         patch("app.routers.feedback.email_configured", return_value=False),
         patch("app.core.rate_limit.get_settings", return_value=fake_settings),
     ):
-        await submit_feedback(
-            FeedbackBody(category="bug", title="First", message="First report"),
-            current_user=USER,
-            db=db,
-        )
-        with pytest.raises(HTTPException) as exc_info:
-            await submit_feedback(
-                FeedbackBody(category="bug", title="Second", message="Second report"),
+        asyncio.run(
+            submit_feedback(
+                FeedbackBody(category="bug", title="First", message="First report"),
                 current_user=USER,
                 db=db,
+            )
+        )
+        with pytest.raises(HTTPException) as exc_info:
+            asyncio.run(
+                submit_feedback(
+                    FeedbackBody(category="bug", title="Second", message="Second report"),
+                    current_user=USER,
+                    db=db,
+                )
             )
     assert exc_info.value.status_code == 429
