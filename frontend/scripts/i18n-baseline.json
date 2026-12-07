@@ -3,7 +3,7 @@
     "components/CategoryIcon.tsx": 18,
     "components/DashboardAnalytics.tsx": 12,
     "components/ImportView.tsx": 2,
-    "components/OnboardingWizard.tsx": 22,
+    "components/onboarding/types.ts": 12,
     "components/SubscriptionRegisterModal.tsx": 4,
     "components/TransactionModal.tsx": 23,
     "lib/api.ts": 14,

@@ -210,11 +210,11 @@ class OnboardingBasicsBody(BaseModel):
 
 
 class OnboardingStepBody(BaseModel):
-    step: int = Field(ge=0, le=3)
+    step: int = Field(ge=0, le=4)
 
 
 class OnboardingCompleteBody(BaseModel):
-    """Mark personal onboarding finished after Step 3 or skip-to-end."""
+    """Mark personal onboarding finished after Step 4 or skip-to-end."""
 
     completed: bool = True
 

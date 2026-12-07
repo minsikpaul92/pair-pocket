@@ -24,23 +24,25 @@ export default function CountryToggle({
 
   return (
     <div
-      className={`flex rounded-xl bg-gray-100 dark:bg-gray-800 p-0.5 ${className}`}
+      className={`seg-track flex gap-1 ${className}`}
       role="group"
     >
-      {countries.map((c) => (
-        <button
-          key={c}
-          type="button"
-          onClick={() => onChange(c)}
-          className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-            value === c
-              ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
-              : "text-gray-500 dark:text-gray-400"
-          }`}
-        >
-          {c === "CA" ? t("countryCanada") : t("countryKorea")}
-        </button>
-      ))}
+      {countries.map((c) => {
+        const active = value === c;
+        return (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(c)}
+            className={`pressable flex-1 min-h-10 px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              active ? "seg-thumb" : "seg-item"
+            }`}
+          >
+            {c === "CA" ? t("countryCanada") : t("countryKorea")}
+          </button>
+        );
+      })}
     </div>
   );
 }
