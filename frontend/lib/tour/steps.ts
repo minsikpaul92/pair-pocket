@@ -37,6 +37,17 @@ export type TourView =
 
 export type TourEntryType = "expense" | "income" | "move";
 
+/** Runtime app facts available to conditional tour steps (`step.when`). */
+export interface TourRuntimeContext {
+  hasPartner: boolean;
+  enabledCountryCount: number;
+}
+
+export const DEFAULT_TOUR_CONTEXT: TourRuntimeContext = {
+  hasPartner: false,
+  enabledCountryCount: 1,
+};
+
 /** Something the app does before a step is shown, so its target is on screen. */
 export type TourSetup =
   | { action: "openView"; view: TourView }
@@ -57,23 +68,43 @@ export type TourAdvance =
   /** A click on the highlighted control. */
   | "click"
   /** A signal fired by the app (see `signals.ts`). */
-  | { signal: TourSignal };
+  | { signal: TourSignal }
+  /** Either clicking the highlighted control or any of the listed signals. */
+  | { clickOrSignals: TourSignal[] };
 
 export interface TourStep {
   /** Stable id, also the i18n key under `tutorial.steps` ("basics.add"). */
   id: string;
   /**
-   * `data-tour` value of the control to highlight. With several values the
-   * highlight covers the first visible match of each.
+   * `data-tour` value of the control to highlight, or `null` for an info-only
+   * centered card (e.g. explaining features not yet enabled). With several
+   * values the highlight covers the first visible match of each.
    */
-  target: string | string[];
+  target: string | string[] | null;
   setup?: TourSetup[];
   advanceOn: TourAdvance;
+  /**
+   * Whether clicks inside the spotlight cutout pass through to the underlying
+   * control. Defaults to `false` on `"next"` steps so a walkthrough never
+   * triggers real writes (Save, Send invite, Delete).
+   */
+  allowInteraction?: boolean;
+  /** Optional predicate; when it returns false, the step is skipped cleanly. */
+  when?: (ctx: TourRuntimeContext) => boolean;
+}
+
+/** Topic entry shown in Settings > App Tutorial Hub for search & direct step jump. */
+export interface TourTopic {
+  /** Stable id under `tutorial.topics.<moduleId>.<id>.{title,summary,tags}`. */
+  id: string;
+  /** Step id to jump to when the user opens this topic. */
+  stepId: string;
 }
 
 export interface TourModule {
   id: TutorialModuleId;
   steps: TourStep[];
+  topics: TourTopic[];
 }
 
 const basics: TourModule = {
@@ -82,7 +113,7 @@ const basics: TourModule = {
     {
       id: "basics.nav",
       target: "nav",
-      setup: [{ action: "closeModals" }],
+      setup: [{ action: "closeModals" }, { action: "openView", view: "calendar" }],
       advanceOn: "next",
     },
     {
@@ -94,9 +125,51 @@ const basics: TourModule = {
     {
       id: "basics.add",
       target: "fab-add",
-      setup: [{ action: "closeModals" }, { action: "expandFab" }],
+      setup: [
+        { action: "closeModals" },
+        { action: "openView", view: "calendar" },
+        { action: "expandFab" },
+      ],
       advanceOn: { signal: "entryModalOpened" },
     },
+    {
+      id: "basics.type",
+      target: "entry-type",
+      setup: [{ action: "openEntryModal" }],
+      advanceOn: "next",
+    },
+    {
+      id: "basics.fields",
+      target: "entry-fields",
+      setup: [{ action: "openEntryModal" }],
+      advanceOn: "next",
+    },
+    {
+      id: "basics.total",
+      target: "entry-total",
+      setup: [{ action: "openEntryModal" }],
+      advanceOn: "next",
+    },
+    {
+      id: "basics.save",
+      target: "entry-save",
+      setup: [{ action: "openEntryModal" }],
+      advanceOn: "next",
+      allowInteraction: false,
+    },
+    {
+      id: "basics.views",
+      target: "calendar-day",
+      setup: [{ action: "closeModals" }, { action: "openView", view: "calendar" }],
+      advanceOn: "next",
+    },
+  ],
+  topics: [
+    { id: "nav", stepId: "basics.nav" },
+    { id: "ledger", stepId: "basics.ledger" },
+    { id: "add", stepId: "basics.add" },
+    { id: "details", stepId: "basics.type" },
+    { id: "saveAndViews", stepId: "basics.save" },
   ],
 };
 
@@ -110,6 +183,25 @@ export function getTour(id: string | null | undefined): TourModule | null {
   return tour && tour.steps.length > 0 ? tour : null;
 }
 
+/** Available tutorial modules in canonical display order. */
+export function getAvailableTours(): TourModule[] {
+  const list: TourModule[] = [];
+  for (const id of TUTORIAL_MODULE_IDS) {
+    const tour = TOURS[id];
+    if (tour && tour.steps.length > 0) list.push(tour);
+  }
+  return list;
+}
+
+/** Filters conditional steps using the current app runtime context. */
+export function getVisibleSteps(
+  tour: TourModule,
+  ctx: TourRuntimeContext = DEFAULT_TOUR_CONTEXT
+): TourStep[] {
+  return tour.steps.filter((step) => !step.when || step.when(ctx));
+}
+
 export function stepTargets(step: TourStep): string[] {
+  if (!step.target) return [];
   return Array.isArray(step.target) ? step.target : [step.target];
 }

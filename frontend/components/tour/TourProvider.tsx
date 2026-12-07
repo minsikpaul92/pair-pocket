@@ -17,9 +17,12 @@ import {
 import type { TutorialModuleId } from "@/lib/api";
 import { onSignal } from "@/lib/tour/signals";
 import {
+  DEFAULT_TOUR_CONTEXT,
   getTour,
+  getVisibleSteps,
   stepTargets,
   type TourModule,
+  type TourRuntimeContext,
   type TourSetup,
   type TourSetupAction,
   type TourStep,
@@ -48,6 +51,8 @@ export type TourSetupHandlers = {
 };
 
 export interface TourStartOptions {
+  /** Jump directly to a specific step id inside the module. */
+  stepId?: string;
   returnTo?: TourReturnTo | null;
 }
 
@@ -104,8 +109,14 @@ interface Props {
   children?: ReactNode;
   /** Runs the `setup` of each step. Read on every step, so it may change each render. */
   setup: TourSetupHandlers;
+  /** App state used to evaluate conditional `step.when` predicates. */
+  context?: TourRuntimeContext;
   /** Called once when the user reaches the end of a tour (not when they exit early). */
   onComplete?: (moduleId: TutorialModuleId) => void;
+  /** Called when a tour with a `returnTo` target completes or exits. */
+  onReturn?: (returnTo: TourReturnTo) => void;
+  /** Notifies the host whenever a tour becomes active or ends. */
+  onActiveChange?: (active: boolean) => void;
   /** For the parent, which cannot read the context it renders. */
   ref?: Ref<TourApi>;
 }
@@ -114,9 +125,21 @@ interface Props {
  * Holds the running tour and its step, keeps them in sessionStorage so a
  * reload resumes, runs each step's setup and draws the overlay.
  */
-export default function TourProvider({ children, setup, onComplete, ref }: Props) {
+export default function TourProvider({
+  children,
+  setup,
+  context = DEFAULT_TOUR_CONTEXT,
+  onComplete,
+  onReturn,
+  onActiveChange,
+  ref,
+}: Props) {
   const [active, setActive] = useState<ActiveTour | null>(readStored);
   const activeRef = useRef(active);
+  const contextRef = useRef(context);
+  useEffect(() => {
+    contextRef.current = context;
+  }, [context]);
   // Element focused before the tour started; focus goes back there on exit.
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
@@ -142,10 +165,27 @@ export default function TourProvider({ children, setup, onComplete, ref }: Props
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 
+  const onReturnRef = useRef(onReturn);
+  useEffect(() => {
+    onReturnRef.current = onReturn;
+  }, [onReturn]);
+
+  const onActiveChangeRef = useRef(onActiveChange);
+  useEffect(() => {
+    onActiveChangeRef.current = onActiveChange;
+  }, [onActiveChange]);
+
+  const isActive = active !== null;
+  useEffect(() => {
+    onActiveChangeRef.current?.(isActive);
+  }, [isActive]);
+
   const exit = useCallback(() => {
-    if (!activeRef.current) return;
+    const current = activeRef.current;
+    if (!current) return;
     commit(null);
     finishWithFocus();
+    if (current.returnTo) onReturnRef.current?.(current.returnTo);
   }, [commit, finishWithFocus]);
 
   const goTo = useCallback(
@@ -156,12 +196,15 @@ export default function TourProvider({ children, setup, onComplete, ref }: Props
       if (!tour) {
         commit(null);
         finishWithFocus();
+        if (current.returnTo) onReturnRef.current?.(current.returnTo);
         return;
       }
-      if (index >= tour.steps.length) {
+      const steps = getVisibleSteps(tour, contextRef.current);
+      if (steps.length === 0 || index >= steps.length) {
         commit(null);
         finishWithFocus();
         onCompleteRef.current?.(tour.id);
+        if (current.returnTo) onReturnRef.current?.(current.returnTo);
         return;
       }
       commit({ ...current, stepIndex: Math.max(0, index) });
@@ -183,11 +226,22 @@ export default function TourProvider({ children, setup, onComplete, ref }: Props
     (tourId: string, options?: TourStartOptions) => {
       const tour = getTour(tourId);
       if (!tour) return false;
+      const steps = getVisibleSteps(tour, contextRef.current);
+      if (steps.length === 0) return false;
+      let startIndex = 0;
+      if (options?.stepId) {
+        const found = steps.findIndex((s) => s.id === options.stepId);
+        if (found >= 0) startIndex = found;
+      }
       if (!activeRef.current && document.activeElement instanceof HTMLElement) {
         returnFocusRef.current =
           document.activeElement === document.body ? null : document.activeElement;
       }
-      commit({ tourId: tour.id, stepIndex: 0, returnTo: options?.returnTo ?? null });
+      commit({
+        tourId: tour.id,
+        stepIndex: startIndex,
+        returnTo: options?.returnTo ?? null,
+      });
       return true;
     },
     [commit]
@@ -200,8 +254,15 @@ export default function TourProvider({ children, setup, onComplete, ref }: Props
   useImperativeHandle(ref, () => api, [api]);
 
   const tour = active ? getTour(active.tourId) : null;
-  const step = tour && active ? (tour.steps[active.stepIndex] ?? null) : null;
-  const stepKey = active && step ? `${active.tourId}:${active.stepIndex}` : null;
+  const visibleSteps = useMemo(
+    () => (tour ? getVisibleSteps(tour, context) : []),
+    [tour, context]
+  );
+  const clampedIndex = active
+    ? Math.min(active.stepIndex, Math.max(0, visibleSteps.length - 1))
+    : 0;
+  const step = tour && active ? (visibleSteps[clampedIndex] ?? null) : null;
+  const stepKey = active && step ? `${active.tourId}:${step.id}:${clampedIndex}` : null;
 
   const runSetup = useEffectEvent((current: TourStep) => {
     for (const item of current.setup ?? []) {
@@ -221,26 +282,66 @@ export default function TourProvider({ children, setup, onComplete, ref }: Props
     runSetup(step);
 
     const advanceOn = step.advanceOn;
-    if (typeof advanceOn === "object") {
-      return onSignal(advanceOn.signal, () => advance());
-    }
-    if (advanceOn !== "click") return;
+    if (advanceOn === "next") return;
 
-    const selector = stepTargets(step)
-      .map((id) => `[data-tour="${CSS.escape(id)}"]`)
-      .join(",");
-    let timer: number | undefined;
-    function onClick(event: MouseEvent) {
-      const target = event.target;
-      if (!(target instanceof Element) || !target.closest(selector)) return;
-      // Let the control's own handler run first, then move on.
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => advance(), 0);
+    const cleanups: (() => void)[] = [];
+    let advanced = false;
+    const advanceOnce = () => {
+      if (advanced) return;
+      advanced = true;
+      advance();
+    };
+
+    if (typeof advanceOn === "object" && "signal" in advanceOn) {
+      cleanups.push(onSignal(advanceOn.signal, advanceOnce));
+    } else if (typeof advanceOn === "object" && "clickOrSignals" in advanceOn) {
+      for (const sig of advanceOn.clickOrSignals) {
+        cleanups.push(onSignal(sig, advanceOnce));
+      }
+      const selector = stepTargets(step)
+        .map((id) => `[data-tour="${CSS.escape(id)}"]`)
+        .join(",");
+      let timer: number | undefined;
+      function onClick(event: MouseEvent) {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const matched = target.closest(selector);
+        if (!matched) return;
+        // Let the control's submit handler run first. If it starts an async
+        // save (button becomes disabled), let `txSaved`/`entryModalClosed`
+        // advance cleanly once finished; otherwise advance right away.
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          if (matched instanceof HTMLButtonElement && matched.disabled) return;
+          advanceOnce();
+        }, 50);
+      }
+      document.addEventListener("click", onClick, true);
+      cleanups.push(() => {
+        document.removeEventListener("click", onClick, true);
+        window.clearTimeout(timer);
+      });
+    } else if (advanceOn === "click") {
+      const selector = stepTargets(step)
+        .map((id) => `[data-tour="${CSS.escape(id)}"]`)
+        .join(",");
+      let timer: number | undefined;
+      function onClick(event: MouseEvent) {
+        const target = event.target;
+        if (!(target instanceof Element) || !target.closest(selector)) return;
+        // Let the control's own handler run first, then move on.
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => advanceOnce(), 0);
+      }
+      document.addEventListener("click", onClick, true);
+      cleanups.push(() => {
+        document.removeEventListener("click", onClick, true);
+        window.clearTimeout(timer);
+      });
     }
-    document.addEventListener("click", onClick, true);
+
     return () => {
-      document.removeEventListener("click", onClick, true);
-      window.clearTimeout(timer);
+      for (const fn of cleanups) fn();
     };
     // `step` is fully described by `stepKey`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -251,10 +352,10 @@ export default function TourProvider({ children, setup, onComplete, ref }: Props
       ...api,
       tour,
       step,
-      stepIndex: active?.stepIndex ?? 0,
+      stepIndex: clampedIndex,
       returnTo: active?.returnTo ?? null,
     }),
-    [api, tour, step, active]
+    [api, tour, step, clampedIndex, active]
   );
 
   return (
@@ -264,8 +365,9 @@ export default function TourProvider({ children, setup, onComplete, ref }: Props
         <TourOverlay
           key={stepKey}
           step={step}
-          stepIndex={active.stepIndex}
-          total={tour.steps.length}
+          stepIndex={clampedIndex}
+          total={visibleSteps.length}
+          hasReturnTo={Boolean(active.returnTo)}
           onNext={next}
           onBack={back}
           onSkip={next}

@@ -30,6 +30,7 @@ interface Props {
   step: TourStep;
   stepIndex: number;
   total: number;
+  hasReturnTo?: boolean;
   onNext: () => void;
   onBack: () => void;
   onSkip: () => void;
@@ -123,6 +124,7 @@ export default function TourOverlay({
   step,
   stepIndex,
   total,
+  hasReturnTo = false,
   onNext,
   onBack,
   onSkip,
@@ -136,22 +138,37 @@ export default function TourOverlay({
   const [narrow, setNarrow] = useState(
     () => typeof window !== "undefined" && window.innerWidth < SHEET_BELOW
   );
+  const [viewportSize, setViewportSize] = useState(() =>
+    typeof window !== "undefined"
+      ? { w: window.innerWidth, h: window.innerHeight }
+      : { w: 0, h: 0 }
+  );
   const [cardPos, setCardPos] = useState<{ top: number; left: number } | null>(null);
-  const targetKey = stepTargets(step).join("|");
+  const [cardHeight, setCardHeight] = useState(0);
+  const targetIds = stepTargets(step);
+  const infoOnly = targetIds.length === 0;
+  const targetKey = targetIds.join("|");
+  const allowInteraction = step.allowInteraction ?? step.advanceOn !== "next";
 
   // Find the target, wait for it, and follow it as the page moves.
   useEffect(() => {
+    if (infoOnly) return;
     const ids = targetKey.split("|");
     let frame = 0;
     let timer: number | undefined;
+    let settleTimer: number | undefined;
     let observed: HTMLElement[] = [];
-    let scrolled = false;
+    let scrollAttempts = 0;
+    const mountedAt = Date.now();
 
     const resizeObserver = new ResizeObserver(() => schedule());
 
     function measure() {
       frame = 0;
-      setNarrow(window.innerWidth < SHEET_BELOW);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      setNarrow(vw < SHEET_BELOW);
+      setViewportSize((prev) => (prev.w === vw && prev.h === vh ? prev : { w: vw, h: vh }));
       const els = findTargets(ids);
       if (!sameList(els, observed)) {
         resizeObserver.disconnect();
@@ -168,16 +185,17 @@ export default function TourOverlay({
       window.clearTimeout(timer);
       timer = undefined;
       setMissing(false);
-      if (!scrolled) {
-        scrolled = true;
-        const r = els[0].getBoundingClientRect();
-        if (r.top < MARGIN || r.bottom > window.innerHeight - MARGIN) {
-          els[0].scrollIntoView({
-            block: "center",
-            inline: "nearest",
-            behavior: prefersReducedMotion() ? "auto" : "smooth",
-          });
-        }
+      const r = els[0].getBoundingClientRect();
+      const offscreen = r.top < MARGIN || r.bottom > vh - MARGIN;
+      if (offscreen && (scrollAttempts === 0 || (scrollAttempts < 3 && Date.now() - mountedAt < 450))) {
+        scrollAttempts += 1;
+        els[0].scrollIntoView({
+          block: "center",
+          inline: "nearest",
+          behavior: scrollAttempts === 1 && !prefersReducedMotion() ? "smooth" : "auto",
+        });
+        window.clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(() => schedule(), 120);
       }
       const next = unionBox(els);
       setBox((prev) => (sameBox(prev, next) ? prev : next));
@@ -209,6 +227,7 @@ export default function TourOverlay({
     return () => {
       window.cancelAnimationFrame(frame);
       window.clearTimeout(timer);
+      window.clearTimeout(settleTimer);
       mutationObserver.disconnect();
       resizeObserver.disconnect();
       window.removeEventListener("resize", schedule);
@@ -216,7 +235,7 @@ export default function TourOverlay({
       viewport?.removeEventListener("resize", schedule);
       viewport?.removeEventListener("scroll", schedule);
     };
-  }, [targetKey]);
+  }, [infoOnly, targetKey]);
 
   // Escape ends the tour. Capture phase, so an open modal underneath does not
   // also close on the same press.
@@ -231,14 +250,17 @@ export default function TourOverlay({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onExit]);
 
-  const hole: Box | null = box
+  const effectiveBox = infoOnly ? null : box;
+  const effectiveMissing = infoOnly ? false : missing;
+
+  const hole: Box | null = effectiveBox
     ? (() => {
         const vw = typeof window === "undefined" ? 0 : window.innerWidth;
         const vh = typeof window === "undefined" ? 0 : window.innerHeight;
-        const top = Math.max(0, box.top - PAD);
-        const left = Math.max(0, box.left - PAD);
-        const right = Math.min(vw, box.left + box.width + PAD);
-        const bottom = Math.min(vh, box.top + box.height + PAD);
+        const top = Math.max(0, effectiveBox.top - PAD);
+        const left = Math.max(0, effectiveBox.left - PAD);
+        const right = Math.min(vw, effectiveBox.left + effectiveBox.width + PAD);
+        const bottom = Math.min(vh, effectiveBox.top + effectiveBox.height + PAD);
         return {
           top,
           left,
@@ -260,16 +282,18 @@ export default function TourOverlay({
       : "sheet-bottom";
 
   useLayoutEffect(() => {
-    if (layout !== "float") return;
     const card = cardRef.current;
     if (!card) return;
-    const next = placeFloating(hole, card.offsetWidth, card.offsetHeight);
+    const h = card.offsetHeight;
+    setCardHeight((prev) => (prev === h ? prev : h));
+    if (layout !== "float") return;
+    const next = placeFloating(hole, card.offsetWidth, h);
     setCardPos((prev) =>
       prev && prev.top === next.top && prev.left === next.left ? prev : next
     );
     // `hole` is derived from `box`; `missing` changes the card's height.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout, box, missing, narrow]);
+  }, [layout, box, missing, narrow, viewportSize]);
 
   // Move focus to the card for each step so screen readers read it.
   useEffect(() => {
@@ -289,7 +313,12 @@ export default function TourOverlay({
           pointerEvents: cardPos ? undefined : "none",
         }
       : layout === "sheet-lifted" && hole
-        ? { bottom: window.innerHeight - hole.top + GAP }
+        ? {
+            bottom: Math.min(
+              Math.max(MARGIN, viewportSize.h - hole.top + GAP),
+              Math.max(MARGIN, viewportSize.h - (cardHeight || 220) - MARGIN)
+            ),
+          }
         : undefined;
 
   return createPortal(
@@ -317,6 +346,13 @@ export default function TourOverlay({
             className="pointer-events-none fixed rounded-xl ring-2 ring-white/90 shadow-[0_0_0_4px_rgba(59,130,246,0.55)] motion-safe:transition-[top,left,width,height] motion-safe:duration-200"
             style={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height }}
           />
+          {!allowInteraction && (
+            <div
+              aria-hidden
+              className="pointer-events-auto fixed rounded-xl bg-transparent"
+              style={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height }}
+            />
+          )}
         </>
       ) : (
         <div aria-hidden className={scrim} style={{ inset: 0 }} />
@@ -327,8 +363,9 @@ export default function TourOverlay({
         body={t(`steps.${step.id}.body`)}
         stepIndex={stepIndex}
         total={total}
-        missing={missing}
+        missing={effectiveMissing}
         showNext={step.advanceOn === "next"}
+        hasReturnTo={hasReturnTo}
         layout={layout}
         style={cardStyle}
         onNext={onNext}

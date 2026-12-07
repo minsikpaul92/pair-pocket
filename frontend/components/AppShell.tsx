@@ -59,9 +59,24 @@ import MonthPicker from "@/components/MonthPicker";
 import FloatingActionStack from "@/components/FloatingActionStack";
 import TourProvider, {
   type TourApi,
+  type TourReturnTo,
   type TourSetupHandlers,
+  type TourStartOptions,
 } from "@/components/tour/TourProvider";
-import { signal } from "@/lib/tour/signals";
+import TutorialOfferCard from "@/components/tour/TutorialOfferCard";
+import { signal, signalEntryType } from "@/lib/tour/signals";
+import type { TourEntryType } from "@/lib/tour/steps";
+import {
+  clearFirstUseTours,
+  DEFAULT_TUTORIAL_PROGRESS,
+  hasSeenFirstUseTour,
+  markFirstUseTourSeen,
+  mergeCompletedModule,
+  normalizeTutorialProgress,
+  readCachedTutorialProgress,
+  resetCompletedModules,
+  writeCachedTutorialProgress,
+} from "@/lib/tour/progress";
 import { LineChart, Sparkles } from "lucide-react";
 import {
   AccountType,
@@ -73,6 +88,8 @@ import {
   PartnerSummary,
   SubscriptionOccurrence,
   Transaction,
+  TutorialModuleId,
+  TutorialProgress,
   fetchAllPendingOccurrences,
   fetchAllTransactions,
   fetchCategoryPresets,
@@ -85,6 +102,7 @@ import {
   fetchUnreadNotificationCount,
   fetchUserSettings,
   preferredLocalesList,
+  saveTutorialProgress,
   signOut,
   skipSubscriptionOccurrence,
   syncSubscriptions,
@@ -295,6 +313,20 @@ export default function AppShell({ user, onLogout }: Props) {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(false);
   const tourRef = useRef<TourApi>(null);
+  const [tutorialProgress, setTutorialProgress] = useState<TutorialProgress>(
+    DEFAULT_TUTORIAL_PROGRESS
+  );
+  const tutorialProgressRef = useRef<TutorialProgress>(DEFAULT_TUTORIAL_PROGRESS);
+  const [onboardingPersonalCompleted, setOnboardingPersonalCompleted] =
+    useState(false);
+  const [tourActive, setTourActive] = useState(false);
+  const tourActiveRef = useRef(false);
+  const handleTourActiveChange = useCallback((active: boolean) => {
+    tourActiveRef.current = active;
+    setTourActive(active);
+  }, []);
+  const [tourEntryType, setTourEntryType] = useState<TourEntryType | null>(null);
+  const [tutorialOpenSignal, setTutorialOpenSignal] = useState(0);
   const [month, setMonth] = useState<Date>(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -581,6 +613,11 @@ export default function AppShell({ user, onLogout }: Props) {
     if (typeof window === "undefined") return;
     const stored = window.localStorage.getItem(NAV_COLLAPSED_KEY);
     if (stored === "true") setNavCollapsed(true);
+    const cachedTutorial = readCachedTutorialProgress();
+    if (cachedTutorial) {
+      tutorialProgressRef.current = cachedTutorial;
+      setTutorialProgress(cachedTutorial);
+    }
   }, []);
 
   useEffect(() => {
@@ -658,6 +695,11 @@ export default function AppShell({ user, onLogout }: Props) {
         setEnabledScopes(scopes);
         setDefaultUserCurrency(defCurrency);
         setTaxPercent(salesTaxPercent(s.sales_tax_province));
+        setOnboardingPersonalCompleted(Boolean(s.onboarding_personal_completed));
+        const serverTutorial = normalizeTutorialProgress(s.tutorial);
+        tutorialProgressRef.current = serverTutorial;
+        setTutorialProgress(serverTutorial);
+        writeCachedTutorialProgress(serverTutorial);
         setScope((prev) => {
           if (!scopes.includes(prev)) return defCurrency;
           if (defaultChanged) {
@@ -949,6 +991,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setStockTradeInitial(null);
     setParsedData(null);
     setExpenseReturnDraft(null);
+    setTourEntryType(null);
     bumpVersion();
     signal("txSaved");
   }
@@ -961,6 +1004,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setStockTradeInitial(null);
     setParsedData(null);
     setExpenseReturnDraft(null);
+    setTourEntryType(null);
   }
 
   const [subscriptionOffer, setSubscriptionOffer] = useState<SubscriptionDraft[]>([]);
@@ -997,14 +1041,18 @@ export default function AppShell({ user, onLogout }: Props) {
     setModalDate(parseDate(mergedDate));
   }
 
-  function openModal(date: Date) {
+  function openModal(date: Date, opts?: { triggerFirstUse?: boolean }) {
     setSettleExpense(null);
     setRefundExpense(null);
     setStockTradeInitial(null);
     setEditingTransaction(null);
     setExpenseReturnDraft(null);
+    setTourEntryType(null);
     setModalDate(date);
     setModalCurrency(resolveScopeCurrency(scope, defaultUserCurrency));
+    if (opts?.triggerFirstUse !== false) {
+      maybeStartFirstUseTour("basics-entry", "basics", "basics.type");
+    }
   }
 
   function openStockTradeModal(opts?: {
@@ -1097,6 +1145,100 @@ export default function AppShell({ user, onLogout }: Props) {
     signal(entryModalOpen ? "entryModalOpened" : "entryModalClosed");
   }, [entryModalOpen]);
 
+  const persistTutorialProgress = useCallback(async (next: TutorialProgress) => {
+    const normalized = normalizeTutorialProgress(next);
+    tutorialProgressRef.current = normalized;
+    setTutorialProgress(normalized);
+    writeCachedTutorialProgress(normalized);
+    const saved = await saveTutorialProgress(normalized);
+    const synced = normalizeTutorialProgress(saved.tutorial ?? normalized);
+    tutorialProgressRef.current = synced;
+    setTutorialProgress(synced);
+    writeCachedTutorialProgress(synced);
+  }, []);
+
+  const handleTourComplete = useCallback(
+    (moduleId: TutorialModuleId) => {
+      const next = mergeCompletedModule(tutorialProgressRef.current, moduleId);
+      void persistTutorialProgress(next).catch(() => null);
+    },
+    [persistTutorialProgress]
+  );
+
+  const handleOfferStart = useCallback(() => {
+    const next: TutorialProgress = {
+      ...tutorialProgressRef.current,
+      offer_shown: true,
+    };
+    void persistTutorialProgress(next).catch(() => null);
+    tourRef.current?.start("basics");
+  }, [persistTutorialProgress]);
+
+  const handleOfferDismiss = useCallback(() => {
+    const next: TutorialProgress = {
+      ...tutorialProgressRef.current,
+      offer_shown: true,
+      dismissed: true,
+    };
+    void persistTutorialProgress(next).catch(() => null);
+  }, [persistTutorialProgress]);
+
+  function maybeStartFirstUseTour(
+    triggerId: string,
+    moduleId: TutorialModuleId,
+    stepId?: string
+  ) {
+    if (!settingsLoaded || !onboardingPersonalCompleted) return;
+    if (tourActiveRef.current) return;
+    if (tutorialProgressRef.current.completed.includes(moduleId)) return;
+    if (hasSeenFirstUseTour(currentUser.id, triggerId)) return;
+    markFirstUseTourSeen(currentUser.id, triggerId);
+    tourRef.current?.start(moduleId, { stepId });
+  }
+
+  const handleTourReturn = useCallback((returnTo: TourReturnTo) => {
+    closeModal();
+    setDirectSubscriptionDraft(null);
+    setInviteOpen(false);
+    setScanQueueOpen(false);
+    if (isView(returnTo.view)) {
+      openView(returnTo.view);
+      if (
+        returnTo.view === "settings" &&
+        returnTo.tab &&
+        (SETTINGS_TABS as readonly string[]).includes(returnTo.tab)
+      ) {
+        setSettingsTab(returnTo.tab as SettingsTab);
+        setTutorialOpenSignal((n) => n + 1);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleResetTutorialProgress = useCallback(async () => {
+    clearFirstUseTours(currentUser.id);
+    const next = resetCompletedModules(tutorialProgressRef.current);
+    await persistTutorialProgress(next);
+  }, [currentUser.id, persistTutorialProgress]);
+
+  const handleStartTour = useCallback(
+    (tourId: TutorialModuleId, options?: TourStartOptions) => {
+      tourRef.current?.start(tourId, {
+        ...options,
+        returnTo: options?.returnTo ?? { view: "settings", tab: "app" },
+      });
+    },
+    []
+  );
+
+  const tourContext = useMemo(
+    () => ({
+      hasPartner,
+      enabledCountryCount: enabledCountries.length,
+    }),
+    [hasPartner, enabledCountries.length]
+  );
+
   // What a tour step may ask the app to do before it is shown.
   const tourSetup: TourSetupHandlers = {
     openView: ({ view: next }) => openView(next),
@@ -1113,7 +1255,11 @@ export default function AppShell({ user, onLogout }: Props) {
     },
     expandFab: () => signal("expandFab"),
     openEntryModal: () => {
-      if (!modalDate) openModal(new Date());
+      if (!modalDate) openModal(new Date(), { triggerFirstUse: false });
+    },
+    setEntryType: ({ entryType }) => {
+      setTourEntryType(entryType);
+      signalEntryType(entryType);
     },
     closeModals: () => {
       closeModal();
@@ -1122,6 +1268,23 @@ export default function AppShell({ user, onLogout }: Props) {
       setScanQueueOpen(false);
     },
   };
+
+  const navItemTourId = (id: View): string | undefined =>
+    id === "dashboard"
+      ? "nav-dashboard"
+      : id === "list"
+        ? "nav-list"
+        : undefined;
+
+  const showTutorialOffer =
+    settingsLoaded &&
+    onboardingPersonalCompleted &&
+    !tutorialProgress.offer_shown &&
+    !tourActive &&
+    !modalDate &&
+    !scanQueueOpen &&
+    !inviteOpen &&
+    subscriptionOffer.length === 0;
 
   const modalDayTransactions = modalDate
     ? transactions.filter(
@@ -1201,6 +1364,7 @@ export default function AppShell({ user, onLogout }: Props) {
               <button
                 key={item.id}
                 type="button"
+                data-tour={navItemTourId(item.id)}
                 onClick={() => openView(item.id)}
                 aria-current={view === item.id ? "page" : undefined}
                 title={navCollapsed ? label : undefined}
@@ -1761,6 +1925,10 @@ export default function AppShell({ user, onLogout }: Props) {
               scope={scope}
               tab={settingsTab}
               onTabChange={setSettingsTab}
+              tutorialProgress={tutorialProgress}
+              tutorialOpenSignal={tutorialOpenSignal}
+              onStartTour={handleStartTour}
+              onResetTutorialProgress={handleResetTutorialProgress}
             />
           ) : (
             <DashboardView
@@ -1934,7 +2102,14 @@ export default function AppShell({ user, onLogout }: Props) {
       )}
 
       <AppUpdateWatcher />
-      <TourProvider ref={tourRef} setup={tourSetup} />
+      <TourProvider
+        ref={tourRef}
+        setup={tourSetup}
+        context={tourContext}
+        onComplete={handleTourComplete}
+        onReturn={handleTourReturn}
+        onActiveChange={handleTourActiveChange}
+      />
 
       {/* Floating Buttons Group — hidden on stocks/subscriptions (view-specific FAB) */}
       {view !== "stocks" && view !== "subscriptions" && (
@@ -1995,6 +2170,7 @@ export default function AppShell({ user, onLogout }: Props) {
                 <button
                   key={item.id}
                   type="button"
+                  data-tour={navItemTourId(item.id)}
                   onClick={() => openView(item.id)}
                   aria-current={active ? "page" : undefined}
                   className={`pressable relative z-10 flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-pill px-0.5 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
@@ -2024,6 +2200,7 @@ export default function AppShell({ user, onLogout }: Props) {
                 <button
                   key={item.id}
                   type="button"
+                  data-tour={navItemTourId(item.id)}
                   onClick={() => openView(item.id)}
                   aria-current={active ? "page" : undefined}
                   className={`pressable flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
@@ -2051,6 +2228,13 @@ export default function AppShell({ user, onLogout }: Props) {
         />
       )}
 
+      {showTutorialOffer && (
+        <TutorialOfferCard
+          onStart={handleOfferStart}
+          onDismiss={handleOfferDismiss}
+        />
+      )}
+
       {modalDate && presets && (
         <TransactionModal
           key={
@@ -2069,6 +2253,7 @@ export default function AppShell({ user, onLogout }: Props) {
           onStartSettle={startSettle}
           onStartRefund={startRefund}
           initialDraft={expenseReturnDraft}
+          initialEntryType={tourEntryType}
           currency={modalCurrency}
           taxPercent={taxPercent}
           ledgerScope={scope}

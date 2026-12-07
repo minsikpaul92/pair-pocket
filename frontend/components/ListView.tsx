@@ -848,6 +848,7 @@ export default function ListView({
         {onAddTransaction && (
           <button
             type="button"
+            data-tour="list-add"
             onClick={onAddTransaction}
             className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-semibold px-3.5 py-2 transition-colors shrink-0"
           >

@@ -37,6 +37,8 @@ import ThemeToggle from "@/components/ThemeToggle";
 import DayPicker from "@/components/DayPicker";
 import GeminiKeyGuide from "@/components/GeminiKeyGuide";
 import InstallAppCard from "@/components/InstallAppCard";
+import TutorialSettingsCard from "@/components/tour/TutorialSettingsCard";
+import type { TourStartOptions } from "@/components/tour/TourProvider";
 import ExpenseRatioHiddenSettings from "@/components/ExpenseRatioHiddenSettings";
 import InfoTip from "@/components/InfoTip";
 import Dropdown from "@/components/ui/dropdown";
@@ -55,14 +57,21 @@ import {
   deleteMyAccount,
   updateActiveLocale,
   updateEnabledCountries,
+  saveTutorialProgress,
   CategoryPickerMode,
   ResetScope,
   ResetAccountType,
   AccountType,
   LedgerScope,
+  TutorialModuleId,
+  TutorialProgress,
   UserSettings,
   PartnerSummary,
 } from "@/lib/api";
+import {
+  normalizeTutorialProgress,
+  resetCompletedModules,
+} from "@/lib/tour/progress";
 import {
   CANADA_PROVINCES,
   DEFAULT_SALES_TAX_PROVINCE,
@@ -94,6 +103,10 @@ interface Props {
   scope: LedgerScope;
   tab: SettingsTab;
   onTabChange: (tab: SettingsTab) => void;
+  tutorialProgress?: TutorialProgress;
+  tutorialOpenSignal?: number;
+  onStartTour?: (tourId: TutorialModuleId, options?: TourStartOptions) => void;
+  onResetTutorialProgress?: () => Promise<void>;
 }
 
 export type SettingsTab =
@@ -181,6 +194,10 @@ export default function SettingsView({
   scope,
   tab,
   onTabChange,
+  tutorialProgress,
+  tutorialOpenSignal = 0,
+  onStartTour,
+  onResetTutorialProgress,
 }: Props) {
   const t = useTranslations("settingsPage");
   const install = useInstallPrompt();
@@ -965,29 +982,28 @@ export default function SettingsView({
 
       {tab === "app" && (
         <>
+                {onStartTour && (
+                  <TutorialSettingsCard
+                    progress={
+                      tutorialProgress ??
+                      normalizeTutorialProgress(settings?.tutorial)
+                    }
+                    openSignal={tutorialOpenSignal}
+                    onStartTour={onStartTour}
+                    onResetProgress={async () => {
+                      if (onResetTutorialProgress) {
+                        await onResetTutorialProgress();
+                      } else {
+                        const next = resetCompletedModules(
+                          normalizeTutorialProgress(settings?.tutorial)
+                        );
+                        setSettings(await saveTutorialProgress(next));
+                      }
+                      onChanged();
+                    }}
+                  />
+                )}
                 {install.ready && !install.done && <InstallAppCard install={install} />}
-                <section className="card-inset p-5 space-y-3">
-                  <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
-                    <RefreshCw className="h-5 w-5 text-blue-500" />
-                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">
-                      {t("updateTitle")}
-                    </h2>
-                    <span className="ml-auto text-xs tabular-nums text-gray-500 dark:text-gray-400">
-                      v{WHATS_NEW[0].version}
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                    {t("updateHelp")}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => window.location.reload()}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 active:bg-blue-200 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 text-blue-800 dark:text-blue-200 font-semibold py-2.5 text-sm whitespace-nowrap transition-colors border border-blue-200/80 dark:border-blue-800/50"
-                  >
-                    <RefreshCw className="h-4 w-4 shrink-0" />
-                    {t("updateCta")}
-                  </button>
-                </section>
                 <section className="card-inset p-5 space-y-3">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <Languages className="h-5 w-5 text-blue-500" />
@@ -1159,6 +1175,28 @@ export default function SettingsView({
                       <span className="whitespace-nowrap">{t("bugReportCta")}</span>
                     </a>
                   </div>
+                </section>
+                <section className="card-inset p-5 space-y-3">
+                  <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
+                    <RefreshCw className="h-5 w-5 text-blue-500" />
+                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">
+                      {t("updateTitle")}
+                    </h2>
+                    <span className="ml-auto text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                      v{WHATS_NEW[0].version}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                    {t("updateHelp")}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 active:bg-blue-200 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 text-blue-800 dark:text-blue-200 font-semibold py-2.5 text-sm whitespace-nowrap transition-colors border border-blue-200/80 dark:border-blue-800/50"
+                  >
+                    <RefreshCw className="h-4 w-4 shrink-0" />
+                    {t("updateCta")}
+                  </button>
                 </section>
                 <section className="card-inset p-5 space-y-3">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
