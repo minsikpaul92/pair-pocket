@@ -86,8 +86,8 @@ export default function TourCard({
           <button
             type="button"
             onClick={onExit}
-            aria-label={t("back")}
-            title={t("back")}
+            aria-label={t("exit")}
+            title={t("exit")}
             className="pressable -ml-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden />

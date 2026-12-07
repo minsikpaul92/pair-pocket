@@ -1210,11 +1210,6 @@ export default function AppShell({ user, onLogout }: Props) {
       ) {
         setSettingsTab(returnTo.tab as SettingsTab);
         setTutorialOpenSignal((n) => n + 1);
-        window.setTimeout(() => {
-          document
-            .getElementById("settings-tutorial-hub")
-            ?.scrollIntoView({ block: "start", behavior: "smooth" });
-        }, 120);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

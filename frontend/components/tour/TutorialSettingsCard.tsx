@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   CheckCircle2,
@@ -71,12 +71,28 @@ export default function TutorialSettingsCard({
   const tSettings = useTranslations("settingsPage");
   const tTutorial = useTranslations("tutorial");
 
+  const sectionRef = useRef<HTMLElement>(null);
   const [expanded, setExpanded] = useState(openSignal > 0);
   const [seenOpenSignal, setSeenOpenSignal] = useState(openSignal);
   if (openSignal !== seenOpenSignal) {
     setSeenOpenSignal(openSignal);
     if (openSignal > 0) setExpanded(true);
   }
+  useEffect(() => {
+    if (openSignal <= 0) return;
+    const alignTop = () => {
+      const el = sectionRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY - 84;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    };
+    const raf = window.requestAnimationFrame(alignTop);
+    const timer = window.setTimeout(alignTop, 220);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [openSignal]);
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<HubTab>("all");
   const [resetting, setResetting] = useState(false);
@@ -187,7 +203,7 @@ export default function TutorialSettingsCard({
   }
 
   return (
-    <section id="settings-tutorial-hub" className="card-inset scroll-mt-24 p-5">
+    <section ref={sectionRef} id="settings-tutorial-hub" className="card-inset scroll-mt-24 p-5">
       <button
         type="button"
         aria-expanded={expanded}
