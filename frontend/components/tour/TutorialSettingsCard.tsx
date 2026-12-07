@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type WheelEvent as ReactWheelEvent,
+} from "react";
 import { useTranslations } from "next-intl";
 import {
   CheckCircle2,
@@ -81,6 +88,9 @@ export default function TutorialSettingsCard({
   const tTutorial = useTranslations("tutorial");
 
   const sectionRef = useRef<HTMLElement>(null);
+  const tablistRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
+  const [draggingTabs, setDraggingTabs] = useState(false);
   const [expanded, setExpanded] = useState(openSignal > 0);
   const [seenOpenSignal, setSeenOpenSignal] = useState(openSignal);
   if (openSignal !== seenOpenSignal) {
@@ -218,6 +228,55 @@ export default function TutorialSettingsCard({
     }
   }
 
+  function handleTabsMouseDown(event: ReactMouseEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    const el = tablistRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    dragRef.current = {
+      active: true,
+      startX: event.clientX,
+      startScrollLeft: el.scrollLeft,
+      moved: false,
+    };
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      if (!dragRef.current.active) return;
+      const dx = moveEvent.clientX - dragRef.current.startX;
+      if (!dragRef.current.moved && Math.abs(dx) > 4) {
+        dragRef.current.moved = true;
+        setDraggingTabs(true);
+      }
+      if (dragRef.current.moved) {
+        el.scrollLeft = dragRef.current.startScrollLeft - dx;
+      }
+    };
+
+    const onMouseUp = () => {
+      dragRef.current.active = false;
+      setDraggingTabs(false);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+  }
+
+  function handleTabsClickCapture(event: ReactMouseEvent<HTMLDivElement>) {
+    if (!dragRef.current.moved) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dragRef.current.moved = false;
+  }
+
+  function handleTabsWheel(event: ReactWheelEvent<HTMLDivElement>) {
+    const el = tablistRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+      el.scrollLeft += event.deltaY;
+    }
+  }
+
   return (
     <section ref={sectionRef} id="settings-tutorial-hub" className="card-inset scroll-mt-24 p-5">
       <button
@@ -231,6 +290,11 @@ export default function TutorialSettingsCard({
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">
             {tSettings("tutorialTitle")}
           </h2>
+          {!expanded && (
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-blue-200/80 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300">
+              {tSettings("tutorialClickHint")}
+            </span>
+          )}
           <span
             className={`ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
               allCompleted
@@ -282,11 +346,17 @@ export default function TutorialSettingsCard({
         )}
       </div>
 
-      {/* Sub-tabs: All + each registered module */}
+      {/* Sub-tabs: All + each registered module (mouse drag & wheel scrollable on desktop) */}
       <div
+        ref={tablistRef}
         role="tablist"
         aria-label={tSettings("tutorialTabsLabel")}
-        className="seg-track flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        onMouseDown={handleTabsMouseDown}
+        onClickCapture={handleTabsClickCapture}
+        onWheel={handleTabsWheel}
+        className={`seg-track flex items-center gap-1 overflow-x-auto select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+          draggingTabs ? "cursor-grabbing" : "cursor-grab"
+        }`}
       >
         <button
           type="button"

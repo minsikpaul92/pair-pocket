@@ -1358,6 +1358,7 @@
     "deleteAccountConfirmButton": "계정 영구 삭제",
     "deletingAccount": "삭제 중...",
     "tutorialTitle": "앱 가이드",
+    "tutorialClickHint": "Click",
     "tutorialHelp": "실제 버튼을 눌러보며 기능을 익혀보세요. 키워드로 검색하거나 원하는 주제부터 바로 시작할 수 있어요.",
     "tutorialProgress": "{done}/{total} 완료",
     "tutorialSearchPlaceholder": "기능이나 키워드 검색",

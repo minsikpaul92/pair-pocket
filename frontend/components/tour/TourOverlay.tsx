@@ -24,6 +24,7 @@ interface Box {
   left: number;
   width: number;
   height: number;
+  radius: number;
 }
 
 interface Props {
@@ -55,6 +56,13 @@ function findTargets(ids: string[]): HTMLElement[] {
   return found;
 }
 
+function measureRadius(els: HTMLElement[], width: number, height: number): number {
+  if (els.length !== 1) return 14;
+  const parsed = Number.parseFloat(window.getComputedStyle(els[0]).borderRadius);
+  if (!Number.isFinite(parsed) || parsed <= 0) return 14;
+  return Math.min(parsed + PAD, Math.min(width, height) / 2 + PAD);
+}
+
 function unionBox(els: HTMLElement[]): Box {
   let top = Infinity;
   let left = Infinity;
@@ -67,7 +75,9 @@ function unionBox(els: HTMLElement[]): Box {
     right = Math.max(right, r.right);
     bottom = Math.max(bottom, r.bottom);
   }
-  return { top, left, width: right - left, height: bottom - top };
+  const width = right - left;
+  const height = bottom - top;
+  return { top, left, width, height, radius: measureRadius(els, width, height) };
 }
 
 function sameBox(a: Box | null, b: Box | null): boolean {
@@ -76,7 +86,8 @@ function sameBox(a: Box | null, b: Box | null): boolean {
     Math.round(a.top) === Math.round(b.top) &&
     Math.round(a.left) === Math.round(b.left) &&
     Math.round(a.width) === Math.round(b.width) &&
-    Math.round(a.height) === Math.round(b.height)
+    Math.round(a.height) === Math.round(b.height) &&
+    Math.round(a.radius) === Math.round(b.radius)
   );
 }
 
@@ -261,11 +272,14 @@ export default function TourOverlay({
         const left = Math.max(0, effectiveBox.left - PAD);
         const right = Math.min(vw, effectiveBox.left + effectiveBox.width + PAD);
         const bottom = Math.min(vh, effectiveBox.top + effectiveBox.height + PAD);
+        const width = Math.max(0, right - left);
+        const height = Math.max(0, bottom - top);
         return {
           top,
           left,
-          width: Math.max(0, right - left),
-          height: Math.max(0, bottom - top),
+          width,
+          height,
+          radius: Math.min(effectiveBox.radius, Math.min(width, height) / 2),
         };
       })()
     : null;
@@ -302,7 +316,8 @@ export default function TourOverlay({
 
   if (typeof document === "undefined") return null;
 
-  const scrim = "pointer-events-auto fixed bg-black/60 motion-safe:transition-[top,left,width,height] motion-safe:duration-200";
+  const blocker = "pointer-events-auto fixed bg-transparent";
+  const fullScrim = "pointer-events-auto fixed bg-black/60";
   const cardStyle: CSSProperties | undefined =
     layout === "float"
       ? {
@@ -325,37 +340,50 @@ export default function TourOverlay({
     <div ref={rootRef} data-tour-overlay="" className="pointer-events-none fixed inset-0 z-[140]">
       {hole ? (
         <>
-          <div aria-hidden className={scrim} style={{ top: 0, left: 0, right: 0, height: hole.top }} />
+          <div aria-hidden className={blocker} style={{ top: 0, left: 0, right: 0, height: hole.top }} />
           <div
             aria-hidden
-            className={scrim}
+            className={blocker}
             style={{ top: hole.top + hole.height, left: 0, right: 0, bottom: 0 }}
           />
           <div
             aria-hidden
-            className={scrim}
+            className={blocker}
             style={{ top: hole.top, left: 0, width: hole.left, height: hole.height }}
           />
           <div
             aria-hidden
-            className={scrim}
+            className={blocker}
             style={{ top: hole.top, left: hole.left + hole.width, right: 0, height: hole.height }}
           />
           <div
             aria-hidden
-            className="pointer-events-none fixed rounded-xl ring-2 ring-white/90 shadow-[0_0_0_4px_rgba(59,130,246,0.55)] motion-safe:transition-[top,left,width,height] motion-safe:duration-200"
-            style={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height }}
+            className="pointer-events-none fixed ring-2 ring-white/90 motion-safe:transition-[top,left,width,height,border-radius] motion-safe:duration-200"
+            style={{
+              top: hole.top,
+              left: hole.left,
+              width: hole.width,
+              height: hole.height,
+              borderRadius: `${hole.radius}px`,
+              boxShadow: "0 0 0 4px rgba(59,130,246,0.55), 0 0 0 9999px rgba(0,0,0,0.6)",
+            }}
           />
           {!allowInteraction && (
             <div
               aria-hidden
-              className="pointer-events-auto fixed rounded-xl bg-transparent"
-              style={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height }}
+              className="pointer-events-auto fixed bg-transparent"
+              style={{
+                top: hole.top,
+                left: hole.left,
+                width: hole.width,
+                height: hole.height,
+                borderRadius: `${hole.radius}px`,
+              }}
             />
           )}
         </>
       ) : (
-        <div aria-hidden className={scrim} style={{ inset: 0 }} />
+        <div aria-hidden className={fullScrim} style={{ inset: 0 }} />
       )}
       <TourCard
         ref={cardRef}
