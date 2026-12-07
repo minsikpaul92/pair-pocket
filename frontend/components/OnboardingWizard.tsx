@@ -1000,7 +1000,7 @@ export default function OnboardingWizard() {
     <main className="min-h-dvh bg-gray-50 dark:bg-black px-4 py-8">
       <div className="mx-auto w-full max-w-lg space-y-6">
         <header className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
               {progressLabel} · {stepNames[step]}
             </p>
