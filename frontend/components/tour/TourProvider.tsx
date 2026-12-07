@@ -113,6 +113,8 @@ interface Props {
   context?: TourRuntimeContext;
   /** Called once when the user reaches the end of a tour (not when they exit early). */
   onComplete?: (moduleId: TutorialModuleId) => void;
+  /** Called when a tour with a `returnTo` target completes or exits. */
+  onReturn?: (returnTo: TourReturnTo) => void;
   /** Notifies the host whenever a tour becomes active or ends. */
   onActiveChange?: (active: boolean) => void;
   /** For the parent, which cannot read the context it renders. */
@@ -128,6 +130,7 @@ export default function TourProvider({
   setup,
   context = DEFAULT_TOUR_CONTEXT,
   onComplete,
+  onReturn,
   onActiveChange,
   ref,
 }: Props) {
@@ -162,6 +165,11 @@ export default function TourProvider({
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 
+  const onReturnRef = useRef(onReturn);
+  useEffect(() => {
+    onReturnRef.current = onReturn;
+  }, [onReturn]);
+
   const onActiveChangeRef = useRef(onActiveChange);
   useEffect(() => {
     onActiveChangeRef.current = onActiveChange;
@@ -173,9 +181,11 @@ export default function TourProvider({
   }, [isActive]);
 
   const exit = useCallback(() => {
-    if (!activeRef.current) return;
+    const current = activeRef.current;
+    if (!current) return;
     commit(null);
     finishWithFocus();
+    if (current.returnTo) onReturnRef.current?.(current.returnTo);
   }, [commit, finishWithFocus]);
 
   const goTo = useCallback(
@@ -186,6 +196,7 @@ export default function TourProvider({
       if (!tour) {
         commit(null);
         finishWithFocus();
+        if (current.returnTo) onReturnRef.current?.(current.returnTo);
         return;
       }
       const steps = getVisibleSteps(tour, contextRef.current);
@@ -193,6 +204,7 @@ export default function TourProvider({
         commit(null);
         finishWithFocus();
         onCompleteRef.current?.(tour.id);
+        if (current.returnTo) onReturnRef.current?.(current.returnTo);
         return;
       }
       commit({ ...current, stepIndex: Math.max(0, index) });

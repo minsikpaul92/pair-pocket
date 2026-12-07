@@ -59,6 +59,7 @@ import MonthPicker from "@/components/MonthPicker";
 import FloatingActionStack from "@/components/FloatingActionStack";
 import TourProvider, {
   type TourApi,
+  type TourReturnTo,
   type TourSetupHandlers,
   type TourStartOptions,
 } from "@/components/tour/TourProvider";
@@ -66,7 +67,10 @@ import TutorialOfferCard from "@/components/tour/TutorialOfferCard";
 import { signal, signalEntryType } from "@/lib/tour/signals";
 import type { TourEntryType } from "@/lib/tour/steps";
 import {
+  clearFirstUseTours,
   DEFAULT_TUTORIAL_PROGRESS,
+  hasSeenFirstUseTour,
+  markFirstUseTourSeen,
   mergeCompletedModule,
   normalizeTutorialProgress,
   readCachedTutorialProgress,
@@ -316,6 +320,11 @@ export default function AppShell({ user, onLogout }: Props) {
   const [onboardingPersonalCompleted, setOnboardingPersonalCompleted] =
     useState(false);
   const [tourActive, setTourActive] = useState(false);
+  const tourActiveRef = useRef(false);
+  const handleTourActiveChange = useCallback((active: boolean) => {
+    tourActiveRef.current = active;
+    setTourActive(active);
+  }, []);
   const [tourEntryType, setTourEntryType] = useState<TourEntryType | null>(null);
   const [month, setMonth] = useState<Date>(() => {
     const now = new Date();
@@ -1031,7 +1040,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setModalDate(parseDate(mergedDate));
   }
 
-  function openModal(date: Date) {
+  function openModal(date: Date, opts?: { triggerFirstUse?: boolean }) {
     setSettleExpense(null);
     setRefundExpense(null);
     setStockTradeInitial(null);
@@ -1040,6 +1049,9 @@ export default function AppShell({ user, onLogout }: Props) {
     setTourEntryType(null);
     setModalDate(date);
     setModalCurrency(resolveScopeCurrency(scope, defaultUserCurrency));
+    if (opts?.triggerFirstUse !== false) {
+      maybeStartFirstUseTour("basics-entry", "basics", "basics.type");
+    }
   }
 
   function openStockTradeModal(opts?: {
@@ -1170,14 +1182,54 @@ export default function AppShell({ user, onLogout }: Props) {
     void persistTutorialProgress(next).catch(() => null);
   }, [persistTutorialProgress]);
 
+  function maybeStartFirstUseTour(
+    triggerId: string,
+    moduleId: TutorialModuleId,
+    stepId?: string
+  ) {
+    if (!settingsLoaded || !onboardingPersonalCompleted) return;
+    if (tourActiveRef.current) return;
+    if (tutorialProgressRef.current.completed.includes(moduleId)) return;
+    if (hasSeenFirstUseTour(currentUser.id, triggerId)) return;
+    markFirstUseTourSeen(currentUser.id, triggerId);
+    tourRef.current?.start(moduleId, { stepId });
+  }
+
+  const handleTourReturn = useCallback((returnTo: TourReturnTo) => {
+    closeModal();
+    setDirectSubscriptionDraft(null);
+    setInviteOpen(false);
+    setScanQueueOpen(false);
+    if (isView(returnTo.view)) {
+      openView(returnTo.view);
+      if (
+        returnTo.view === "settings" &&
+        returnTo.tab &&
+        (SETTINGS_TABS as readonly string[]).includes(returnTo.tab)
+      ) {
+        setSettingsTab(returnTo.tab as SettingsTab);
+        window.setTimeout(() => {
+          document
+            .getElementById("settings-tutorial-hub")
+            ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }, 80);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleResetTutorialProgress = useCallback(async () => {
+    clearFirstUseTours(currentUser.id);
     const next = resetCompletedModules(tutorialProgressRef.current);
     await persistTutorialProgress(next);
-  }, [persistTutorialProgress]);
+  }, [currentUser.id, persistTutorialProgress]);
 
   const handleStartTour = useCallback(
     (tourId: TutorialModuleId, options?: TourStartOptions) => {
-      tourRef.current?.start(tourId, options);
+      tourRef.current?.start(tourId, {
+        ...options,
+        returnTo: options?.returnTo ?? { view: "settings", tab: "app" },
+      });
     },
     []
   );
@@ -1206,7 +1258,7 @@ export default function AppShell({ user, onLogout }: Props) {
     },
     expandFab: () => signal("expandFab"),
     openEntryModal: () => {
-      if (!modalDate) openModal(new Date());
+      if (!modalDate) openModal(new Date(), { triggerFirstUse: false });
     },
     setEntryType: ({ entryType }) => {
       setTourEntryType(entryType);
@@ -2057,7 +2109,8 @@ export default function AppShell({ user, onLogout }: Props) {
         setup={tourSetup}
         context={tourContext}
         onComplete={handleTourComplete}
-        onActiveChange={setTourActive}
+        onReturn={handleTourReturn}
+        onActiveChange={handleTourActiveChange}
       />
 
       {/* Floating Buttons Group — hidden on stocks/subscriptions (view-specific FAB) */}

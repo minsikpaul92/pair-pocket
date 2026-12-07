@@ -110,3 +110,46 @@ export function resetCompletedModules(
     offer_shown: true,
   };
 }
+
+const FIRST_USE_KEY_PREFIX = "pairpocket.tourFirstUse:";
+
+function readFirstUseSet(userId: string): Set<string> {
+  if (typeof window === "undefined" || !userId) return new Set();
+  try {
+    const raw = window.localStorage.getItem(FIRST_USE_KEY_PREFIX + userId);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((item): item is string => typeof item === "string"));
+  } catch {
+    return new Set();
+  }
+}
+
+/** Tracks one-time contextual first-use tours per user so each button prompts at most once. */
+export function hasSeenFirstUseTour(userId: string, triggerId: string): boolean {
+  return readFirstUseSet(userId).has(triggerId);
+}
+
+export function markFirstUseTourSeen(userId: string, triggerId: string): void {
+  if (typeof window === "undefined" || !userId || !triggerId) return;
+  try {
+    const set = readFirstUseSet(userId);
+    set.add(triggerId);
+    window.localStorage.setItem(
+      FIRST_USE_KEY_PREFIX + userId,
+      JSON.stringify(Array.from(set))
+    );
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function clearFirstUseTours(userId: string): void {
+  if (typeof window === "undefined" || !userId) return;
+  try {
+    window.localStorage.removeItem(FIRST_USE_KEY_PREFIX + userId);
+  } catch {
+    /* storage unavailable */
+  }
+}

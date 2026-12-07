@@ -177,7 +177,7 @@ export default function TutorialSettingsCard({
   }
 
   return (
-    <section className="card-inset p-5 space-y-4">
+    <section id="settings-tutorial-hub" className="card-inset p-5 space-y-4">
       <div className="space-y-1.5 border-b border-gray-100 pb-3 dark:border-white/[0.08]">
         <div className="flex flex-wrap items-center gap-2">
           <Compass className="h-5 w-5 shrink-0 text-blue-500" aria-hidden="true" />
