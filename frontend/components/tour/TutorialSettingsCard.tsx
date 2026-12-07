@@ -15,13 +15,21 @@ import {
 } from "lucide-react";
 
 import type { TutorialModuleId, TutorialProgress } from "@/lib/api";
-import { getAvailableTours, type TourModule, type TourTopic } from "@/lib/tour/steps";
+import {
+  DEFAULT_TOUR_CONTEXT,
+  getAvailableTours,
+  getVisibleSteps,
+  type TourModule,
+  type TourRuntimeContext,
+  type TourTopic,
+} from "@/lib/tour/steps";
 import type { TourStartOptions } from "@/components/tour/TourProvider";
 
 type HubTab = "all" | TutorialModuleId;
 
 interface Props {
   progress: TutorialProgress;
+  context?: TourRuntimeContext;
   onStartTour: (tourId: TutorialModuleId, options?: TourStartOptions) => void;
   onResetProgress: () => Promise<void>;
   /** Incremented by the host when returning from a tour to auto-expand the hub. */
@@ -64,6 +72,7 @@ function matchesTokens(haystack: string, tokens: string[]): boolean {
  */
 export default function TutorialSettingsCard({
   progress,
+  context = DEFAULT_TOUR_CONTEXT,
   onStartTour,
   onResetProgress,
   openSignal = 0,
@@ -95,8 +104,15 @@ export default function TutorialSettingsCard({
   }, [openSignal]);
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<HubTab>("all");
+  const [expandedModules, setExpandedModules] = useState<
+    Partial<Record<TutorialModuleId, boolean>>
+  >({});
   const [resetting, setResetting] = useState(false);
   const [resetNotice, setResetNotice] = useState<"done" | "error" | null>(null);
+
+  function toggleModuleTopics(id: TutorialModuleId) {
+    setExpandedModules((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
 
   const completedSet = useMemo(
     () => new Set<TutorialModuleId>(progress.completed),
@@ -350,6 +366,13 @@ export default function TutorialSettingsCard({
         <div className="space-y-3">
           {visibleModules.map(({ entry, topics }) => {
             const isDone = completedSet.has(entry.mod.id);
+            const stepCount = getVisibleSteps(entry.mod, context).length;
+            const showTopicsToggle =
+              activeTab === "all" && !searchActive && topics.length > 0;
+            const isTopicsExpanded =
+              activeTab !== "all" ||
+              searchActive ||
+              Boolean(expandedModules[entry.mod.id]);
             return (
               <div
                 key={entry.mod.id}
@@ -363,7 +386,7 @@ export default function TutorialSettingsCard({
                       </h3>
                       <span className="shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-gray-500 dark:text-gray-400">
                         {tSettings("tutorialStepCount", {
-                          count: entry.mod.steps.length,
+                          count: stepCount,
                         })}
                       </span>
                       {isDone && (
@@ -376,6 +399,26 @@ export default function TutorialSettingsCard({
                     <p className="text-xs leading-relaxed text-gray-600 dark:text-gray-400">
                       {entry.summary}
                     </p>
+                    {showTopicsToggle && (
+                      <button
+                        type="button"
+                        aria-expanded={isTopicsExpanded}
+                        onClick={() => toggleModuleTopics(entry.mod.id)}
+                        className="pressable -ml-2 -mb-1.5 inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-control-sm px-2 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
+                      >
+                        <span>
+                          {tSettings("tutorialTopicCount", {
+                            count: topics.length,
+                          })}
+                        </span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                            isTopicsExpanded ? "rotate-180" : ""
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -397,7 +440,7 @@ export default function TutorialSettingsCard({
                   </button>
                 </div>
 
-                {topics.length > 0 && (
+                {topics.length > 0 && isTopicsExpanded && (
                   <ul className="divide-y divide-gray-100 border-t border-gray-200/70 bg-white dark:divide-white/[0.08] dark:border-white/[0.08] dark:bg-gray-800/70">
                     {topics.map((item) => (
                       <li key={item.topic.id}>

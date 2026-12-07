@@ -103,8 +103,8 @@ import {
 import { showToast } from "@/components/ui/toast";
 import { dayKey, parseDate, scanDate } from "@/lib/date";
 import { isApiError, translateError } from "@/lib/errors";
-import { onEntryTypeSignal } from "@/lib/tour/signals";
-import type { TourEntryType } from "@/lib/tour/steps";
+import { onEntryTypeSignal, onMoveKindSignal } from "@/lib/tour/signals";
+import type { TourEntryType, TourMoveKind } from "@/lib/tour/steps";
 import { translateSubscriptionSource } from "@/lib/subscription-i18n";
 import type { BankCountry } from "@/lib/banks";
 import {
@@ -172,6 +172,8 @@ interface Props {
   initialDraft?: ExpenseReturnDraft | null;
   /** Optional entry type set by an active tutorial step when opening the form. */
   initialEntryType?: TourEntryType | null;
+  /** Optional Settle/Move kind set by an active tutorial step when opening the form. */
+  initialMoveKind?: TourMoveKind | null;
   /** A new entry that repeats (culture > subscription), so it can also become a subscription. */
   onSubscriptionEntry?: (draft: SubscriptionDraft) => void;
   /** Switch to SubscriptionRegisterModal in-place without saving an expense, storing a return draft. */
@@ -270,6 +272,7 @@ export default function TransactionModal({
   editingTransaction = null,
   initialDraft = null,
   initialEntryType = null,
+  initialMoveKind = null,
   onClose,
   onSaved,
   onSubscriptionEntry,
@@ -1881,24 +1884,55 @@ export default function TransactionModal({
     setSubCategory("");
   }
 
-  // Apply a tour's requested entry type on open or while open.
+  // Apply a tour's requested entry type or Settle/Move kind on open or while open.
   const applyTourEntryType = useEffectEvent((entryType: TourEntryType) => {
     if (isEditing || isRefund || isStockMode) return;
     if (entryType === "move") handleTypeChange("expense", true);
     else handleTypeChange(entryType, false);
   });
 
+  const applyTourMoveKind = useEffectEvent((kind: TourMoveKind) => {
+    if (isEditing || isRefund || isStockMode) return;
+    setMoveTab(true);
+    setSettlesExpenseId("");
+    setSettlementSourceChosen(false);
+    setMerchantHints([]);
+    setInstitution("");
+    if (kind === "settlement") {
+      setType("income");
+      setCategory(INCOME_CATEGORY_SETTLEMENT);
+      setSubCategory(SUB_CATEGORY_SETTLEMENT);
+    } else {
+      setType("expense");
+      setCategory(TRANSFER_CATEGORY);
+      setSubCategory(
+        kind === "card"
+          ? TRANSFER_SUB_CARD_REPAYMENT
+          : TRANSFER_SUB_ACCOUNT_TRANSFER
+      );
+    }
+    if (!isEditing) setCounterAccountId(ACCOUNT_NONE);
+    setError(null);
+  });
+
   useEffect(() => {
     let frame = 0;
-    if (initialEntryType) {
-      frame = window.requestAnimationFrame(() => applyTourEntryType(initialEntryType));
+    if (initialEntryType || initialMoveKind) {
+      frame = window.requestAnimationFrame(() => {
+        if (initialMoveKind) applyTourMoveKind(initialMoveKind);
+        else if (initialEntryType) applyTourEntryType(initialEntryType);
+      });
     }
-    const off = onEntryTypeSignal((entryType) => applyTourEntryType(entryType));
+    const offEntry = onEntryTypeSignal((entryType) =>
+      applyTourEntryType(entryType)
+    );
+    const offMove = onMoveKindSignal((kind) => applyTourMoveKind(kind));
     return () => {
       window.cancelAnimationFrame(frame);
-      off();
+      offEntry();
+      offMove();
     };
-  }, [initialEntryType]);
+  }, [initialEntryType, initialMoveKind]);
 
   function handleSwitchToRecurring() {
     const numericAmount = parseAmountInput(amount);
@@ -2344,39 +2378,41 @@ export default function TransactionModal({
 
   const settlementField = isSettlement && (
     <div>
-      <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-        {tTx("settlementExpense")}
-      </label>
-      <SettlementExpenseSelect
-        ref={settlementExpenseRef}
-        options={settleableExpenses}
-        value={settlesExpenseId}
-        onChange={handleSettleableChange}
-        currency={currency}
-        ledgers={isEditing || !hasPartner ? undefined : [accountType, otherLedger]}
-        defaultLedger={accountType}
-      />
-      {selectedSettleable && (
-        <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-          {tTx("settlementAfter", {
-            merchant: merchantLabel(
-              selectedSettleable,
-              tCategories,
-              tSubCategories,
-              tCommon("unspecified")
-            ),
-          })}{" "}
-          <span className="font-semibold text-red-500">
-            {formatAmount(
-              Math.max(
-                selectedSettleable.remaining_amount - (parseAmountInput(amount) || 0),
-                0
+      <div data-tour="settle-expense">
+        <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+          {tTx("settlementExpense")}
+        </label>
+        <SettlementExpenseSelect
+          ref={settlementExpenseRef}
+          options={settleableExpenses}
+          value={settlesExpenseId}
+          onChange={handleSettleableChange}
+          currency={currency}
+          ledgers={isEditing || !hasPartner ? undefined : [accountType, otherLedger]}
+          defaultLedger={accountType}
+        />
+        {selectedSettleable && (
+          <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+            {tTx("settlementAfter", {
+              merchant: merchantLabel(
+                selectedSettleable,
+                tCategories,
+                tSubCategories,
+                tCommon("unspecified")
               ),
-              currency
-            )}
-          </span>
-        </p>
-      )}
+            })}{" "}
+            <span className="font-semibold text-red-500">
+              {formatAmount(
+                Math.max(
+                  selectedSettleable.remaining_amount - (parseAmountInput(amount) || 0),
+                  0
+                ),
+                currency
+              )}
+            </span>
+          </p>
+        )}
+      </div>
       {settlesOtherLedger ? (
         <>
           <div className="mt-3">
@@ -2571,7 +2607,7 @@ export default function TransactionModal({
       : tTx("toAccount");
 
   const transferFields = isTransfer && (
-    <div className="space-y-3">
+    <div data-tour="move-accounts" className="space-y-3">
       <div>
         <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
           {transferFromLabel}
@@ -3737,7 +3773,7 @@ export default function TransactionModal({
           )}
 
           <div data-tour="entry-total" className="space-y-3">
-          <div ref={amountRowRef}>
+          <div ref={amountRowRef} data-tour={isSettlement ? "settle-amount" : undefined}>
             <div className="mb-1.5 flex items-center gap-2">
               <label
                 htmlFor={amountId}
@@ -3946,7 +3982,7 @@ export default function TransactionModal({
 
           {isRefund || isStockMode ? null : moveTab ? (
             <div className="space-y-3">
-              <div>
+              <div data-tour="move-kind">
                 <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
                   {tTx("moveKind")}
                 </label>

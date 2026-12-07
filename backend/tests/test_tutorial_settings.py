@@ -65,7 +65,7 @@ def test_document_without_the_key_gets_defaults(env):
 
 def test_save_returns_and_keeps_the_object(env):
     body = {
-        "completed": ["basics", "subs"],
+        "completed": ["basics", "dashboard", "concepts", "subs", "stocks", "partner", "country", "settings"],
         "dismissed": True,
         "offer_shown": True,
         "whats_new_done": ["countrySetting"],
@@ -74,6 +74,26 @@ def test_save_returns_and_keeps_the_object(env):
     assert res.status_code == 200, res.text
     assert res.json()["tutorial"] == body
     assert tutorial(env) == body
+
+
+def test_legacy_completed_list_remains_valid(env):
+    env.client.get("/api/settings")
+    legacy = {
+        "completed": ["basics", "concepts", "partner"],
+        "dismissed": False,
+        "offer_shown": True,
+        "whats_new_done": [],
+    }
+    run(env.db.user_settings.update_one({}, {"$set": {"tutorial": legacy}}))
+    assert tutorial(env) == legacy
+    res = save(env, {**legacy, "completed": [*legacy["completed"], "settings"]})
+    assert res.status_code == 200, res.text
+    assert res.json()["tutorial"]["completed"] == [
+        "basics",
+        "concepts",
+        "partner",
+        "settings",
+    ]
 
 
 def test_same_body_twice_gives_the_same_result(env):

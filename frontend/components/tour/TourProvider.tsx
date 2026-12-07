@@ -115,6 +115,8 @@ interface Props {
   onComplete?: (moduleId: TutorialModuleId) => void;
   /** Called when a tour with a `returnTo` target completes or exits. */
   onReturn?: (returnTo: TourReturnTo) => void;
+  /** Called right before each step's setup handlers run (e.g. to clear per-step preview state). */
+  onBeforeStepSetup?: (step: TourStep) => void;
   /** Notifies the host whenever a tour becomes active or ends. */
   onActiveChange?: (active: boolean) => void;
   /** For the parent, which cannot read the context it renders. */
@@ -131,6 +133,7 @@ export default function TourProvider({
   context = DEFAULT_TOUR_CONTEXT,
   onComplete,
   onReturn,
+  onBeforeStepSetup,
   onActiveChange,
   ref,
 }: Props) {
@@ -265,6 +268,7 @@ export default function TourProvider({
   const stepKey = active && step ? `${active.tourId}:${step.id}:${clampedIndex}` : null;
 
   const runSetup = useEffectEvent((current: TourStep) => {
+    onBeforeStepSetup?.(current);
     for (const item of current.setup ?? []) {
       const handler = setup[item.action] as ((s: TourSetup) => void) | undefined;
       if (handler) handler(item);
