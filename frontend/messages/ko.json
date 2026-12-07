@@ -1498,9 +1498,19 @@
     "stepAccounts": "계좌",
     "stepBills": "고정지출",
     "stepStocks": "주식",
-    "optionalSteps": "기본 정보만 필수예요. 뒤의 세 단계는 건너뛰어도 돼요.",
+    "stepPartner": "파트너",
+    "optionalBadge": "선택",
+    "optionalSteps": "기본 정보만 필수예요. 나머지 단계는 건너뛰어도 돼요.",
     "startDateLater": "설정에서 나중에 바꿀 수 있어요.",
-    "apiKeyOptionalTitle": "선택: 스크린샷으로 자동 입력"
+    "apiKeyOptionalTitle": "선택: 스크린샷으로 자동 입력",
+    "partnerTitle": "파트너 초대하기",
+    "partnerSubtitle": "혼자서도, 파트너와 함께도 편하게 쓸 수 있어요. 지금 초대해 공유 가계부를 시작하거나 나중에 설정에서 연결할 수 있어요.",
+    "partnerConnectedTitle": "파트너 연결됨",
+    "partnerConnectedHelp": "공유 가계부를 바로 함께 사용할 수 있어요.",
+    "partnerPendingTitle": "초대 대기 중",
+    "partnerPendingHelp": "지금 바로 시작해도 돼요. 파트너가 수락하면 공유 가계부가 자동으로 열려요.",
+    "partnerFinish": "설정 완료",
+    "partnerLoadError": "파트너 연결 상태를 확인하지 못했어요. 지금 바로 설정을 완료할 수 있어요."
   },
   "geminiGuide": {
     "noticeSummary": "스캔한 내용은 내 키로 Google에 전송됩니다",

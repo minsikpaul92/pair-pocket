@@ -887,7 +887,7 @@ async def complete_onboarding(
         {
             "$set": {
                 "onboarding_personal_completed": payload.completed,
-                "onboarding_personal_step": 3 if payload.completed else 0,
+                "onboarding_personal_step": 4 if payload.completed else 0,
             }
         },
     )
