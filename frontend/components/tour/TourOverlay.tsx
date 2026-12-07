@@ -30,6 +30,7 @@ interface Props {
   step: TourStep;
   stepIndex: number;
   total: number;
+  hasReturnTo?: boolean;
   onNext: () => void;
   onBack: () => void;
   onSkip: () => void;
@@ -123,6 +124,7 @@ export default function TourOverlay({
   step,
   stepIndex,
   total,
+  hasReturnTo = false,
   onNext,
   onBack,
   onSkip,
@@ -349,6 +351,7 @@ export default function TourOverlay({
         total={total}
         missing={missing}
         showNext={step.advanceOn === "next"}
+        hasReturnTo={hasReturnTo}
         layout={layout}
         style={cardStyle}
         onNext={onNext}

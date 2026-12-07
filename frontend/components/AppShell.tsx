@@ -326,6 +326,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setTourActive(active);
   }, []);
   const [tourEntryType, setTourEntryType] = useState<TourEntryType | null>(null);
+  const [tutorialOpenSignal, setTutorialOpenSignal] = useState(0);
   const [month, setMonth] = useState<Date>(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -1208,11 +1209,12 @@ export default function AppShell({ user, onLogout }: Props) {
         (SETTINGS_TABS as readonly string[]).includes(returnTo.tab)
       ) {
         setSettingsTab(returnTo.tab as SettingsTab);
+        setTutorialOpenSignal((n) => n + 1);
         window.setTimeout(() => {
           document
             .getElementById("settings-tutorial-hub")
-            ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-        }, 80);
+            ?.scrollIntoView({ block: "start", behavior: "smooth" });
+        }, 120);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1929,6 +1931,7 @@ export default function AppShell({ user, onLogout }: Props) {
               tab={settingsTab}
               onTabChange={setSettingsTab}
               tutorialProgress={tutorialProgress}
+              tutorialOpenSignal={tutorialOpenSignal}
               onStartTour={handleStartTour}
               onResetTutorialProgress={handleResetTutorialProgress}
             />

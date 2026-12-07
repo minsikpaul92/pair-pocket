@@ -104,6 +104,7 @@ interface Props {
   tab: SettingsTab;
   onTabChange: (tab: SettingsTab) => void;
   tutorialProgress?: TutorialProgress;
+  tutorialOpenSignal?: number;
   onStartTour?: (tourId: TutorialModuleId, options?: TourStartOptions) => void;
   onResetTutorialProgress?: () => Promise<void>;
 }
@@ -194,6 +195,7 @@ export default function SettingsView({
   tab,
   onTabChange,
   tutorialProgress,
+  tutorialOpenSignal = 0,
   onStartTour,
   onResetTutorialProgress,
 }: Props) {
@@ -1009,6 +1011,7 @@ export default function SettingsView({
                       tutorialProgress ??
                       normalizeTutorialProgress(settings?.tutorial)
                     }
+                    openSignal={tutorialOpenSignal}
                     onStartTour={onStartTour}
                     onResetProgress={async () => {
                       if (onResetTutorialProgress) {

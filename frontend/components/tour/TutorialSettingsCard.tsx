@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Compass,
   Loader2,
@@ -23,6 +24,8 @@ interface Props {
   progress: TutorialProgress;
   onStartTour: (tourId: TutorialModuleId, options?: TourStartOptions) => void;
   onResetProgress: () => Promise<void>;
+  /** Incremented by the host when returning from a tour to auto-expand the hub. */
+  openSignal?: number;
 }
 
 interface ResolvedTopic {
@@ -63,10 +66,17 @@ export default function TutorialSettingsCard({
   progress,
   onStartTour,
   onResetProgress,
+  openSignal = 0,
 }: Props) {
   const tSettings = useTranslations("settingsPage");
   const tTutorial = useTranslations("tutorial");
 
+  const [expanded, setExpanded] = useState(openSignal > 0);
+  const [seenOpenSignal, setSeenOpenSignal] = useState(openSignal);
+  if (openSignal !== seenOpenSignal) {
+    setSeenOpenSignal(openSignal);
+    if (openSignal > 0) setExpanded(true);
+  }
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<HubTab>("all");
   const [resetting, setResetting] = useState(false);
@@ -177,8 +187,15 @@ export default function TutorialSettingsCard({
   }
 
   return (
-    <section id="settings-tutorial-hub" className="card-inset p-5 space-y-4">
-      <div className="space-y-1.5 border-b border-gray-100 pb-3 dark:border-white/[0.08]">
+    <section id="settings-tutorial-hub" className="card-inset scroll-mt-24 p-5">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((prev) => !prev)}
+        className={`w-full text-left space-y-1.5 rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+          expanded ? "border-b border-gray-100 pb-3 dark:border-white/[0.08]" : ""
+        }`}
+      >
         <div className="flex flex-wrap items-center gap-2">
           <Compass className="h-5 w-5 shrink-0 text-blue-500" aria-hidden="true" />
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">
@@ -194,12 +211,20 @@ export default function TutorialSettingsCard({
             {allCompleted && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             {tSettings("tutorialProgress", { done: completedCount, total: totalCount })}
           </span>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200 dark:text-gray-500 ${
+              expanded ? "rotate-180" : ""
+            }`}
+            aria-hidden="true"
+          />
         </div>
         <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
           {tSettings("tutorialHelp")}
         </p>
-      </div>
+      </button>
 
+      {expanded && (
+      <div className="mt-4 space-y-4">
       {/* Search field */}
       <div className="relative">
         <Search
@@ -445,6 +470,8 @@ export default function TutorialSettingsCard({
           <span>{tSettings("tutorialReset")}</span>
         </button>
       </div>
+      </div>
+      )}
     </section>
   );
 }

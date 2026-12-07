@@ -367,6 +367,7 @@ export default function TourProvider({
           step={step}
           stepIndex={clampedIndex}
           total={visibleSteps.length}
+          hasReturnTo={Boolean(active.returnTo)}
           onNext={next}
           onBack={back}
           onSkip={next}
