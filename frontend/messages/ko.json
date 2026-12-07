@@ -2216,6 +2216,7 @@
     "messageLabel": "상세 내용",
     "messagePlaceholder": "어떤 화면에서 어떤 문제가 생겼는지 편하게 적어주세요.",
     "required": "제목과 내용을 모두 입력해 주세요.",
+    "cancel": "취소",
     "send": "보내기",
     "sending": "전송 중...",
     "sentTitle": "제보를 보냈어요",

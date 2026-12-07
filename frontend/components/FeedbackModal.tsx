@@ -184,7 +184,7 @@ export default function FeedbackModal({ onClose }: Props) {
                 disabled={submitting}
                 className="pressable min-h-11 rounded-control border border-gray-200 dark:border-white/[0.14] px-4 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.06] whitespace-nowrap"
               >
-                {tCommon("cancel")}
+                {t("cancel")}
               </button>
               <button
                 type="submit"
