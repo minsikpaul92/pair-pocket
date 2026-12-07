@@ -2,7 +2,7 @@
 
 import { CalendarX2, Camera, Loader2, Plus, Repeat, SkipForward, Undo2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import SubscriptionRegisterModal from "@/components/SubscriptionRegisterModal";
 import FloatingActionStack from "@/components/FloatingActionStack";
@@ -45,6 +45,7 @@ import {
 } from "@/lib/subscription-i18n";
 import { translateCategory, translateSubCategory } from "@/lib/category-i18n";
 import { isApiError, translateError } from "@/lib/errors";
+import { onSignal } from "@/lib/tour/signals";
 import type { BankCountry } from "@/lib/banks";
 import {
   HOME_COUNTRY,
@@ -92,7 +93,7 @@ function MonthlyTotalsSection({
   const currencies: Currency[] = currenciesForScope(scope, enabledCountries);
 
   return (
-    <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <section data-tour="subs-totals" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div className="card-inset p-4">
         <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
           {t("monthlySubscriptionTotal")}
@@ -210,7 +211,7 @@ function PendingSection({
   }
 
   return (
-    <section className="card-inset overflow-hidden">
+    <section data-tour="subs-due" className="card-inset overflow-hidden">
       <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-700">
         <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">
           {t("pendingThisMonth")}
@@ -474,6 +475,18 @@ export default function SubscriptionsView({
     setShowRegister(true);
   }
 
+  const onTourOpenSubModal = useEffectEvent(() => openCreate());
+  const onTourCloseModals = useEffectEvent(() => closeModal());
+
+  useEffect(() => {
+    const offOpen = onSignal("openSubModal", () => onTourOpenSubModal());
+    const offClose = onSignal("closeModals", () => onTourCloseModals());
+    return () => {
+      offOpen();
+      offClose();
+    };
+  }, []);
+
   function openEdit(sub: Subscription) {
     setEditing(sub);
     setInitialParse(null);
@@ -672,6 +685,7 @@ export default function SubscriptionsView({
         <button
           type="button"
           onClick={openCreate}
+          data-tour="subs-add"
           className="flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 text-sm font-semibold transition-colors whitespace-nowrap"
         >
           <Plus className="h-4 w-4 shrink-0" />
@@ -698,7 +712,10 @@ export default function SubscriptionsView({
         locale={locale}
       />
 
-      <section className="card-inset overflow-hidden">
+      <section
+        data-tour={pending.length === 0 ? "subs-due" : undefined}
+        className="card-inset overflow-hidden"
+      >
         <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-700">
           <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">
             {t("registered")}

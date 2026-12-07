@@ -2,6 +2,9 @@ import type { SettingsTab } from "@/components/SettingsView";
 import type { AccountType, LedgerScope, TutorialModuleId } from "@/lib/api";
 
 import type { TourSignal } from "./signals";
+import { dashboardTour } from "./modules/dashboard";
+import { subsTour } from "./modules/subs";
+import { stocksTour } from "./modules/stocks";
 
 /**
  * Module ids. Must match `TUTORIAL_MODULE_IDS` in
@@ -9,11 +12,13 @@ import type { TourSignal } from "./signals";
  */
 export const TUTORIAL_MODULE_IDS = [
   "basics",
+  "dashboard",
   "concepts",
   "subs",
   "stocks",
   "partner",
   "country",
+  "settings",
 ] as const satisfies readonly TutorialModuleId[];
 
 // Fails to compile if `TutorialModuleId` gains an id that is not listed above.
@@ -57,6 +62,8 @@ export type TourSetup =
   | { action: "expandFab" }
   | { action: "openEntryModal" }
   | { action: "setEntryType"; entryType: TourEntryType }
+  | { action: "openSubModal" }
+  | { action: "openStockModal" }
   | { action: "closeModals" };
 
 export type TourSetupAction = TourSetup["action"];
@@ -163,6 +170,31 @@ const basics: TourModule = {
       setup: [{ action: "closeModals" }, { action: "openView", view: "calendar" }],
       advanceOn: "next",
     },
+    {
+      id: "basics.camera",
+      target: "fab-camera",
+      setup: [
+        { action: "closeModals" },
+        { action: "openView", view: "calendar" },
+        { action: "expandFab" },
+      ],
+      advanceOn: "next",
+      allowInteraction: false,
+    },
+    {
+      id: "basics.search",
+      target: "list-search",
+      setup: [{ action: "closeModals" }, { action: "openView", view: "list" }],
+      advanceOn: "next",
+      allowInteraction: false,
+    },
+    {
+      id: "basics.alerts",
+      target: "nav-notifications",
+      setup: [{ action: "closeModals" }, { action: "openView", view: "calendar" }],
+      advanceOn: "next",
+      allowInteraction: false,
+    },
   ],
   topics: [
     { id: "nav", stepId: "basics.nav" },
@@ -170,11 +202,17 @@ const basics: TourModule = {
     { id: "add", stepId: "basics.add" },
     { id: "details", stepId: "basics.type" },
     { id: "saveAndViews", stepId: "basics.save" },
+    { id: "camera", stepId: "basics.camera" },
+    { id: "search", stepId: "basics.search" },
+    { id: "alerts", stepId: "basics.alerts" },
   ],
 };
 
 export const TOURS: Partial<Record<TutorialModuleId, TourModule>> = {
   basics,
+  dashboard: dashboardTour,
+  subs: subsTour,
+  stocks: stocksTour,
 };
 
 export function getTour(id: string | null | undefined): TourModule | null {

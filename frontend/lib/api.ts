@@ -2707,11 +2707,13 @@ export async function saveOnboardingStep(step: number): Promise<UserSettings> {
 
 export type TutorialModuleId =
   | "basics"
+  | "dashboard"
   | "concepts"
   | "subs"
   | "stocks"
   | "partner"
-  | "country";
+  | "country"
+  | "settings";
 
 export interface TutorialProgress {
   completed: TutorialModuleId[];

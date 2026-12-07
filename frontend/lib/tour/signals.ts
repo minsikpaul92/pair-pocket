@@ -13,6 +13,9 @@ export const SIGNALS = {
   inviteCreated: "inviteCreated",
   expandFab: "expandFab",
   setEntryType: "setEntryType",
+  openSubModal: "openSubModal",
+  openStockModal: "openStockModal",
+  closeModals: "closeModals",
 } as const;
 
 export type TourSignal = (typeof SIGNALS)[keyof typeof SIGNALS];
@@ -21,9 +24,26 @@ export type EntryTypeSignalValue = "expense" | "income" | "move";
 
 const EVENT_PREFIX = "pairpocket:tour:";
 
+/**
+ * Modal-open request signals can fire right after `openView(...)` before the
+ * target view has mounted and registered its listener. Keep a short-lived
+ * pending stamp so the view picks it up on mount.
+ */
+const BUFFERED_OPEN_SIGNALS = new Set<TourSignal>([
+  SIGNALS.openSubModal,
+  SIGNALS.openStockModal,
+]);
+const PENDING_TTL_MS = 1500;
+const pendingSignals = new Map<TourSignal, number>();
+
 /** Fires a signal. Safe to call when no tour is running. */
 export function signal(name: TourSignal): void {
   if (typeof window === "undefined") return;
+  if (name === SIGNALS.closeModals) {
+    pendingSignals.clear();
+  } else if (BUFFERED_OPEN_SIGNALS.has(name)) {
+    pendingSignals.set(name, Date.now());
+  }
   window.dispatchEvent(new CustomEvent(EVENT_PREFIX + name));
 }
 
@@ -31,9 +51,27 @@ export function signal(name: TourSignal): void {
 export function onSignal(name: TourSignal, fn: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   const type = EVENT_PREFIX + name;
-  const handler = () => fn();
+  let active = true;
+  const handler = () => {
+    pendingSignals.delete(name);
+    fn();
+  };
   window.addEventListener(type, handler);
-  return () => window.removeEventListener(type, handler);
+
+  const stampedAt = pendingSignals.get(name);
+  if (stampedAt !== undefined) {
+    pendingSignals.delete(name);
+    if (Date.now() - stampedAt <= PENDING_TTL_MS) {
+      queueMicrotask(() => {
+        if (active) fn();
+      });
+    }
+  }
+
+  return () => {
+    active = false;
+    window.removeEventListener(type, handler);
+  };
 }
 
 /** Asks an open TransactionModal to switch its entry type segment. */
