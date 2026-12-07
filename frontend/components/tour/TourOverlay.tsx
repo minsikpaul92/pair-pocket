@@ -145,10 +145,14 @@ export default function TourOverlay({
   );
   const [cardPos, setCardPos] = useState<{ top: number; left: number } | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
-  const targetKey = stepTargets(step).join("|");
+  const targetIds = stepTargets(step);
+  const infoOnly = targetIds.length === 0;
+  const targetKey = targetIds.join("|");
+  const allowInteraction = step.allowInteraction ?? step.advanceOn !== "next";
 
   // Find the target, wait for it, and follow it as the page moves.
   useEffect(() => {
+    if (infoOnly) return;
     const ids = targetKey.split("|");
     let frame = 0;
     let timer: number | undefined;
@@ -231,7 +235,7 @@ export default function TourOverlay({
       viewport?.removeEventListener("resize", schedule);
       viewport?.removeEventListener("scroll", schedule);
     };
-  }, [targetKey]);
+  }, [infoOnly, targetKey]);
 
   // Escape ends the tour. Capture phase, so an open modal underneath does not
   // also close on the same press.
@@ -246,14 +250,17 @@ export default function TourOverlay({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onExit]);
 
-  const hole: Box | null = box
+  const effectiveBox = infoOnly ? null : box;
+  const effectiveMissing = infoOnly ? false : missing;
+
+  const hole: Box | null = effectiveBox
     ? (() => {
         const vw = typeof window === "undefined" ? 0 : window.innerWidth;
         const vh = typeof window === "undefined" ? 0 : window.innerHeight;
-        const top = Math.max(0, box.top - PAD);
-        const left = Math.max(0, box.left - PAD);
-        const right = Math.min(vw, box.left + box.width + PAD);
-        const bottom = Math.min(vh, box.top + box.height + PAD);
+        const top = Math.max(0, effectiveBox.top - PAD);
+        const left = Math.max(0, effectiveBox.left - PAD);
+        const right = Math.min(vw, effectiveBox.left + effectiveBox.width + PAD);
+        const bottom = Math.min(vh, effectiveBox.top + effectiveBox.height + PAD);
         return {
           top,
           left,
@@ -339,6 +346,13 @@ export default function TourOverlay({
             className="pointer-events-none fixed rounded-xl ring-2 ring-white/90 shadow-[0_0_0_4px_rgba(59,130,246,0.55)] motion-safe:transition-[top,left,width,height] motion-safe:duration-200"
             style={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height }}
           />
+          {!allowInteraction && (
+            <div
+              aria-hidden
+              className="pointer-events-auto fixed rounded-xl bg-transparent"
+              style={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height }}
+            />
+          )}
         </>
       ) : (
         <div aria-hidden className={scrim} style={{ inset: 0 }} />
@@ -349,7 +363,7 @@ export default function TourOverlay({
         body={t(`steps.${step.id}.body`)}
         stepIndex={stepIndex}
         total={total}
-        missing={missing}
+        missing={effectiveMissing}
         showNext={step.advanceOn === "next"}
         hasReturnTo={hasReturnTo}
         layout={layout}

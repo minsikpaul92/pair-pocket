@@ -76,12 +76,19 @@ export interface TourStep {
   /** Stable id, also the i18n key under `tutorial.steps` ("basics.add"). */
   id: string;
   /**
-   * `data-tour` value of the control to highlight. With several values the
-   * highlight covers the first visible match of each.
+   * `data-tour` value of the control to highlight, or `null` for an info-only
+   * centered card (e.g. explaining features not yet enabled). With several
+   * values the highlight covers the first visible match of each.
    */
-  target: string | string[];
+  target: string | string[] | null;
   setup?: TourSetup[];
   advanceOn: TourAdvance;
+  /**
+   * Whether clicks inside the spotlight cutout pass through to the underlying
+   * control. Defaults to `false` on `"next"` steps so a walkthrough never
+   * triggers real writes (Save, Send invite, Delete).
+   */
+  allowInteraction?: boolean;
   /** Optional predicate; when it returns false, the step is skipped cleanly. */
   when?: (ctx: TourRuntimeContext) => boolean;
 }
@@ -147,7 +154,8 @@ const basics: TourModule = {
       id: "basics.save",
       target: "entry-save",
       setup: [{ action: "openEntryModal" }],
-      advanceOn: { clickOrSignals: ["txSaved", "entryModalClosed"] },
+      advanceOn: "next",
+      allowInteraction: false,
     },
     {
       id: "basics.views",
@@ -194,5 +202,6 @@ export function getVisibleSteps(
 }
 
 export function stepTargets(step: TourStep): string[] {
+  if (!step.target) return [];
   return Array.isArray(step.target) ? step.target : [step.target];
 }

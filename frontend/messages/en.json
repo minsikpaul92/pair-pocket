@@ -1980,8 +1980,8 @@
           "body": "Enter the total amount. Tap the summary line above it to adjust tax or tip."
         },
         "save": {
-          "title": "Save when ready",
-          "body": "Press Save to record an entry, or press Skip to continue without saving anything."
+          "title": "Where Save lives",
+          "body": "Use this button when recording a real entry. Nothing is saved during the guide, so press Next to continue."
         },
         "views": {
           "title": "Calendar, list and summary",
