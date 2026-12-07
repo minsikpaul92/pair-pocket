@@ -5,9 +5,10 @@ export const subsTour: TourModule = {
   steps: [
     {
       id: "subs.why",
-      target: null,
+      target: "subs-header",
       setup: [{ action: "closeModals" }, { action: "openView", view: "subscriptions" }],
       advanceOn: "next",
+      allowInteraction: false,
     },
     {
       id: "subs.nav",
@@ -60,9 +61,14 @@ export const subsTour: TourModule = {
     },
     {
       id: "subs.offer",
-      target: null,
-      setup: [{ action: "closeModals" }, { action: "openView", view: "subscriptions" }],
+      target: "entry-to-fixed",
+      setup: [
+        { action: "closeModals" },
+        { action: "openEntryModal" },
+        { action: "setEntryType", entryType: "expense" },
+      ],
       advanceOn: "next",
+      allowInteraction: false,
     },
   ],
   topics: [

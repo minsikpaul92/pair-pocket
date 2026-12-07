@@ -1133,7 +1133,10 @@ export default function StocksView({
       </div>
 
       {/* 3. My Investments Valuation Card */}
-      <div className="card-inset p-4 sm:p-5 relative overflow-hidden">
+      <div
+        data-tour="stocks-header"
+        className="card-inset p-4 sm:p-5 relative overflow-hidden"
+      >
         <div className="flex items-center justify-between mb-2 gap-2">
           <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 tracking-wider">
             {t("myInvestment")}
@@ -1542,8 +1545,10 @@ export default function StocksView({
                 )}
               </div>
 
+              {/* Ticker Search, Currency, Shares and Avg Price */}
+              <div data-tour="stocks-ticker" className="space-y-4">
               {/* Ticker Search & Auto-complete */}
-              <div className="relative" data-tour="stocks-ticker">
+              <div className="relative">
                 <label className="mb-1.5 block text-xs font-bold text-gray-500 dark:text-gray-400">
                   {t("searchTicker")}
                 </label>
@@ -1648,6 +1653,7 @@ export default function StocksView({
                     required
                   />
                 </div>
+              </div>
               </div>
 
               <div className="pt-2 flex gap-2">

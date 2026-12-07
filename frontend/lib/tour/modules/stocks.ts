@@ -5,9 +5,10 @@ export const stocksTour: TourModule = {
   steps: [
     {
       id: "stocks.why",
-      target: null,
+      target: "stocks-header",
       setup: [{ action: "closeModals" }, { action: "openView", view: "stocks" }],
       advanceOn: "next",
+      allowInteraction: false,
     },
     {
       id: "stocks.nav",

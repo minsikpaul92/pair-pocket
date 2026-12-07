@@ -27,7 +27,22 @@ export const dashboardTour: TourModule = {
     {
       id: "dashboard.charts",
       target: "dashboard-charts",
-      setup: [{ action: "closeModals" }, { action: "openView", view: "dashboard" }],
+      setup: [
+        { action: "closeModals" },
+        { action: "openView", view: "dashboard" },
+        { action: "setDashboardChartView", chartView: "donut" },
+      ],
+      advanceOn: "next",
+      allowInteraction: false,
+    },
+    {
+      id: "dashboard.trend",
+      target: "dashboard-charts",
+      setup: [
+        { action: "closeModals" },
+        { action: "openView", view: "dashboard" },
+        { action: "setDashboardChartView", chartView: "line" },
+      ],
       advanceOn: "next",
       allowInteraction: false,
     },
@@ -37,5 +52,6 @@ export const dashboardTour: TourModule = {
     { id: "balance", stepId: "dashboard.balance" },
     { id: "spending", stepId: "dashboard.spending" },
     { id: "charts", stepId: "dashboard.charts" },
+    { id: "trend", stepId: "dashboard.trend" },
   ],
 };

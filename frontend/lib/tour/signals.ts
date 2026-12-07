@@ -13,6 +13,7 @@ export const SIGNALS = {
   inviteCreated: "inviteCreated",
   expandFab: "expandFab",
   setEntryType: "setEntryType",
+  setDashboardChartView: "setDashboardChartView",
   openSubModal: "openSubModal",
   openStockModal: "openStockModal",
   closeModals: "closeModals",
@@ -21,6 +22,7 @@ export const SIGNALS = {
 export type TourSignal = (typeof SIGNALS)[keyof typeof SIGNALS];
 
 export type EntryTypeSignalValue = "expense" | "income" | "move";
+export type DashboardChartViewSignalValue = "donut" | "line";
 
 const EVENT_PREFIX = "pairpocket:tour:";
 
@@ -35,6 +37,10 @@ const BUFFERED_OPEN_SIGNALS = new Set<TourSignal>([
 ]);
 const PENDING_TTL_MS = 1500;
 const pendingSignals = new Map<TourSignal, number>();
+let pendingDashboardChartView: {
+  view: DashboardChartViewSignalValue;
+  stampedAt: number;
+} | null = null;
 
 /** Fires a signal. Safe to call when no tour is running. */
 export function signal(name: TourSignal): void {
@@ -97,4 +103,50 @@ export function onEntryTypeSignal(
   };
   window.addEventListener(type, handler);
   return () => window.removeEventListener(type, handler);
+}
+
+/** Asks DashboardAnalytics to switch between Donut and Line chart views. */
+export function signalDashboardChartView(view: DashboardChartViewSignalValue): void {
+  if (typeof window === "undefined") return;
+  pendingDashboardChartView = { view, stampedAt: Date.now() };
+  window.dispatchEvent(
+    new CustomEvent<{ view: DashboardChartViewSignalValue }>(
+      EVENT_PREFIX + SIGNALS.setDashboardChartView,
+      { detail: { view } }
+    )
+  );
+}
+
+/** Listens for tour requests to switch the Dashboard chart view. */
+export function onDashboardChartViewSignal(
+  fn: (view: DashboardChartViewSignalValue) => void
+): () => void {
+  if (typeof window === "undefined") return () => {};
+  const type = EVENT_PREFIX + SIGNALS.setDashboardChartView;
+  let active = true;
+  const handler = (event: Event) => {
+    const detail = (
+      event as CustomEvent<{ view?: DashboardChartViewSignalValue }>
+    ).detail;
+    if (detail?.view) {
+      pendingDashboardChartView = null;
+      fn(detail.view);
+    }
+  };
+  window.addEventListener(type, handler);
+
+  if (pendingDashboardChartView) {
+    const { view, stampedAt } = pendingDashboardChartView;
+    pendingDashboardChartView = null;
+    if (Date.now() - stampedAt <= PENDING_TTL_MS) {
+      queueMicrotask(() => {
+        if (active) fn(view);
+      });
+    }
+  }
+
+  return () => {
+    active = false;
+    window.removeEventListener(type, handler);
+  };
 }

@@ -676,7 +676,7 @@ export default function SubscriptionsView({
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div data-tour="subs-header" className="min-w-0 flex-1">
           <h2 className="text-lg font-bold tracking-tight">{t("title")}</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 break-words">
             {t("subtitle")}

@@ -15,7 +15,7 @@ import {
 } from "react";
 
 import type { TutorialModuleId } from "@/lib/api";
-import { onSignal, signal } from "@/lib/tour/signals";
+import { onSignal, signal, signalDashboardChartView } from "@/lib/tour/signals";
 import {
   DEFAULT_TOUR_CONTEXT,
   getTour,
@@ -270,6 +270,8 @@ export default function TourProvider({
       if (handler) {
         handler(item);
         if (item.action === "closeModals") signal("closeModals");
+      } else if (item.action === "setDashboardChartView") {
+        signalDashboardChartView(item.chartView);
       } else if (
         item.action === "openSubModal" ||
         item.action === "openStockModal" ||
