@@ -209,6 +209,8 @@
     "balanceNoDefault": "Set a default spending account",
     "budget": "Budget",
     "budgetSet": "Set a budget",
+    "budgetEdit": "Edit",
+    "budgetEditAria": "Edit monthly budget",
     "budgetModalTitle": "Monthly budget",
     "budgetSaveError": "Could not save the budget.",
     "budgetOk": "OK",
@@ -1932,14 +1934,32 @@
       "basics": {
         "tab": "Basics",
         "title": "Basics",
-        "summary": "Move around the app, switch ledgers, and add your first entry.",
-        "tags": "basics, start, ledger, calendar, list, dashboard, add, entry, expense, income, settle, move, category, tax, tip, save"
+        "summary": "Move around the app, switch ledgers, scan receipts, and add entries.",
+        "tags": "basics, start, ledger, calendar, list, dashboard, add, entry, expense, income, settle, move, category, tax, tip, save, camera, scan, receipt, ai, search, filter, alerts, notifications, updates"
+      },
+      "dashboard": {
+        "tab": "Dashboard",
+        "title": "Dashboard",
+        "summary": "Set monthly budgets, check balances, and explore spending charts.",
+        "tags": "dashboard, budget, edit budget, carryover, balance, spending, expense, chart, donut, line, line chart, trend"
       },
       "concepts": {
         "tab": "Move/Settle",
         "title": "Move, Settle & Refund",
         "summary": "Understand personal vs shared ledgers, unified transfers, card payoffs, settlements, and refunds.",
         "tags": "settlement, reimbursement, refund, transfer, cross-ledger, card payoff, card payment, personal, shared, split, move"
+      },
+      "subs": {
+        "tab": "Fixed",
+        "title": "Fixed expenses",
+        "summary": "Track subscriptions, installments, fixed bills, and promo prices.",
+        "tags": "fixed, subscription, installment, recurring, bill, promo, promotion, trial, discount, reminder, email, due, two ways"
+      },
+      "stocks": {
+        "tab": "Stocks",
+        "title": "Stocks & holdings",
+        "summary": "Add brokerage accounts, track holdings, and record buy or sell trades.",
+        "tags": "stocks, portfolio, brokerage, account, holdings, buy, sell, trade, ticker, shares, average price"
       },
       "partner": {
         "tab": "Partner",
@@ -1986,6 +2006,102 @@
           "title": "Save and quick views",
           "summary": "Save when ready and jump between Calendar, List, and Dashboard.",
           "tags": "save, calendar, day, list, dashboard, summary"
+        },
+        "camera": {
+          "title": "AI receipt scan",
+          "summary": "Tap the camera button to scan receipts or screenshots with AI.",
+          "tags": "camera, ai, scan, receipt, screenshot, photo"
+        },
+        "search": {
+          "title": "List search and filters",
+          "summary": "Search by merchant or note and switch month or period filters.",
+          "tags": "list, search, filter, merchant, note, period, month"
+        },
+        "alerts": {
+          "title": "Alerts and What's New",
+          "summary": "Check upcoming reminders, activity history, and app updates.",
+          "tags": "alerts, notifications, bell, history, updates, whats new"
+        }
+      },
+      "dashboard": {
+        "budget": {
+          "title": "Monthly budget and editing",
+          "summary": "Set or edit your monthly budget and manage overspend carryover.",
+          "tags": "budget, edit, monthly, carryover, overspend"
+        },
+        "balance": {
+          "title": "Balances by account type",
+          "summary": "Switch between checking, savings, investment, and cash balances.",
+          "tags": "balance, checking, savings, investment, cash, account"
+        },
+        "spending": {
+          "title": "Monthly spending summary",
+          "summary": "See total spending, remaining budget, and excluded items.",
+          "tags": "spending, expense, remaining, over budget, excluded"
+        },
+        "charts": {
+          "title": "Donut chart by category",
+          "summary": "Inspect spending share by category and tap slices for details.",
+          "tags": "chart, donut, donut chart, category, ratio, share"
+        },
+        "trend": {
+          "title": "Line chart & trends",
+          "summary": "Compare income and spending across periods and tap points for details.",
+          "tags": "line, line chart, trend, flow, income, period"
+        }
+      },
+      "subs": {
+        "overview": {
+          "title": "Why track fixed expenses",
+          "summary": "Manage subscriptions, installments, and bills in two easy ways.",
+          "tags": "fixed, subscription, installment, recurring, two ways"
+        },
+        "dueAndAlerts": {
+          "title": "Due this month & alerts",
+          "summary": "See upcoming charges and get reminders before billing dates.",
+          "tags": "due, upcoming, reminder, email, notification, skip"
+        },
+        "typesAndSchedule": {
+          "title": "Types and billing cycle",
+          "summary": "Pick subscription, installment, or fixed bill and set due dates.",
+          "tags": "type, subscription, installment, fixed bill, cycle, due date"
+        },
+        "promo": {
+          "title": "Promo and trial pricing",
+          "summary": "Track discounted periods, savings, and regular price renewals.",
+          "tags": "promo, promotion, discount, trial, savings, reminder"
+        },
+        "twoWays": {
+          "title": "Add from expense form",
+          "summary": "Switch an expense to a fixed bill or use automatic prompts.",
+          "tags": "expense form, switch, offer, prompt, two ways"
+        }
+      },
+      "stocks": {
+        "overview": {
+          "title": "Personal & shared stocks",
+          "summary": "Track investment portfolios separately by personal or shared ledger.",
+          "tags": "stocks, portfolio, personal, shared, ledger"
+        },
+        "brokerage": {
+          "title": "Add a brokerage account",
+          "summary": "Register your brokerage account first to organize holdings.",
+          "tags": "brokerage, account, add, cash, currency"
+        },
+        "addHolding": {
+          "title": "Add existing holdings",
+          "summary": "Enter stocks you already own with shares and average cost.",
+          "tags": "holdings, existing, add stock, shares, average price"
+        },
+        "buySell": {
+          "title": "Record buy and sell trades",
+          "summary": "Log new purchases or sales directly from the Stocks screen.",
+          "tags": "buy, sell, trade, order, cash"
+        },
+        "tickerAndAvg": {
+          "title": "Ticker search and avg cost",
+          "summary": "Search symbols, set purchase currency, shares, and avg price.",
+          "tags": "ticker, search, symbol, shares, average price, currency"
         }
       },
       "concepts": {
@@ -2100,6 +2216,104 @@
         "views": {
           "title": "Calendar, list and summary",
           "body": "Tap any day here to add an entry, use List to search and filter, or open Dashboard for monthly totals."
+        },
+        "camera": {
+          "title": "Scan receipts with AI",
+          "body": "Tap the camera button to scan a receipt or payment screenshot with AI. Details are filled in for you to review before saving."
+        },
+        "search": {
+          "title": "Search and filter list",
+          "body": "Search by merchant or note here to find past entries fast. You can also switch months or period filters from the controls above."
+        },
+        "alerts": {
+          "title": "Alerts and updates",
+          "body": "Open the bell icon anytime for upcoming alerts, activity history, and What's New updates. A red dot appears when something new arrives."
+        }
+      },
+      "dashboard": {
+        "budget": {
+          "title": "Monthly budget & editing",
+          "body": "Set a monthly budget here, or tap the Edit badge on this card anytime to update it. You can also choose whether last month's overspend carries over."
+        },
+        "balance": {
+          "title": "Account balances",
+          "body": "Switch between checking, savings, investment, and cash balances. Your default account always appears first, and the All tab lets you change display currency."
+        },
+        "spending": {
+          "title": "Monthly spending summary",
+          "body": "Track total spending and remaining budget for the month here. Tap the info icon to see which items like card repayments and settlements are excluded."
+        },
+        "charts": {
+          "title": "Donut chart: category share",
+          "body": "See spending broken down by category in the donut chart. Tap any slice to inspect the matching category entries right away."
+        },
+        "trend": {
+          "title": "Line chart: income & spend",
+          "body": "Compare income and spending across week, month, quarter, half-year, and year views. Tap any point on the line to see that period's spending details."
+        }
+      },
+      "subs": {
+        "why": {
+          "title": "Track fixed expenses",
+          "body": "Keep subscriptions, installments, and fixed bills organized here. You can add one directly with '+ Add' here or switch from the expense form."
+        },
+        "nav": {
+          "title": "Monthly fixed totals",
+          "body": "See your monthly subscription and installment totals at the top of Fixed Expenses. Totals update automatically as plans start, end, or change prices."
+        },
+        "due": {
+          "title": "Due this month & alerts",
+          "body": "Upcoming charges for the month appear here so you can review or skip a payment. Turn on reminders on any item to get alerts before it renews or ends."
+        },
+        "add": {
+          "title": "Method 1: add directly",
+          "body": "Method 1: tap '+ Add' in Fixed Expenses to register a subscription, installment, or fixed bill directly. Let's open the form to check the key options."
+        },
+        "kind": {
+          "title": "Pick the item type",
+          "body": "Choose Subscription for recurring services, Installment for multi-month payments, or Fixed bill for rent and utilities. Each option adapts the schedule fields below."
+        },
+        "fields": {
+          "title": "Cycle, dates and amount",
+          "body": "Set the name, billing cycle, next due date, and regular amount. For installments, enter the start date and total months to track remaining payments automatically."
+        },
+        "promo": {
+          "title": "Promo & trial prices",
+          "body": "Add a promo or free trial price with an end date so the app switches back to the regular price automatically. It also tracks how much you saved and can remind you before it ends."
+        },
+        "save": {
+          "title": "Where Save lives",
+          "body": "Press this button when registering a real fixed expense. Nothing is saved during the guide, so press Next to continue."
+        },
+        "offer": {
+          "title": "Method 2: from expense form",
+          "body": "Method 2: tap 'Register as recurring' right inside the expense form to switch immediately. Saving a subscription-category expense also prompts you automatically."
+        }
+      },
+      "stocks": {
+        "why": {
+          "title": "Track your stock portfolio",
+          "body": "Follow live valuations, yields, and cash across your brokerage accounts. Personal and shared ledgers keep their holdings completely separate."
+        },
+        "nav": {
+          "title": "Add a brokerage account",
+          "body": "Start by adding your brokerage account with the plus button here. Each account tracks its own currency, cash balance, and holdings."
+        },
+        "add": {
+          "title": "Add existing holdings",
+          "body": "Use '+ Add holding' to enter stocks you already own or scan a brokerage screenshot with AI. It records your shares and average cost without creating a new expense."
+        },
+        "trade": {
+          "title": "Record buy or sell trades",
+          "body": "Tap Buy/Sell whenever you make a new trade directly from Stocks. It logs the transaction and updates your shares, average price, and cash balance together."
+        },
+        "ticker": {
+          "title": "Search ticker and details",
+          "body": "Search by company name or ticker symbol, then enter your shares and average purchase price. The currency fills in automatically from the ticker and can be adjusted."
+        },
+        "save": {
+          "title": "Where Save lives",
+          "body": "Press this button when adding a real holding. Nothing is saved during the guide, so press Done to finish."
         }
       },
       "concepts": {

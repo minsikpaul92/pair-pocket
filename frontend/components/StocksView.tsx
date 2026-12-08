@@ -23,6 +23,7 @@ import OnboardingScreenshotScan from "@/components/OnboardingScreenshotScan";
 import { useAccountDefaults } from "@/lib/useAccountDefaults";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { isApiError, translateError } from "@/lib/errors";
+import { onSignal, signal } from "@/lib/tour/signals";
 import type { BankCountry } from "@/lib/banks";
 import {
   HOME_COUNTRY,
@@ -538,6 +539,7 @@ export default function StocksView({
         avg_price: parseFloat(priceInput),
         currency: selectedCurrency,
       });
+      signal("holdingSaved");
       setShowAddModal(false);
       resetAddForm();
       loadData();
@@ -630,6 +632,7 @@ export default function StocksView({
         if (ok === 0) {
           setAiHint(t("aiEmpty"));
         } else {
+          signal("holdingSaved");
           setAiHint(t("aiBatchSuccess", { count: ok }));
           setShowAddModal(false);
           resetAddForm();
@@ -893,6 +896,33 @@ export default function StocksView({
   useEscapeKey(() => setShowAddModal(false), showAddModal);
   useEscapeKey(() => setShowEditModal(false), showEditModal && Boolean(selectedHolding));
 
+  useEffect(() => {
+    const offOpen = onSignal("openStockModal", () => {
+      setSearchQuery("");
+      setSearchSuggestions([]);
+      setSelectedTicker("");
+      setSelectedName("");
+      setSharesInput("");
+      setPriceInput("");
+      setFormError(null);
+      setAiHint(null);
+      setShowEditModal(false);
+      setShowAccountRegister(false);
+      setEditingAccount(null);
+      setShowAddModal(true);
+    });
+    const offClose = onSignal("closeModals", () => {
+      setShowAddModal(false);
+      setShowEditModal(false);
+      setShowAccountRegister(false);
+      setEditingAccount(null);
+    });
+    return () => {
+      offOpen();
+      offClose();
+    };
+  }, []);
+
   return (
     <div className="space-y-4">
       {/* 1. Market Index Header (rotates indices + FX) */}
@@ -932,7 +962,10 @@ export default function StocksView({
               {t("performanceByAccount")}
             </h3>
             <button
+              type="button"
               onClick={() => setShowAccountRegister(true)}
+              data-tour="stocks-account"
+              aria-label={t("addAccount")}
               className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 hover:text-blue-500 dark:hover:text-blue-500 transition-colors"
               title={t("addAccount")}
             >
@@ -1100,7 +1133,10 @@ export default function StocksView({
       </div>
 
       {/* 3. My Investments Valuation Card */}
-      <div className="card-inset p-4 sm:p-5 relative overflow-hidden">
+      <div
+        data-tour="stocks-header"
+        className="card-inset p-4 sm:p-5 relative overflow-hidden"
+      >
         <div className="flex items-center justify-between mb-2 gap-2">
           <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 tracking-wider">
             {t("myInvestment")}
@@ -1295,6 +1331,7 @@ export default function StocksView({
             <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
+                data-tour="stocks-add"
                 onClick={() => {
                   resetAddForm();
                   setShowAddModal(true);
@@ -1307,6 +1344,7 @@ export default function StocksView({
               {onOpenStockTrade && (
                 <button
                   type="button"
+                  data-tour="stocks-trade"
                   onClick={() => {
                     const filteredAcc =
                       selectedAccountIdFilter !== "ALL"
@@ -1507,6 +1545,8 @@ export default function StocksView({
                 )}
               </div>
 
+              {/* Ticker Search, Currency, Shares and Avg Price */}
+              <div data-tour="stocks-ticker" className="space-y-4">
               {/* Ticker Search & Auto-complete */}
               <div className="relative">
                 <label className="mb-1.5 block text-xs font-bold text-gray-500 dark:text-gray-400">
@@ -1614,6 +1654,7 @@ export default function StocksView({
                   />
                 </div>
               </div>
+              </div>
 
               <div className="pt-2 flex gap-2">
                 <button
@@ -1626,6 +1667,7 @@ export default function StocksView({
                 <button
                   type="submit"
                   disabled={submitting}
+                  data-tour="stocks-save"
                   className="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-2.5 rounded-xl transition disabled:opacity-50"
                 >
                   {submitting ? t("submitting") : t("submitAdd")}

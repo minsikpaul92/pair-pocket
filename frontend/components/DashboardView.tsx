@@ -2,9 +2,11 @@
 
 import InfoTip from "@/components/InfoTip";
 import {
+  ChevronRight,
   CreditCard,
   GripVertical,
   Landmark,
+  Pencil,
   Plus,
   RefreshCw,
   Wallet,
@@ -850,7 +852,7 @@ export default function DashboardView({
 
   const cardNodes: Partial<Record<DashboardCardId, ReactNode>> = {
     balance: (
-      <section className="card-inset p-5">
+      <section data-tour="dashboard-balance" className="card-inset p-5">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
             {tDashboard("balance")}
@@ -916,55 +918,67 @@ export default function DashboardView({
         )}
       </section>
     ),
-    budget: (
-      <section
-        className={`card-inset h-full p-4 ${
-          budget.configured ? "cursor-pointer" : ""
-        }`}
-        onClick={budget.configured ? () => setShowBudgetModal(true) : undefined}
+    budget: budget.configured ? (
+      <button
+        type="button"
+        data-tour="dashboard-budget"
+        onClick={() => setShowBudgetModal(true)}
+        aria-label={tDashboard("budgetEditAria")}
+        className="card-inset group pressable flex h-full w-full flex-col items-stretch justify-start border border-transparent p-4 text-left transition-colors hover:border-blue-400/50 hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:border-blue-400/40 dark:hover:bg-blue-950/20"
       >
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="min-w-0 truncate text-xs font-medium text-gray-500 dark:text-gray-400">
+            {tDashboard("budget")}
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 transition-colors group-hover:bg-blue-100 dark:bg-blue-500/15 dark:text-blue-300 dark:group-hover:bg-blue-500/25">
+            <Pencil className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>{tDashboard("budgetEdit")}</span>
+            <ChevronRight className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
+          </span>
+        </div>
+        <p className="mt-1 text-xl font-bold tracking-tight tabular-nums text-gray-900 dark:text-white">
+          {fmt(budget.effective, budgetCurrency)}
+        </p>
+        {scope === "ALL" && budget.parts.length > 0 && (
+          <p className="mt-1 text-xs leading-snug tabular-nums text-gray-500 dark:text-gray-400">
+            {budget.parts
+              .map((p) => `${currencyFlag(p.currency)} ${fmt(p.amount, p.currency)}`)
+              .join(" · ")}
+          </p>
+        )}
+        {budget.carry > 0 && (
+          <p className="mt-1 text-xs leading-snug text-red-500">
+            {tDashboard("budgetCarry", {
+              base: fmt(budget.base, budgetCurrency),
+              over: fmt(budget.carry, budgetCurrency),
+            })}
+          </p>
+        )}
+        {budget.skipped && budget.overspend > 0 && (
+          <p className="mt-1 text-xs leading-snug text-gray-500 dark:text-gray-400">
+            {tDashboard("budgetCarrySkipped")}
+          </p>
+        )}
+      </button>
+    ) : (
+      <section data-tour="dashboard-budget" className="card-inset h-full p-4">
         <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
           {tDashboard("budget")}
         </p>
         <p className="mt-1 text-xl font-bold tracking-tight tabular-nums text-gray-900 dark:text-white">
-          {budget.configured ? fmt(budget.effective, budgetCurrency) : "\u2014"}
+          {"\u2014"}
         </p>
-        {!budget.configured ? (
-          <button
-            type="button"
-            onClick={() => setShowBudgetModal(true)}
-            className="mt-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
-          >
-            {tDashboard("budgetSet")}
-          </button>
-        ) : (
-          <>
-            {scope === "ALL" && budget.parts.length > 0 && (
-              <p className="mt-1 text-xs leading-snug tabular-nums text-gray-500 dark:text-gray-400">
-                {budget.parts
-                  .map((p) => `${currencyFlag(p.currency)} ${fmt(p.amount, p.currency)}`)
-                  .join(" · ")}
-              </p>
-            )}
-            {budget.carry > 0 && (
-              <p className="mt-1 text-xs leading-snug text-red-500">
-                {tDashboard("budgetCarry", {
-                  base: fmt(budget.base, budgetCurrency),
-                  over: fmt(budget.carry, budgetCurrency),
-                })}
-              </p>
-            )}
-            {budget.skipped && budget.overspend > 0 && (
-              <p className="mt-1 text-xs leading-snug text-gray-500 dark:text-gray-400">
-                {tDashboard("budgetCarrySkipped")}
-              </p>
-            )}
-          </>
-        )}
+        <button
+          type="button"
+          onClick={() => setShowBudgetModal(true)}
+          className="mt-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+        >
+          {tDashboard("budgetSet")}
+        </button>
       </section>
     ),
     spent: (
-      <section className="card-inset h-full p-4">
+      <section data-tour="dashboard-spending" className="card-inset h-full p-4">
         <p className="flex items-center gap-1 text-xs font-medium text-gray-500 dark:text-gray-400">
           {tDashboard("expense")}
           <InfoTip label={tDashboard("expenseInfoLabel")} icon="info">
@@ -1012,7 +1026,7 @@ export default function DashboardView({
       </section>
     ),
     expenseRatio: (
-      <div id="expense-ratio-section">
+      <div id="expense-ratio-section" data-tour="dashboard-charts">
         <DashboardAnalytics
           part="expense"
           month={month}
@@ -1087,7 +1101,7 @@ export default function DashboardView({
       </ListCard>
     ),
     netWorth: (
-      <section className="card-inset p-5">
+      <section data-tour="dashboard-balance" className="card-inset p-5">
         <div className="flex items-center justify-between gap-2 pr-4">
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
             {tDashboard("netWorth")}
@@ -1209,7 +1223,8 @@ export default function DashboardView({
       </div>
     ),
     trend: (
-      <DashboardAnalytics
+      <div data-tour="dashboard-charts">
+        <DashboardAnalytics
           part="trend"
           month={month}
           version={version}
@@ -1223,6 +1238,7 @@ export default function DashboardView({
           excludeCategories={excluded}
           onCategoryClick={onNavigateToList}
         />
+      </div>
     ),
     cards: (
       <section className="card-inset p-4">

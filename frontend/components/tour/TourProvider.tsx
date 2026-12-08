@@ -15,7 +15,7 @@ import {
 } from "react";
 
 import type { TutorialModuleId } from "@/lib/api";
-import { onSignal } from "@/lib/tour/signals";
+import { onSignal, signal, signalDashboardChartView } from "@/lib/tour/signals";
 import {
   DEFAULT_TOUR_CONTEXT,
   getTour,
@@ -271,8 +271,18 @@ export default function TourProvider({
     onBeforeStepSetup?.(current);
     for (const item of current.setup ?? []) {
       const handler = setup[item.action] as ((s: TourSetup) => void) | undefined;
-      if (handler) handler(item);
-      else if (process.env.NODE_ENV !== "production") {
+      if (handler) {
+        handler(item);
+        if (item.action === "closeModals") signal("closeModals");
+      } else if (item.action === "setDashboardChartView") {
+        signalDashboardChartView(item.chartView);
+      } else if (
+        item.action === "openSubModal" ||
+        item.action === "openStockModal" ||
+        item.action === "closeModals"
+      ) {
+        signal(item.action);
+      } else if (process.env.NODE_ENV !== "production") {
         console.warn(`[tour] no handler for setup "${item.action}" (${current.id})`);
       }
     }

@@ -49,6 +49,7 @@ import {
   loadChartRules,
 } from "@/lib/chart-transactions";
 import { addDays, addMonths, dayKey, monthKey, weekStart } from "@/lib/date";
+import { onDashboardChartViewSignal } from "@/lib/tour/signals";
 import { trendBuckets } from "@/lib/trend-buckets";
 
 /**
@@ -540,6 +541,10 @@ export default function DashboardAnalytics({
   const [flow, setFlow] = useState<FlowPoint[]>([]);
   const [flowLoading, setFlowLoading] = useState(true);
   const [chartView, setChartView] = useState<"donut" | "line">("donut");
+  useEffect(() => {
+    if (!showExpense) return;
+    return onDashboardChartViewSignal((nextView) => setChartView(nextView));
+  }, [showExpense]);
   const [flowSeries, setFlowSeries] = useState<"expense" | "income">("expense");
   const [flowSelected, setFlowSelected] = useState<number | null>(null);
   // Transactions of the tapped line point; they feed the row hover card and the sub-category popover.

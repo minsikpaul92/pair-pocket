@@ -263,6 +263,7 @@ export default function FloatingActionStack({
         onClick={onCamera}
         disabled={cameraBusy}
         aria-label={cameraLabel}
+        data-tour="fab-camera"
         className={`glass-fab glass-fab-primary ${expanded ? appear : "max-md:hidden"}`}
       >
         {cameraBusy && cameraBusyIcon ? (

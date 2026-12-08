@@ -50,6 +50,7 @@ import { dayKey, parseDate } from "@/lib/date";
 import { useAccountDefaults } from "@/lib/useAccountDefaults";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { translateError } from "@/lib/errors";
+import { signal } from "@/lib/tour/signals";
 import {
   formatSubscriptionDate,
   translateBillingCycle,
@@ -659,6 +660,7 @@ export default function SubscriptionRegisterModal({
       } else {
         await createSubscription(payload);
       }
+      signal("subSaved");
       onSaved();
     } catch (err) {
       setError(translateError(err, tErrors, editing ? "updateSubscription" : "saveSubscription"));
@@ -792,7 +794,10 @@ export default function SubscriptionRegisterModal({
             <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
               {t("typeLabel")}
             </label>
-            <div className="flex gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 p-1">
+            <div
+              data-tour="subs-kind"
+              className="flex gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 p-1"
+            >
               {[
                 { key: "subscription", label: t("sourceSubscription") },
                 { key: "installment", label: t("sourceInstallment") },
@@ -843,6 +848,7 @@ export default function SubscriptionRegisterModal({
             </div>
           </div>
 
+          <div data-tour="subs-fields" className="space-y-4">
           {subType !== "installment" && (
             <div>
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -1031,6 +1037,7 @@ export default function SubscriptionRegisterModal({
               )}
             </>
           )}
+          </div>
 
           {useButtonPickers ? (
             <CategoryButtonFlow
@@ -1330,7 +1337,10 @@ export default function SubscriptionRegisterModal({
                   locale={locale}
                 />
               </div>
-              <label className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 px-3 py-2.5 cursor-pointer">
+              <label
+                data-tour="subs-notify"
+                className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 px-3 py-2.5 cursor-pointer"
+              >
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-gray-800 dark:text-gray-100">
                     {t("endReminder")}
@@ -1371,6 +1381,7 @@ export default function SubscriptionRegisterModal({
             </div>
           </div>
 
+          <div data-tour="subs-promo" className="space-y-4">
           <div>
             <button
               type="button"
@@ -1436,6 +1447,7 @@ export default function SubscriptionRegisterModal({
                 </p>
               </div>
               <label
+                data-tour="subs-notify"
                 className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 ${
                   promoEndDate
                     ? "bg-emerald-50/80 dark:bg-emerald-500/10 cursor-pointer"
@@ -1473,6 +1485,7 @@ export default function SubscriptionRegisterModal({
               </label>
             </>
           )}
+          </div>
 
           {error && <p className="text-sm text-red-500" role="alert">{error}</p>}
 
@@ -1511,6 +1524,7 @@ export default function SubscriptionRegisterModal({
             <button
               type="submit"
               disabled={submitting || deleting}
+              data-tour="subs-save"
               className="flex-1 btn-primary disabled:opacity-50"
             >
               {submitting

@@ -4,8 +4,11 @@ import type { AccountType, LedgerScope, TutorialModuleId } from "@/lib/api";
 import type { TourSignal } from "./signals";
 import { conceptsTour } from "./modules/concepts";
 import { countryTour } from "./modules/country";
+import { dashboardTour } from "./modules/dashboard";
 import { partnerTour } from "./modules/partner";
 import { settingsTour } from "./modules/settings";
+import { stocksTour } from "./modules/stocks";
+import { subsTour } from "./modules/subs";
 
 /**
  * Module ids. Must match `TUTORIAL_MODULE_IDS` in
@@ -180,6 +183,31 @@ const basics: TourModule = {
       setup: [{ action: "closeModals" }, { action: "openView", view: "calendar" }],
       advanceOn: "next",
     },
+    {
+      id: "basics.camera",
+      target: "fab-camera",
+      setup: [
+        { action: "closeModals" },
+        { action: "openView", view: "calendar" },
+        { action: "expandFab" },
+      ],
+      advanceOn: "next",
+      allowInteraction: false,
+    },
+    {
+      id: "basics.search",
+      target: "list-search",
+      setup: [{ action: "closeModals" }, { action: "openView", view: "list" }],
+      advanceOn: "next",
+      allowInteraction: false,
+    },
+    {
+      id: "basics.alerts",
+      target: "nav-notifications",
+      setup: [{ action: "closeModals" }, { action: "openView", view: "calendar" }],
+      advanceOn: "next",
+      allowInteraction: false,
+    },
   ],
   topics: [
     { id: "nav", stepId: "basics.nav" },
@@ -187,12 +215,18 @@ const basics: TourModule = {
     { id: "add", stepId: "basics.add" },
     { id: "details", stepId: "basics.type" },
     { id: "saveAndViews", stepId: "basics.save" },
+    { id: "camera", stepId: "basics.camera" },
+    { id: "search", stepId: "basics.search" },
+    { id: "alerts", stepId: "basics.alerts" },
   ],
 };
 
 export const TOURS: Partial<Record<TutorialModuleId, TourModule>> = {
   basics,
+  dashboard: dashboardTour,
   concepts: conceptsTour,
+  subs: subsTour,
+  stocks: stocksTour,
   partner: partnerTour,
   country: countryTour,
   settings: settingsTour,
