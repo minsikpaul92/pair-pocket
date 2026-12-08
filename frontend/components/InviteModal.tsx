@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import { dayKey } from "@/lib/date";
 import { translateError } from "@/lib/errors";
+import { signal } from "@/lib/tour/signals";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 
 interface Props {
@@ -78,6 +79,7 @@ export default function InviteModal({ onClose, onLinked, onUnlinked }: Props) {
     setCopied(false);
     try {
       const created = await createInvitation(email.trim(), dayKey(sharedStart));
+      signal("inviteCreated");
       if (created.email_sent) {
         setSuccess(t("sent"));
         setManualUrl(null);
@@ -230,7 +232,7 @@ export default function InviteModal({ onClose, onLinked, onUnlinked }: Props) {
               </div>
             )}
 
-            <form onSubmit={handleInvite} className="space-y-3">
+            <form data-tour="invite-form" onSubmit={handleInvite} className="space-y-3">
               <label className="block space-y-1.5">
                 <span className="text-xs font-medium text-gray-600 dark:text-gray-400">
                   {t("emailLabel")}
@@ -259,6 +261,7 @@ export default function InviteModal({ onClose, onLinked, onUnlinked }: Props) {
               </div>
               <button
                 type="submit"
+                data-tour="invite-send"
                 disabled={submitting || !email.trim()}
                 className="w-full bg-blue-500 hover:bg-blue-600 active:bg-blue-700 disabled:opacity-50 text-white font-semibold rounded-xl px-4 py-3 transition-colors"
               >

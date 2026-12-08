@@ -19,6 +19,7 @@ WINDOW_HOUR = 3600
 WINDOW_DAY = 86400
 
 BUCKET_INVITES_PER_DAY = "invites_per_day"
+BUCKET_FEEDBACK_PER_DAY = "feedback_per_day"
 BUCKET_AI_PER_MINUTE = "ai_per_minute"
 BUCKET_UPLOADS_PER_HOUR = "uploads_per_hour"
 
@@ -200,6 +201,22 @@ async def enforce_invite_limit(
         user_id=user_id,
         bucket=BUCKET_INVITES_PER_DAY,
         limit=settings.rate_limit_invites_per_day,
+        window_seconds=WINDOW_DAY,
+        cost=1,
+    )
+
+
+async def enforce_feedback_limit(
+    db: AsyncIOMotorDatabase,
+    user_id: str,
+) -> None:
+    """Enforce the per-day feedback/bug report cap."""
+    settings = get_settings()
+    await enforce_rate_limit(
+        db,
+        user_id=user_id,
+        bucket=BUCKET_FEEDBACK_PER_DAY,
+        limit=settings.rate_limit_feedback_per_day,
         window_seconds=WINDOW_DAY,
         cost=1,
     )

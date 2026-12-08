@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type WheelEvent as ReactWheelEvent,
+} from "react";
 import { useTranslations } from "next-intl";
 import {
   CheckCircle2,
@@ -15,13 +22,21 @@ import {
 } from "lucide-react";
 
 import type { TutorialModuleId, TutorialProgress } from "@/lib/api";
-import { getAvailableTours, type TourModule, type TourTopic } from "@/lib/tour/steps";
+import {
+  DEFAULT_TOUR_CONTEXT,
+  getAvailableTours,
+  getVisibleSteps,
+  type TourModule,
+  type TourRuntimeContext,
+  type TourTopic,
+} from "@/lib/tour/steps";
 import type { TourStartOptions } from "@/components/tour/TourProvider";
 
 type HubTab = "all" | TutorialModuleId;
 
 interface Props {
   progress: TutorialProgress;
+  context?: TourRuntimeContext;
   onStartTour: (tourId: TutorialModuleId, options?: TourStartOptions) => void;
   onResetProgress: () => Promise<void>;
   /** Incremented by the host when returning from a tour to auto-expand the hub. */
@@ -64,6 +79,7 @@ function matchesTokens(haystack: string, tokens: string[]): boolean {
  */
 export default function TutorialSettingsCard({
   progress,
+  context = DEFAULT_TOUR_CONTEXT,
   onStartTour,
   onResetProgress,
   openSignal = 0,
@@ -72,6 +88,9 @@ export default function TutorialSettingsCard({
   const tTutorial = useTranslations("tutorial");
 
   const sectionRef = useRef<HTMLElement>(null);
+  const tablistRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
+  const [draggingTabs, setDraggingTabs] = useState(false);
   const [expanded, setExpanded] = useState(openSignal > 0);
   const [seenOpenSignal, setSeenOpenSignal] = useState(openSignal);
   if (openSignal !== seenOpenSignal) {
@@ -95,8 +114,15 @@ export default function TutorialSettingsCard({
   }, [openSignal]);
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<HubTab>("all");
+  const [expandedModules, setExpandedModules] = useState<
+    Partial<Record<TutorialModuleId, boolean>>
+  >({});
   const [resetting, setResetting] = useState(false);
   const [resetNotice, setResetNotice] = useState<"done" | "error" | null>(null);
+
+  function toggleModuleTopics(id: TutorialModuleId) {
+    setExpandedModules((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
 
   const completedSet = useMemo(
     () => new Set<TutorialModuleId>(progress.completed),
@@ -202,21 +228,73 @@ export default function TutorialSettingsCard({
     }
   }
 
+  function handleTabsMouseDown(event: ReactMouseEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    const el = tablistRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    dragRef.current = {
+      active: true,
+      startX: event.clientX,
+      startScrollLeft: el.scrollLeft,
+      moved: false,
+    };
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      if (!dragRef.current.active) return;
+      const dx = moveEvent.clientX - dragRef.current.startX;
+      if (!dragRef.current.moved && Math.abs(dx) > 4) {
+        dragRef.current.moved = true;
+        setDraggingTabs(true);
+      }
+      if (dragRef.current.moved) {
+        el.scrollLeft = dragRef.current.startScrollLeft - dx;
+      }
+    };
+
+    const onMouseUp = () => {
+      dragRef.current.active = false;
+      setDraggingTabs(false);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+  }
+
+  function handleTabsClickCapture(event: ReactMouseEvent<HTMLDivElement>) {
+    if (!dragRef.current.moved) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dragRef.current.moved = false;
+  }
+
+  function handleTabsWheel(event: ReactWheelEvent<HTMLDivElement>) {
+    const el = tablistRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+      el.scrollLeft += event.deltaY;
+    }
+  }
+
   return (
     <section ref={sectionRef} id="settings-tutorial-hub" className="card-inset scroll-mt-24 p-5">
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
-        className={`w-full text-left space-y-1.5 rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-          expanded ? "border-b border-gray-100 pb-3 dark:border-white/[0.08]" : ""
-        }`}
+        className="w-full text-left space-y-1.5 rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
       >
         <div className="flex flex-wrap items-center gap-2">
           <Compass className="h-5 w-5 shrink-0 text-blue-500" aria-hidden="true" />
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">
             {tSettings("tutorialTitle")}
           </h2>
+          {!expanded && (
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-blue-200/80 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300">
+              {tSettings("tutorialClickHint")}
+            </span>
+          )}
           <span
             className={`ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
               allCompleted
@@ -240,7 +318,7 @@ export default function TutorialSettingsCard({
       </button>
 
       {expanded && (
-      <div className="mt-4 space-y-4">
+      <div className="mt-3 space-y-4 border-t border-gray-100 pt-4 dark:border-white/[0.08]">
       {/* Search field */}
       <div className="relative">
         <Search
@@ -268,18 +346,24 @@ export default function TutorialSettingsCard({
         )}
       </div>
 
-      {/* Sub-tabs: All + each registered module */}
+      {/* Sub-tabs: All + each registered module (mouse drag & wheel scrollable on desktop) */}
       <div
+        ref={tablistRef}
         role="tablist"
         aria-label={tSettings("tutorialTabsLabel")}
-        className="seg-track flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        onMouseDown={handleTabsMouseDown}
+        onClickCapture={handleTabsClickCapture}
+        onWheel={handleTabsWheel}
+        className={`seg-track flex items-center gap-1 overflow-x-auto select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+          draggingTabs ? "cursor-grabbing" : "cursor-grab"
+        }`}
       >
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === "all"}
           onClick={() => setActiveTab("all")}
-          className={`pressable inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
+          className={`pressable inline-flex min-h-9 flex-1 min-w-fit items-center justify-center whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
             activeTab === "all" ? "seg-thumb" : "seg-item"
           }`}
         >
@@ -295,7 +379,7 @@ export default function TutorialSettingsCard({
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveTab(entry.mod.id)}
-              className={`pressable inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
+              className={`pressable inline-flex min-h-9 flex-1 min-w-fit items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
                 isSelected ? "seg-thumb" : "seg-item"
               }`}
             >
@@ -350,6 +434,13 @@ export default function TutorialSettingsCard({
         <div className="space-y-3">
           {visibleModules.map(({ entry, topics }) => {
             const isDone = completedSet.has(entry.mod.id);
+            const stepCount = getVisibleSteps(entry.mod, context).length;
+            const showTopicsToggle =
+              activeTab === "all" && !searchActive && topics.length > 0;
+            const isTopicsExpanded =
+              activeTab !== "all" ||
+              searchActive ||
+              Boolean(expandedModules[entry.mod.id]);
             return (
               <div
                 key={entry.mod.id}
@@ -363,7 +454,7 @@ export default function TutorialSettingsCard({
                       </h3>
                       <span className="shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-gray-500 dark:text-gray-400">
                         {tSettings("tutorialStepCount", {
-                          count: entry.mod.steps.length,
+                          count: stepCount,
                         })}
                       </span>
                       {isDone && (
@@ -376,6 +467,26 @@ export default function TutorialSettingsCard({
                     <p className="text-xs leading-relaxed text-gray-600 dark:text-gray-400">
                       {entry.summary}
                     </p>
+                    {showTopicsToggle && (
+                      <button
+                        type="button"
+                        aria-expanded={isTopicsExpanded}
+                        onClick={() => toggleModuleTopics(entry.mod.id)}
+                        className="pressable -ml-2 -mb-1.5 inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-control-sm px-2 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
+                      >
+                        <span>
+                          {tSettings("tutorialTopicCount", {
+                            count: topics.length,
+                          })}
+                        </span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                            isTopicsExpanded ? "rotate-180" : ""
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -397,7 +508,7 @@ export default function TutorialSettingsCard({
                   </button>
                 </div>
 
-                {topics.length > 0 && (
+                {topics.length > 0 && isTopicsExpanded && (
                   <ul className="divide-y divide-gray-100 border-t border-gray-200/70 bg-white dark:divide-white/[0.08] dark:border-white/[0.08] dark:bg-gray-800/70">
                     {topics.map((item) => (
                       <li key={item.topic.id}>

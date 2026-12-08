@@ -48,11 +48,13 @@ LEGACY_LOCALE_COUNTRIES: dict[str, str] = {"ko": AccountCountry.KR.value}
 # Tutorial modules, in display order. The client sends these ids back as-is.
 TUTORIAL_MODULE_IDS: tuple[str, ...] = (
     "basics",
+    "dashboard",
     "concepts",
     "subs",
     "stocks",
     "partner",
     "country",
+    "settings",
 )
 TUTORIAL_MAX_WHATS_NEW = 100
 TUTORIAL_MAX_ID_LENGTH = 64

@@ -64,8 +64,18 @@ import TourProvider, {
   type TourStartOptions,
 } from "@/components/tour/TourProvider";
 import TutorialOfferCard from "@/components/tour/TutorialOfferCard";
-import { signal, signalEntryType } from "@/lib/tour/signals";
-import type { TourEntryType } from "@/lib/tour/steps";
+import {
+  signal,
+  signalDashboardChartView,
+  signalEntryType,
+  signalListTab,
+  signalMoveKind,
+} from "@/lib/tour/signals";
+import type {
+  TourEntryType,
+  TourListTab,
+  TourMoveKind,
+} from "@/lib/tour/steps";
 import {
   clearFirstUseTours,
   DEFAULT_TUTORIAL_PROGRESS,
@@ -90,6 +100,7 @@ import {
   Transaction,
   TutorialModuleId,
   TutorialProgress,
+  effectiveExpenseAmount,
   fetchAllPendingOccurrences,
   fetchAllTransactions,
   fetchCategoryPresets,
@@ -101,6 +112,7 @@ import {
   fetchTransactions,
   fetchUnreadNotificationCount,
   fetchUserSettings,
+  isNonCashflowTransaction,
   preferredLocalesList,
   saveTutorialProgress,
   signOut,
@@ -118,6 +130,10 @@ import {
   loadChartRules,
 } from "@/lib/chart-transactions";
 import { Toaster } from "@/components/ui/toast";
+import {
+  canonicalizeCategory,
+  canonicalizeSubCategory,
+} from "@/lib/category-i18n";
 import { addMonths, dayKey, isoDayKey, monthKey, monthLabel, monthRangeLabel, parseDate, scanDate } from "@/lib/date";
 import { translateError } from "@/lib/errors";
 import { formatSubscriptionDate } from "@/lib/subscription-i18n";
@@ -203,6 +219,7 @@ const SCOPE_KEY = "pairpocket.scope";
 const SETTINGS_TAB_KEY = "pairpocket.settingsTab";
 
 const REMEMBERED_SCOPES: LedgerScope[] = ["ALL", "CAD", "KRW"];
+const TOUR_SAMPLE_EXPENSE_ID = "__tour_sample_expense__";
 
 function readStored(key: string): string | null {
   try {
@@ -254,7 +271,7 @@ export default function AppShell({ user, onLogout }: Props) {
   const [previousView, setPreviousView] = useState<View>("calendar");
   const [unreadCount, setUnreadCount] = useState(0);
   const [whatsNewUnseen, setWhatsNewUnseen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>("accounts");
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("app");
   const [enabledCountries, setEnabledCountries] = useState<BankCountry[]>([
     HOME_COUNTRY,
   ]);
@@ -321,11 +338,24 @@ export default function AppShell({ user, onLogout }: Props) {
     useState(false);
   const [tourActive, setTourActive] = useState(false);
   const tourActiveRef = useRef(false);
-  const handleTourActiveChange = useCallback((active: boolean) => {
-    tourActiveRef.current = active;
-    setTourActive(active);
-  }, []);
+  const [tourPreview, setTourPreview] = useState<{
+    partner?: boolean;
+    multiCountry?: boolean;
+  }>({});
   const [tourEntryType, setTourEntryType] = useState<TourEntryType | null>(null);
+  const [tourMoveKind, setTourMoveKind] = useState<TourMoveKind | null>(null);
+  const [tourListTab, setTourListTab] = useState<TourListTab | null>(null);
+  const [tourSampleExpenseOpen, setTourSampleExpenseOpen] = useState(false);
+  const tourSampleExpenseOpenRef = useRef(false);
+  const newEntryModalOpenRef = useRef(false);
+  const showPartnerToggle = hasPartner || Boolean(tourPreview.partner);
+  const headerLedgers = useMemo(
+    () =>
+      tourPreview.multiCountry
+        ? LEDGERS.filter((l) => !(countryOnly && l.scope === "ALL"))
+        : visibleLedgers,
+    [tourPreview.multiCountry, countryOnly, visibleLedgers]
+  );
   const [tutorialOpenSignal, setTutorialOpenSignal] = useState(0);
   const [month, setMonth] = useState<Date>(() => {
     const now = new Date();
@@ -818,10 +848,13 @@ export default function AppShell({ user, onLogout }: Props) {
       .catch(() => null);
   }
 
-  function openView(next: View) {
+  function openView(next: View, opts?: { triggerFirstUse?: boolean }) {
     if (next === "settings") {
       if (view !== "settings") setPreviousView(view);
       setView("settings");
+      if (opts?.triggerFirstUse !== false && settingsTab === "partner") {
+        maybeStartFirstUseTour("partner-open", "partner");
+      }
       return;
     }
     if (next === "list") {
@@ -830,10 +863,27 @@ export default function AppShell({ user, onLogout }: Props) {
       setFromExpenseChart(false);
       setListPeriod(null);
       setListRangeMode("month");
+      setTourListTab(null);
       setListKey((k) => k + 1);
       bumpVersion();
     }
     setView(next);
+    if (opts?.triggerFirstUse !== false) {
+      if (next === "subscriptions") {
+        maybeStartFirstUseTour("subs-view", "subs");
+      } else if (next === "stocks") {
+        maybeStartFirstUseTour("stocks-view", "stocks");
+      } else if (next === "dashboard") {
+        maybeStartFirstUseTour("dashboard-view", "dashboard");
+      }
+    }
+  }
+
+  function handleSettingsTabChange(nextTab: SettingsTab) {
+    setSettingsTab(nextTab);
+    if (nextTab === "partner") {
+      maybeStartFirstUseTour("partner-open", "partner");
+    }
   }
 
   useEffect(() => {
@@ -929,6 +979,7 @@ export default function AppShell({ user, onLogout }: Props) {
 
   function handleInvite() {
     setInviteOpen(true);
+    maybeStartFirstUseTour("partner-open", "partner");
   }
 
   function handleInviteLinked() {
@@ -984,6 +1035,9 @@ export default function AppShell({ user, onLogout }: Props) {
   }
 
   function handleSaved() {
+    newEntryModalOpenRef.current = false;
+    tourSampleExpenseOpenRef.current = false;
+    setTourSampleExpenseOpen(false);
     setModalDate(null);
     setEditingTransaction(null);
     setSettleExpense(null);
@@ -992,11 +1046,15 @@ export default function AppShell({ user, onLogout }: Props) {
     setParsedData(null);
     setExpenseReturnDraft(null);
     setTourEntryType(null);
+    setTourMoveKind(null);
     bumpVersion();
     signal("txSaved");
   }
 
   function closeModal() {
+    newEntryModalOpenRef.current = false;
+    tourSampleExpenseOpenRef.current = false;
+    setTourSampleExpenseOpen(false);
     setModalDate(null);
     setEditingTransaction(null);
     setSettleExpense(null);
@@ -1005,6 +1063,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setParsedData(null);
     setExpenseReturnDraft(null);
     setTourEntryType(null);
+    setTourMoveKind(null);
   }
 
   const [subscriptionOffer, setSubscriptionOffer] = useState<SubscriptionDraft[]>([]);
@@ -1042,12 +1101,16 @@ export default function AppShell({ user, onLogout }: Props) {
   }
 
   function openModal(date: Date, opts?: { triggerFirstUse?: boolean }) {
+    newEntryModalOpenRef.current = true;
+    tourSampleExpenseOpenRef.current = false;
+    setTourSampleExpenseOpen(false);
     setSettleExpense(null);
     setRefundExpense(null);
     setStockTradeInitial(null);
     setEditingTransaction(null);
     setExpenseReturnDraft(null);
     setTourEntryType(null);
+    setTourMoveKind(null);
     setModalDate(date);
     setModalCurrency(resolveScopeCurrency(scope, defaultUserCurrency));
     if (opts?.triggerFirstUse !== false) {
@@ -1109,6 +1172,9 @@ export default function AppShell({ user, onLogout }: Props) {
   }
 
   function openEdit(tx: Transaction) {
+    newEntryModalOpenRef.current = false;
+    tourSampleExpenseOpenRef.current = false;
+    setTourSampleExpenseOpen(false);
     setSettleExpense(null);
     setRefundExpense(null);
     setStockTradeInitial(null);
@@ -1157,6 +1223,27 @@ export default function AppShell({ user, onLogout }: Props) {
     writeCachedTutorialProgress(synced);
   }, []);
 
+  const handleTourActiveChange = useCallback((active: boolean) => {
+    tourActiveRef.current = active;
+    setTourActive(active);
+    if (!active) {
+      setTourPreview({});
+      setTourMoveKind(null);
+      setTourListTab(null);
+      if (tourSampleExpenseOpenRef.current) {
+        tourSampleExpenseOpenRef.current = false;
+        newEntryModalOpenRef.current = false;
+        setTourSampleExpenseOpen(false);
+        setModalDate(null);
+        setEditingTransaction(null);
+      }
+    }
+  }, []);
+
+  const handleBeforeStepSetup = useCallback(() => {
+    setTourPreview({});
+  }, []);
+
   const handleTourComplete = useCallback(
     (moduleId: TutorialModuleId) => {
       const next = mergeCompletedModule(tutorialProgressRef.current, moduleId);
@@ -1192,8 +1279,9 @@ export default function AppShell({ user, onLogout }: Props) {
     if (tourActiveRef.current) return;
     if (tutorialProgressRef.current.completed.includes(moduleId)) return;
     if (hasSeenFirstUseTour(currentUser.id, triggerId)) return;
-    markFirstUseTourSeen(currentUser.id, triggerId);
-    tourRef.current?.start(moduleId, { stepId });
+    if (tourRef.current?.start(moduleId, { stepId })) {
+      markFirstUseTourSeen(currentUser.id, triggerId);
+    }
   }
 
   const handleTourReturn = useCallback((returnTo: TourReturnTo) => {
@@ -1202,7 +1290,7 @@ export default function AppShell({ user, onLogout }: Props) {
     setInviteOpen(false);
     setScanQueueOpen(false);
     if (isView(returnTo.view)) {
-      openView(returnTo.view);
+      openView(returnTo.view, { triggerFirstUse: false });
       if (
         returnTo.view === "settings" &&
         returnTo.tab &&
@@ -1241,7 +1329,7 @@ export default function AppShell({ user, onLogout }: Props) {
 
   // What a tour step may ask the app to do before it is shown.
   const tourSetup: TourSetupHandlers = {
-    openView: ({ view: next }) => openView(next),
+    openView: ({ view: next }) => openView(next, { triggerFirstUse: false }),
     setAccountType: ({ accountType: next }) => {
       if (next === "shared" && !currentUser.shared_group_id) return;
       setAccountType(next);
@@ -1250,17 +1338,88 @@ export default function AppShell({ user, onLogout }: Props) {
       if (enabledScopes.includes(next)) setScope(next);
     },
     openSettingsTab: ({ tab }) => {
-      openView("settings");
+      openView("settings", { triggerFirstUse: false });
       setSettingsTab(tab);
     },
     expandFab: () => signal("expandFab"),
     openEntryModal: () => {
-      if (!modalDate) openModal(new Date(), { triggerFirstUse: false });
+      if (!newEntryModalOpenRef.current) {
+        openModal(new Date(), { triggerFirstUse: false });
+      }
     },
     setEntryType: ({ entryType }) => {
       setTourEntryType(entryType);
+      if (entryType !== "move") setTourMoveKind(null);
       signalEntryType(entryType);
     },
+    setMoveKind: ({ kind }) => {
+      setTourEntryType("move");
+      setTourMoveKind(kind);
+      signalMoveKind(kind);
+    },
+    setListTab: ({ tab }) => {
+      setTourListTab(tab);
+      signalListTab(tab);
+    },
+    setDashboardChartView: ({ chartView }) =>
+      signalDashboardChartView(chartView),
+    openSampleExpenseForTour: () => {
+      const realExpense = transactions.find(
+        (tx) =>
+          tx.type === "expense" &&
+          !tx.pair_kind &&
+          !tx.is_stock_trade &&
+          !isNonCashflowTransaction(tx) &&
+          effectiveExpenseAmount(tx) > 0
+      );
+      const sample: Transaction = realExpense ?? {
+        id: TOUR_SAMPLE_EXPENSE_ID,
+        type: "expense",
+        amount: 100,
+        currency: defaultUserCurrency,
+        category: canonicalizeCategory("Food"),
+        sub_category: canonicalizeSubCategory("Dining / delivery"),
+        merchant: "Sample Cafe",
+        institution: null,
+        settles_expense_id: null,
+        owner_id: currentUser.id,
+        date: new Date().toISOString().slice(0, 10),
+        account_type: accountType,
+        settled_amount: 0,
+        refunded_amount: 0,
+      };
+      newEntryModalOpenRef.current = false;
+      tourSampleExpenseOpenRef.current = true;
+      setTourSampleExpenseOpen(true);
+      setDirectSubscriptionDraft(null);
+      setInviteOpen(false);
+      setScanQueueOpen(false);
+      setSettleExpense(null);
+      setRefundExpense(null);
+      setStockTradeInitial(null);
+      setExpenseReturnDraft(null);
+      setTourEntryType(null);
+      setTourMoveKind(null);
+      setEditingTransaction(sample);
+      setModalCurrency(sample.currency);
+      setModalDate(parseDate(sample.date));
+    },
+    openInviteModal: () => {
+      closeModal();
+      setDirectSubscriptionDraft(null);
+      setScanQueueOpen(false);
+      setInviteOpen(true);
+      signal("openInviteModal");
+    },
+    openSubModal: () => signal("openSubModal"),
+    openStockModal: () => signal("openStockModal"),
+    previewPartner: ({ enabled }) =>
+      setTourPreview((prev) => ({ ...prev, partner: enabled || undefined })),
+    previewMultiCountry: ({ enabled }) =>
+      setTourPreview((prev) => ({
+        ...prev,
+        multiCountry: enabled || undefined,
+      })),
     closeModals: () => {
       closeModal();
       setDirectSubscriptionDraft(null);
@@ -1274,7 +1433,11 @@ export default function AppShell({ user, onLogout }: Props) {
       ? "nav-dashboard"
       : id === "list"
         ? "nav-list"
-        : undefined;
+        : id === "subscriptions"
+          ? "nav-subs"
+          : id === "stocks"
+            ? "nav-stocks"
+            : undefined;
 
   const showTutorialOffer =
     settingsLoaded &&
@@ -1389,6 +1552,7 @@ export default function AppShell({ user, onLogout }: Props) {
           {partner ? (
             <button
               type="button"
+              data-tour="nav-partner"
               onClick={handleInvite}
               title={navCollapsed ? partner.name : undefined}
               className={`pressable w-full flex items-center gap-2 rounded-control py-2 text-sm font-medium text-gray-600 dark:text-gray-300 ${
@@ -1420,6 +1584,7 @@ export default function AppShell({ user, onLogout }: Props) {
           ) : (
             <button
               type="button"
+              data-tour="nav-partner"
               onClick={handleInvite}
               title={navCollapsed ? tNav("invite") : undefined}
               className={`pressable w-full flex items-center gap-3 rounded-control py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 ${
@@ -1477,7 +1642,7 @@ export default function AppShell({ user, onLogout }: Props) {
             }`}
           >
             <div className="flex items-center justify-between gap-1.5 min-[420px]:gap-2 min-w-0 flex-1">
-              {!hasPartner && visibleLedgers.length <= 1 ? (
+              {!showPartnerToggle && headerLedgers.length <= 1 ? (
                 <button
                   type="button"
                   onClick={() => openView("dashboard")}
@@ -1512,30 +1677,30 @@ export default function AppShell({ user, onLogout }: Props) {
                   <Wallet className="h-6 w-6 text-blue-500 shrink-0" aria-hidden />
                 </button>
               )}
-              {(hasPartner || visibleLedgers.length > 1) && (
+              {(showPartnerToggle || headerLedgers.length > 1) && (
                 <div
                   className={
                     isGlassNav
                       ? `flex flex-1 min-w-0 items-center gap-1.5 min-[420px]:gap-2 ${
-                          visibleLedgers.length > 1 ? "md:flex-1" : "md:flex-none"
+                          headerLedgers.length > 1 ? "md:flex-1" : "md:flex-none"
                         }`
                       : `flex min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
-                          visibleLedgers.length > 1 ? "flex-1" : "flex-none"
+                          headerLedgers.length > 1 ? "flex-1" : "flex-none"
                         }`
                   }
                 >
-                  {hasPartner && (
+                  {showPartnerToggle && (
                     <div
                       data-tour="ledger-type"
                       className={`flex items-stretch min-w-0 ${
                         isGlassNav
                           ? `glass-chrome-pill h-11 rounded-pill p-0.5 sm:p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
-                              visibleLedgers.length > 1
+                              headerLedgers.length > 1
                                 ? "flex-auto md:flex-1"
                                 : "flex-1 md:flex-none"
                             }`
                           : `seg-track ${
-                              visibleLedgers.length > 1 ? "flex-auto sm:flex-1" : "flex-none"
+                              headerLedgers.length > 1 ? "flex-auto sm:flex-1" : "flex-none"
                             }`
                       }`}
                     >
@@ -1543,7 +1708,10 @@ export default function AppShell({ user, onLogout }: Props) {
                         <button
                           key={type}
                           type="button"
-                          onClick={() => setAccountType(type)}
+                          onClick={() => {
+                            if (!hasPartner) return;
+                            setAccountType(type);
+                          }}
                           className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1 min-[400px]:px-2 md:px-4 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
                             isGlassNav
                               ? `h-full ${
@@ -1561,27 +1729,29 @@ export default function AppShell({ user, onLogout }: Props) {
                       ))}
                     </div>
                   )}
-                  {visibleLedgers.length > 1 && (
+                  {headerLedgers.length > 1 && (
                     <div
+                      data-tour="ledger-scope"
                       className={`flex items-stretch min-w-0 ${
                         isGlassNav
                           ? `glass-chrome-pill h-11 rounded-pill p-0.5 sm:p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
-                              hasPartner
+                              showPartnerToggle
                                 ? "flex-auto md:flex-[1.4]"
                                 : "flex-1 md:flex-none"
                             }`
                           : `seg-track ${
-                              hasPartner
+                              showPartnerToggle
                                 ? "flex-auto sm:flex-[1.4]"
                                 : "flex-1 sm:flex-none"
                             }`
                       }`}
                     >
-                      {visibleLedgers.map((l) => (
+                      {headerLedgers.map((l) => (
                         <button
                           key={l.scope}
                           type="button"
                           onClick={() => {
+                            if (!enabledScopes.includes(l.scope)) return;
                             userPickedScopeRef.current = true;
                             setScope(l.scope);
                           }}
@@ -1606,14 +1776,14 @@ export default function AppShell({ user, onLogout }: Props) {
               )}
               <div
                 className={`flex shrink-0 items-center ${
-                  !hasPartner && visibleLedgers.length <= 1 ? "ml-auto" : "md:ml-auto"
+                  !showPartnerToggle && headerLedgers.length <= 1 ? "ml-auto" : "md:ml-auto"
                 } ${
                   isGlassNav
                     ? "glass-chrome-pill h-11 rounded-pill p-0.5"
                     : "gap-1 sm:gap-2"
                 }`}
               >
-                {!hasPartner && (
+                {!showPartnerToggle && (
                   <button
                     type="button"
                     onClick={handleInvite}
@@ -1632,6 +1802,7 @@ export default function AppShell({ user, onLogout }: Props) {
                   active={view === "notifications"}
                   onClick={toggleNotifications}
                   pill={isGlassNav}
+                  dataTour="nav-notifications"
                 />
                 <button
                   type="button"
@@ -1865,6 +2036,7 @@ export default function AppShell({ user, onLogout }: Props) {
               onPendingClick={openSubscriptionFromPending}
               initialCategoryFilter={listCategoryFilter}
               initialSubCategoryFilter={listSubCategoryFilter}
+              initialTypeFilter={tourListTab ?? undefined}
               fromExpenseChart={fromExpenseChart}
               onBackToDashboard={() => {
                 setView("dashboard");
@@ -1924,7 +2096,7 @@ export default function AppShell({ user, onLogout }: Props) {
               accountType={accountType}
               scope={scope}
               tab={settingsTab}
-              onTabChange={setSettingsTab}
+              onTabChange={handleSettingsTabChange}
               tutorialProgress={tutorialProgress}
               tutorialOpenSignal={tutorialOpenSignal}
               onStartTour={handleStartTour}
@@ -2108,6 +2280,7 @@ export default function AppShell({ user, onLogout }: Props) {
         context={tourContext}
         onComplete={handleTourComplete}
         onReturn={handleTourReturn}
+        onBeforeStepSetup={handleBeforeStepSetup}
         onActiveChange={handleTourActiveChange}
       />
 
@@ -2238,14 +2411,16 @@ export default function AppShell({ user, onLogout }: Props) {
       {modalDate && presets && (
         <TransactionModal
           key={
-            refundExpense
-              ? `refund-${refundExpense.id}`
-              : settleExpense?.id ??
-                (stockTradeInitial
-                  ? `stock-${stockTradeInitial.side}-${stockTradeInitial.accountId ?? "any"}`
-                  : expenseReturnDraft
-                    ? `return-${returnDraftNonce}`
-                    : "entry")
+            tourSampleExpenseOpen
+              ? "tour-sample-expense"
+              : refundExpense
+                ? `refund-${refundExpense.id}`
+                : settleExpense?.id ??
+                  (stockTradeInitial
+                    ? `stock-${stockTradeInitial.side}-${stockTradeInitial.accountId ?? "any"}`
+                    : expenseReturnDraft
+                      ? `return-${returnDraftNonce}`
+                      : "entry")
           }
           settleExpense={settleExpense}
           refundExpense={refundExpense}
@@ -2254,6 +2429,7 @@ export default function AppShell({ user, onLogout }: Props) {
           onStartRefund={startRefund}
           initialDraft={expenseReturnDraft}
           initialEntryType={tourEntryType}
+          initialMoveKind={tourMoveKind}
           currency={modalCurrency}
           taxPercent={taxPercent}
           ledgerScope={scope}

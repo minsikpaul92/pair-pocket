@@ -2,9 +2,13 @@ import type { SettingsTab } from "@/components/SettingsView";
 import type { AccountType, LedgerScope, TutorialModuleId } from "@/lib/api";
 
 import type { TourSignal } from "./signals";
+import { conceptsTour } from "./modules/concepts";
+import { countryTour } from "./modules/country";
 import { dashboardTour } from "./modules/dashboard";
-import { subsTour } from "./modules/subs";
+import { partnerTour } from "./modules/partner";
+import { settingsTour } from "./modules/settings";
 import { stocksTour } from "./modules/stocks";
+import { subsTour } from "./modules/subs";
 
 /**
  * Module ids. Must match `TUTORIAL_MODULE_IDS` in
@@ -41,6 +45,8 @@ export type TourView =
   | "notifications";
 
 export type TourEntryType = "expense" | "income" | "move";
+export type TourMoveKind = "transfer" | "card" | "settlement";
+export type TourListTab = "all" | "expense" | "income" | "move";
 
 /** Runtime app facts available to conditional tour steps (`step.when`). */
 export interface TourRuntimeContext {
@@ -62,10 +68,15 @@ export type TourSetup =
   | { action: "expandFab" }
   | { action: "openEntryModal" }
   | { action: "setEntryType"; entryType: TourEntryType }
+  | { action: "setMoveKind"; kind: TourMoveKind }
+  | { action: "setListTab"; tab: TourListTab }
   | { action: "setDashboardChartView"; chartView: "donut" | "line" }
   | { action: "openSampleExpenseForTour" }
+  | { action: "openInviteModal" }
   | { action: "openSubModal" }
   | { action: "openStockModal" }
+  | { action: "previewPartner"; enabled: boolean }
+  | { action: "previewMultiCountry"; enabled: boolean }
   | { action: "closeModals" };
 
 export type TourSetupAction = TourSetup["action"];
@@ -213,8 +224,12 @@ const basics: TourModule = {
 export const TOURS: Partial<Record<TutorialModuleId, TourModule>> = {
   basics,
   dashboard: dashboardTour,
+  concepts: conceptsTour,
   subs: subsTour,
   stocks: stocksTour,
+  partner: partnerTour,
+  country: countryTour,
+  settings: settingsTour,
 };
 
 export function getTour(id: string | null | undefined): TourModule | null {

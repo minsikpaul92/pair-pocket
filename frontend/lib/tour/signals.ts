@@ -16,12 +16,17 @@ export const SIGNALS = {
   setDashboardChartView: "setDashboardChartView",
   openSubModal: "openSubModal",
   openStockModal: "openStockModal",
+  openInviteModal: "openInviteModal",
+  setMoveKind: "setMoveKind",
+  setListTab: "setListTab",
   closeModals: "closeModals",
 } as const;
 
 export type TourSignal = (typeof SIGNALS)[keyof typeof SIGNALS];
 
 export type EntryTypeSignalValue = "expense" | "income" | "move";
+export type MoveKindSignalValue = "transfer" | "card" | "settlement";
+export type ListTabSignalValue = "all" | "expense" | "income" | "move";
 export type DashboardChartViewSignalValue = "donut" | "line";
 
 const EVENT_PREFIX = "pairpocket:tour:";
@@ -100,6 +105,56 @@ export function onEntryTypeSignal(
   const handler = (event: Event) => {
     const detail = (event as CustomEvent<{ entryType?: EntryTypeSignalValue }>).detail;
     if (detail?.entryType) fn(detail.entryType);
+  };
+  window.addEventListener(type, handler);
+  return () => window.removeEventListener(type, handler);
+}
+
+/** Asks an open TransactionModal to switch its Settle/Move kind segment. */
+export function signalMoveKind(kind: MoveKindSignalValue): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent<{ kind: MoveKindSignalValue }>(
+      EVENT_PREFIX + SIGNALS.setMoveKind,
+      { detail: { kind } }
+    )
+  );
+}
+
+/** Listens for tour requests to change the TransactionModal Settle/Move kind. */
+export function onMoveKindSignal(
+  fn: (kind: MoveKindSignalValue) => void
+): () => void {
+  if (typeof window === "undefined") return () => {};
+  const type = EVENT_PREFIX + SIGNALS.setMoveKind;
+  const handler = (event: Event) => {
+    const detail = (event as CustomEvent<{ kind?: MoveKindSignalValue }>).detail;
+    if (detail?.kind) fn(detail.kind);
+  };
+  window.addEventListener(type, handler);
+  return () => window.removeEventListener(type, handler);
+}
+
+/** Asks ListView to switch its active type filter tab. */
+export function signalListTab(tab: ListTabSignalValue): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent<{ tab: ListTabSignalValue }>(
+      EVENT_PREFIX + SIGNALS.setListTab,
+      { detail: { tab } }
+    )
+  );
+}
+
+/** Listens for tour requests to change the ListView active tab. */
+export function onListTabSignal(
+  fn: (tab: ListTabSignalValue) => void
+): () => void {
+  if (typeof window === "undefined") return () => {};
+  const type = EVENT_PREFIX + SIGNALS.setListTab;
+  const handler = (event: Event) => {
+    const detail = (event as CustomEvent<{ tab?: ListTabSignalValue }>).detail;
+    if (detail?.tab) fn(detail.tab);
   };
   window.addEventListener(type, handler);
   return () => window.removeEventListener(type, handler);

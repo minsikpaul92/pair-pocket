@@ -16,8 +16,18 @@ def email_configured() -> bool:
     return bool(settings.resend_api_key or settings.smtp_host)
 
 
-def _send_via_resend(*, to: str, subject: str, body: str) -> bool:
+def _send_via_resend(
+    *, to: str, subject: str, body: str, reply_to: str | None = None
+) -> bool:
     settings = get_settings()
+    payload: dict = {
+        "from": settings.email_from,
+        "to": [to],
+        "subject": subject,
+        "text": body,
+    }
+    if reply_to:
+        payload["reply_to"] = reply_to
     try:
         response = httpx.post(
             RESEND_API_URL,
@@ -25,12 +35,7 @@ def _send_via_resend(*, to: str, subject: str, body: str) -> bool:
                 "Authorization": f"Bearer {settings.resend_api_key}",
                 "Content-Type": "application/json",
             },
-            json={
-                "from": settings.email_from,
-                "to": [to],
-                "subject": subject,
-                "text": body,
-            },
+            json=payload,
             timeout=15.0,
         )
         if response.is_success:
@@ -44,7 +49,9 @@ def _send_via_resend(*, to: str, subject: str, body: str) -> bool:
         return False
 
 
-def _send_via_smtp(*, to: str, subject: str, body: str) -> bool:
+def _send_via_smtp(
+    *, to: str, subject: str, body: str, reply_to: str | None = None
+) -> bool:
     import smtplib
     from email.message import EmailMessage
 
@@ -53,6 +60,8 @@ def _send_via_smtp(*, to: str, subject: str, body: str) -> bool:
     msg["Subject"] = subject
     msg["From"] = settings.smtp_from or settings.smtp_user or "pairpocket@localhost"
     msg["To"] = to
+    if reply_to:
+        msg["Reply-To"] = reply_to
     msg.set_content(body)
 
     try:
@@ -68,11 +77,13 @@ def _send_via_smtp(*, to: str, subject: str, body: str) -> bool:
         return False
 
 
-def send_email(*, to: str, subject: str, body: str) -> bool:
+def send_email(
+    *, to: str, subject: str, body: str, reply_to: str | None = None
+) -> bool:
     settings = get_settings()
     if settings.resend_api_key:
-        return _send_via_resend(to=to, subject=subject, body=body)
+        return _send_via_resend(to=to, subject=subject, body=body, reply_to=reply_to)
     if settings.smtp_host:
-        return _send_via_smtp(to=to, subject=subject, body=body)
+        return _send_via_smtp(to=to, subject=subject, body=body, reply_to=reply_to)
     logger.info("Email not configured — skipping mail to %s: %s", to, subject)
     return False

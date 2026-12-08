@@ -14,6 +14,7 @@ from app.routers import (
     categories,
     email as email_router,
     exchange,
+    feedback as feedback_router,
     internal,
     invitations,
     me,
@@ -57,6 +58,7 @@ app.include_router(subscriptions.router)
 app.include_router(invitations.router)
 app.include_router(internal.router)
 app.include_router(email_router.router)
+app.include_router(feedback_router.router)
 app.include_router(auth.router)
 app.include_router(me.router)
 app.include_router(staging_login.router)
