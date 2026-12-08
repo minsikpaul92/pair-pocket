@@ -1,16 +1,18 @@
-const createNextIntlPlugin = require("next-intl/plugin");
+import createNextIntlPlugin from "next-intl/plugin";
+import { withSerwist } from "@serwist/turbopack";
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
-const { withSerwist } = require("@serwist/turbopack");
-
-// Service worker (Serwist, see app/sw.ts) stays off in development and on
-// Vercel, as it was with next-pwa. (next-pwa + middleware once caused
-// MIDDLEWARE_INVOCATION_FAILED on some Vercel deploys.)
+// Service worker (Serwist, see app/sw.ts) uses native esbuild in a route
+// handler and stays off in development, Vercel, and Cloudflare Workers.
 const pwaEnabled =
-  process.env.NODE_ENV !== "development" && !process.env.VERCEL;
+  process.env.ENABLE_SERWIST_PWA === "true" &&
+  process.env.NODE_ENV !== "development" &&
+  !process.env.VERCEL;
 
-const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+const apiBaseUrl = (
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000"
+).replace(/\/+$/, "");
 
 // Keep in step with i18n/locales.ts (npm run check:i18n fails when they differ).
 const NON_DEFAULT_LOCALES = ["ko", "fr", "zh-Hans", "zh-Hant", "ja", "es", "vi", "fil", "pa"];
@@ -30,7 +32,13 @@ const nextConfig = {
   reactStrictMode: true,
   env: {
     // Identifies this deploy so open apps can tell a newer one is available.
-    NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA || "dev",
+    NEXT_PUBLIC_BUILD_ID:
+      process.env.NEXT_PUBLIC_BUILD_ID ||
+      process.env.WORKERS_CI_COMMIT_SHA ||
+      process.env.CF_PAGES_COMMIT_SHA ||
+      process.env.GITHUB_SHA ||
+      process.env.VERCEL_GIT_COMMIT_SHA ||
+      "dev",
     NEXT_PUBLIC_PWA_ENABLED: pwaEnabled ? "true" : "false",
   },
   async rewrites() {
@@ -72,4 +80,4 @@ const nextConfig = {
   },
 };
 
-module.exports = withNextIntl(withSerwist(nextConfig));
+export default withNextIntl(withSerwist(nextConfig));
