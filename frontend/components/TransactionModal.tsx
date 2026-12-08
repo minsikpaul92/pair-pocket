@@ -103,8 +103,8 @@ import {
 import { showToast } from "@/components/ui/toast";
 import { dayKey, parseDate, scanDate } from "@/lib/date";
 import { isApiError, translateError } from "@/lib/errors";
-import { onEntryTypeSignal } from "@/lib/tour/signals";
-import type { TourEntryType } from "@/lib/tour/steps";
+import { onEntryTypeSignal, onMoveKindSignal } from "@/lib/tour/signals";
+import type { TourEntryType, TourMoveKind } from "@/lib/tour/steps";
 import { translateSubscriptionSource } from "@/lib/subscription-i18n";
 import type { BankCountry } from "@/lib/banks";
 import {
@@ -172,6 +172,8 @@ interface Props {
   initialDraft?: ExpenseReturnDraft | null;
   /** Optional entry type set by an active tutorial step when opening the form. */
   initialEntryType?: TourEntryType | null;
+  /** Optional Settle/Move kind set by an active tutorial step when opening the form. */
+  initialMoveKind?: TourMoveKind | null;
   /** A new entry that repeats (culture > subscription), so it can also become a subscription. */
   onSubscriptionEntry?: (draft: SubscriptionDraft) => void;
   /** Switch to SubscriptionRegisterModal in-place without saving an expense, storing a return draft. */
@@ -215,6 +217,7 @@ function convertCurrency(
 /** Move/Settle kind buttons: account move, card repayment (its sub-category name) and settlement. */
 const MOVE_KIND_SETTLEMENT = "settlement";
 const MOVE_KIND_ACCOUNT = "move";
+const TOUR_SAMPLE_EXPENSE_ID = "__tour_sample_expense__";
 const LAST_MOVE_KIND_KEY = "pairpocket.lastMoveKind";
 const VALID_MOVE_KINDS = new Set([
   MOVE_KIND_ACCOUNT,
@@ -270,6 +273,7 @@ export default function TransactionModal({
   editingTransaction = null,
   initialDraft = null,
   initialEntryType = null,
+  initialMoveKind = null,
   onClose,
   onSaved,
   onSubscriptionEntry,
@@ -1881,24 +1885,55 @@ export default function TransactionModal({
     setSubCategory("");
   }
 
-  // Apply a tour's requested entry type on open or while open.
+  // Apply a tour's requested entry type or Settle/Move kind on open or while open.
   const applyTourEntryType = useEffectEvent((entryType: TourEntryType) => {
     if (isEditing || isRefund || isStockMode) return;
     if (entryType === "move") handleTypeChange("expense", true);
     else handleTypeChange(entryType, false);
   });
 
+  const applyTourMoveKind = useEffectEvent((kind: TourMoveKind) => {
+    if (isEditing || isRefund || isStockMode) return;
+    setMoveTab(true);
+    setSettlesExpenseId("");
+    setSettlementSourceChosen(false);
+    setMerchantHints([]);
+    setInstitution("");
+    if (kind === "settlement") {
+      setType("income");
+      setCategory(INCOME_CATEGORY_SETTLEMENT);
+      setSubCategory(SUB_CATEGORY_SETTLEMENT);
+    } else {
+      setType("expense");
+      setCategory(TRANSFER_CATEGORY);
+      setSubCategory(
+        kind === "card"
+          ? TRANSFER_SUB_CARD_REPAYMENT
+          : TRANSFER_SUB_ACCOUNT_TRANSFER
+      );
+    }
+    if (!isEditing) setCounterAccountId(ACCOUNT_NONE);
+    setError(null);
+  });
+
   useEffect(() => {
     let frame = 0;
-    if (initialEntryType) {
-      frame = window.requestAnimationFrame(() => applyTourEntryType(initialEntryType));
+    if (initialEntryType || initialMoveKind) {
+      frame = window.requestAnimationFrame(() => {
+        if (initialMoveKind) applyTourMoveKind(initialMoveKind);
+        else if (initialEntryType) applyTourEntryType(initialEntryType);
+      });
     }
-    const off = onEntryTypeSignal((entryType) => applyTourEntryType(entryType));
+    const offEntry = onEntryTypeSignal((entryType) =>
+      applyTourEntryType(entryType)
+    );
+    const offMove = onMoveKindSignal((kind) => applyTourMoveKind(kind));
     return () => {
       window.cancelAnimationFrame(frame);
-      off();
+      offEntry();
+      offMove();
     };
-  }, [initialEntryType]);
+  }, [initialEntryType, initialMoveKind]);
 
   function handleSwitchToRecurring() {
     const numericAmount = parseAmountInput(amount);
@@ -2027,6 +2062,7 @@ export default function TransactionModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (editingTransaction?.id === TOUR_SAMPLE_EXPENSE_ID) return;
     if (currentTabSaved) return;
     if (dateCheck !== null) {
       setError(tTx("dateCheckRequired"));
@@ -2306,7 +2342,7 @@ export default function TransactionModal({
   }
 
   async function handleDelete() {
-    if (!editingTransaction) return;
+    if (!editingTransaction || editingTransaction.id === TOUR_SAMPLE_EXPENSE_ID) return;
     const ok = window.confirm(tTx("deleteConfirm"));
     if (!ok) return;
 
@@ -2344,39 +2380,42 @@ export default function TransactionModal({
 
   const settlementField = isSettlement && (
     <div>
-      <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
-        {tTx("settlementExpense")}
-      </label>
-      <SettlementExpenseSelect
-        ref={settlementExpenseRef}
-        options={settleableExpenses}
-        value={settlesExpenseId}
-        onChange={handleSettleableChange}
-        currency={currency}
-        ledgers={isEditing || !hasPartner ? undefined : [accountType, otherLedger]}
-        defaultLedger={accountType}
-      />
-      {selectedSettleable && (
-        <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-          {tTx("settlementAfter", {
-            merchant: merchantLabel(
-              selectedSettleable,
-              tCategories,
-              tSubCategories,
-              tCommon("unspecified")
-            ),
-          })}{" "}
-          <span className="font-semibold text-red-500">
-            {formatAmount(
-              Math.max(
-                selectedSettleable.remaining_amount - (parseAmountInput(amount) || 0),
-                0
+      <div data-tour="settle-expense">
+        <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+          {tTx("settlementExpense")}
+        </label>
+        <SettlementExpenseSelect
+          ref={settlementExpenseRef}
+          options={settleableExpenses}
+          value={settlesExpenseId}
+          onChange={handleSettleableChange}
+          currency={currency}
+          ledgers={isEditing || !hasPartner ? undefined : [accountType, otherLedger]}
+          defaultLedger={accountType}
+        />
+        {selectedSettleable && (
+          <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+            {tTx("settlementAfter", {
+              merchant: merchantLabel(
+                selectedSettleable,
+                tCategories,
+                tSubCategories,
+                tCommon("unspecified")
               ),
-              currency
-            )}
-          </span>
-        </p>
-      )}
+            })}{" "}
+            <span className="font-semibold text-red-500">
+              {formatAmount(
+                Math.max(
+                  selectedSettleable.remaining_amount - (parseAmountInput(amount) || 0),
+                  0
+                ),
+                currency
+              )}
+            </span>
+          </p>
+        )}
+      </div>
+      <div data-tour="settle-accounts">
       {settlesOtherLedger ? (
         <>
           <div className="mt-3">
@@ -2497,11 +2536,12 @@ export default function TransactionModal({
           </div>
         </>
       )}
+      </div>
     </div>
   );
 
   const merchantField = isSettlement ? (
-    <div>
+    <div data-tour="settle-counterparty">
       <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
         {tTx("settlementCounterparty")}
       </label>
@@ -2571,7 +2611,7 @@ export default function TransactionModal({
       : tTx("toAccount");
 
   const transferFields = isTransfer && (
-    <div className="space-y-3">
+    <div data-tour="move-accounts" className="space-y-3">
       <div>
         <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
           {transferFromLabel}
@@ -3737,7 +3777,7 @@ export default function TransactionModal({
           )}
 
           <div data-tour="entry-total" className="space-y-3">
-          <div ref={amountRowRef}>
+          <div ref={amountRowRef} data-tour={isSettlement ? "settle-amount" : undefined}>
             <div className="mb-1.5 flex items-center gap-2">
               <label
                 htmlFor={amountId}
@@ -3946,7 +3986,7 @@ export default function TransactionModal({
 
           {isRefund || isStockMode ? null : moveTab ? (
             <div className="space-y-3">
-              <div>
+              <div data-tour="move-kind">
                 <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
                   {tTx("moveKind")}
                 </label>
@@ -4374,10 +4414,16 @@ export default function TransactionModal({
           {error && <p className="text-sm text-red-500" role="alert">{error}</p>}
 
           {canSettleThis && editingTransaction && (
-            <div className={canRefundThis ? "grid grid-cols-2 gap-2" : undefined}>
+            <div
+              data-tour="expense-settle-refund"
+              className={canRefundThis ? "grid grid-cols-2 gap-2" : undefined}
+            >
               <button
                 type="button"
-                onClick={() => onStartSettle?.(editingTransaction)}
+                onClick={() => {
+                  if (editingTransaction.id === TOUR_SAMPLE_EXPENSE_ID) return;
+                  onStartSettle?.(editingTransaction);
+                }}
                 className="pressable btn-raised w-full whitespace-nowrap rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-800 px-3 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/80"
               >
                 {tTx("settleAction")}
@@ -4385,7 +4431,10 @@ export default function TransactionModal({
               {canRefundThis && (
                 <button
                   type="button"
-                  onClick={() => onStartRefund?.(editingTransaction)}
+                  onClick={() => {
+                    if (editingTransaction.id === TOUR_SAMPLE_EXPENSE_ID) return;
+                    onStartRefund?.(editingTransaction);
+                  }}
                   className="pressable btn-raised w-full whitespace-nowrap rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-800 px-3 py-2.5 text-sm font-semibold text-teal-600 dark:text-teal-400 transition-colors hover:bg-teal-50/60 dark:hover:bg-teal-950/30"
                 >
                   {tTx("refundAction")}
@@ -4397,6 +4446,7 @@ export default function TransactionModal({
           {!isEditing && !moveTab && !isRefund && type === "expense" && !isStock && onSwitchToRecurring && (
             <button
               type="button"
+              data-tour="entry-to-fixed"
               disabled={submitting}
               onClick={handleSwitchToRecurring}
               className="pressable btn-raised w-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-800 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/80 transition-colors disabled:opacity-50"

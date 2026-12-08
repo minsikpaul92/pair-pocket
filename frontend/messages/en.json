@@ -1358,6 +1358,7 @@
     "deleteAccountConfirmButton": "Delete my account",
     "deletingAccount": "Deleting...",
     "tutorialTitle": "App guide",
+    "tutorialClickHint": "Click",
     "tutorialHelp": "Learn features by pressing the real buttons. Search by keyword or jump straight to a topic.",
     "tutorialProgress": "{done}/{total} done",
     "tutorialSearchPlaceholder": "Search guides or keywords",
@@ -1365,6 +1366,7 @@
     "tutorialTabsLabel": "Guide modules",
     "tutorialTabAll": "All",
     "tutorialStepCount": "{count} steps",
+    "tutorialTopicCount": "{count, plural, one {# topic} other {# topics}}",
     "tutorialDoneBadge": "Done",
     "tutorialStart": "Start",
     "tutorialReplay": "Replay",
@@ -1932,6 +1934,30 @@
         "title": "Basics",
         "summary": "Move around the app, switch ledgers, and add your first entry.",
         "tags": "basics, start, ledger, calendar, list, dashboard, add, entry, expense, income, settle, move, category, tax, tip, save"
+      },
+      "concepts": {
+        "tab": "Move/Settle",
+        "title": "Move, Settle & Refund",
+        "summary": "Understand personal vs shared ledgers, unified transfers, card payoffs, settlements, and refunds.",
+        "tags": "settlement, reimbursement, refund, transfer, cross-ledger, card payoff, card payment, personal, shared, split, move"
+      },
+      "partner": {
+        "tab": "Partner",
+        "title": "Partner & Shared Ledger",
+        "summary": "Invite your partner, share a joint ledger, and manage or unlink your connection.",
+        "tags": "partner, invite, shared, link, couple, email, unlink, start date"
+      },
+      "country": {
+        "tab": "Countries",
+        "title": "Countries & Currencies",
+        "summary": "Track Canada and Korea ledgers side by side with live FX conversion in the All tab.",
+        "tags": "country, korea, canada, all tab, currency, fx, exchange rate, default country, cad, krw"
+      },
+      "settings": {
+        "tab": "Settings",
+        "title": "Settings Overview",
+        "summary": "Tour all five Settings tabs for app, dashboard, accounts, entry options, and partner.",
+        "tags": "settings, defaults, category buttons, tax, gemini, api key, glass, liquid glass, theme, accounts, dashboard"
       }
     },
     "topics": {
@@ -1953,13 +1979,91 @@
         },
         "details": {
           "title": "Type, category and total",
-          "summary": "Pick Expense, Income, or Settle/Move, set category, tax and tip.",
+          "summary": "Pick Expense, Income, or Move/Settle, set category, tax and tip.",
           "tags": "expense, income, settle, move, category, merchant, tax, tip"
         },
         "saveAndViews": {
           "title": "Save and quick views",
           "summary": "Save when ready and jump between Calendar, List, and Dashboard.",
           "tags": "save, calendar, day, list, dashboard, summary"
+        }
+      },
+      "concepts": {
+        "sharedLedger": {
+          "title": "Personal & Shared ledgers",
+          "summary": "Keep private spending separate from joint expenses with your partner.",
+          "tags": "personal, shared, ledger, partner, switch"
+        },
+        "transfers": {
+          "title": "Transfers & card payoff",
+          "summary": "Move money between own or personal/shared accounts and pay card bills.",
+          "tags": "transfer, card payoff, card payment, cross-ledger, account move, balance"
+        },
+        "settlement": {
+          "title": "Settlement & refunds",
+          "summary": "Lower an original expense from outside reimbursements or cross-ledger paybacks.",
+          "tags": "settlement, reimbursement, refund, cross-ledger, split, payback"
+        },
+        "settleList": {
+          "title": "Settled & refunded list",
+          "summary": "Review transfers, settlements, and Settled/Refunded badges in List.",
+          "tags": "list, move, settle, settled, refunded, badge"
+        }
+      },
+      "partner": {
+        "shared": {
+          "title": "Why link a partner",
+          "summary": "Share one joint ledger while keeping each personal ledger private.",
+          "tags": "partner, shared, personal, couple"
+        },
+        "invite": {
+          "title": "Invite link & email",
+          "summary": "Send an invitation email or copy the accept link for your partner.",
+          "tags": "partner, invite, link, email, start date"
+        },
+        "manage": {
+          "title": "Linked status & unlink",
+          "summary": "Check your partner connection, shared start date, or unlink anytime.",
+          "tags": "partner, unlink, shared, status"
+        }
+      },
+      "country": {
+        "overview": {
+          "title": "Countries vs app language",
+          "summary": "Country ledgers control currencies independently from the UI language.",
+          "tags": "country, currency, language, canada, korea"
+        },
+        "toggle": {
+          "title": "Turn countries on or off",
+          "summary": "Enable Canada or Korea ledgers and choose your default country.",
+          "tags": "country, korea, canada, default country, hide"
+        },
+        "allTab": {
+          "title": "All tab & live FX rates",
+          "summary": "Combine Canada and Korea ledgers in the All tab with live FX conversion.",
+          "tags": "all tab, fx, currency, canada, korea, exchange rate"
+        }
+      },
+      "settings": {
+        "accounts": {
+          "title": "Accounts & default slots",
+          "summary": "Manage bank accounts, cards, and default payment slots per ledger.",
+          "tags": "settings, accounts, defaults, card, bank"
+        },
+        "dashboard": {
+          "title": "Dashboard layout & filters",
+          "summary": "Arrange or hide cards and exclude categories or accounts from spending.",
+          "tags": "settings, dashboard, layout, exclude, hidden"
+        },
+        "entry": {
+          "title": "Entry buttons, tax & AI",
+          "summary": "Pick category buttons or dropdown, set province sales tax, and add Gemini AI key.",
+          "tags": "settings, category buttons, tax, gemini, api key"
+        },
+        "app": {
+          "title": "App language, style & guide",
+          "summary": "Switch language, countries, Liquid Glass or Classic style, and open App guide.",
+          "tags": "settings, glass, theme, language, country, guide"
         }
       }
     },
@@ -1979,7 +2083,7 @@
         },
         "type": {
           "title": "Choose entry type",
-          "body": "Pick Expense, Income, or Settle/Move for transfers and reimbursements."
+          "body": "Pick Expense, Income, or Move/Settle for transfers and reimbursements."
         },
         "fields": {
           "title": "Merchant and category",
@@ -1997,7 +2101,125 @@
           "title": "Calendar, list and summary",
           "body": "Tap any day here to add an entry, use List to search and filter, or open Dashboard for monthly totals."
         }
+      },
+      "concepts": {
+        "shared": {
+          "title": "Personal & Shared ledgers",
+          "body": "Switch between your Personal ledger and Shared partner ledger here. Solo users see a read-only preview until a partner joins."
+        }
+      },
+      "move": {
+        "tab": {
+          "title": "Open Move/Settle",
+          "body": "Transfers, card payoffs, and settlements do not count as spending or income. Pick the Move/Settle tab at the top to keep balances accurate."
+        },
+        "kind": {
+          "title": "Pick a Move/Settle kind",
+          "body": "Pick Transfer for moving between accounts, Card payoff for paying a credit card bill, or Settle when you covered a group bill and got paid back later."
+        },
+        "accounts": {
+          "title": "Choose From & To accounts",
+          "body": "Pick source and destination accounts here. With a partner linked, you can transfer between Personal and Shared accounts in one place."
+        }
+      },
+      "settle": {
+        "explain": {
+          "title": "Settle or Refund an expense",
+          "body": "Open any existing expense and use Settle or Refund at the bottom to handle it right away. Both lower the original expense without inflating income."
+        },
+        "pick": {
+          "title": "Pick the expense to settle",
+          "body": "You can also start from Move/Settle > Settle. Search and choose the original expense from your Personal or Shared ledger."
+        },
+        "amount": {
+          "title": "Enter settlement amount",
+          "body": "After picking the expense, enter the amount you received back here. Both partial and full settlements work up to the remaining balance."
+        },
+        "accounts": {
+          "title": "Source, account & payer",
+          "body": "Choose whether payment came from outside (friends/family) or your other ledger, then pick the receiving account and enter who paid."
+        },
+        "list": {
+          "title": "Review in Move/Settle tab",
+          "body": "List separates transfers and settlements into the Move/Settle tab. Original expenses keep Settled or Refunded badges so every payback stays clear."
+        }
+      },
+      "partner": {
+        "why": {
+          "title": "Share a ledger together",
+          "body": "Linking a partner unlocks a Shared ledger for joint spending while keeping your Personal ledger completely private."
+        },
+        "invite": {
+          "title": "Invite from Settings",
+          "body": "Open Settings > Partner anytime to invite your partner or check your connection status."
+        },
+        "email": {
+          "title": "Email & shared start date",
+          "body": "Enter your partner's email and pick the date when shared ledger balance tracking should begin."
+        },
+        "send": {
+          "title": "Send or copy invite link",
+          "body": "Send creates an invite link you can also copy and share directly. Your partner simply signs in and accepts to connect."
+        },
+        "linked": {
+          "title": "Manage linked partner",
+          "body": "View your linked partner, adjust the shared start date, or unlink anytime. Unlinking leaves your personal history untouched."
+        }
+      },
+      "country": {
+        "why": {
+          "title": "Language vs country ledgers",
+          "body": "Language above only changes UI text, while Countries below choose which currency ledgers (CAD, KRW) to track. Each setting works independently."
+        },
+        "settings": {
+          "title": "Turn countries on or off",
+          "body": "Enable another country here and pick which country opens first. Turning a country off hides its tab without deleting any data."
+        },
+        "header": {
+          "title": "All tab & live FX rates",
+          "body": "With multiple countries on, switch between All, Canada, and Korea here. The All tab combines both ledgers using live FX conversion."
+        }
+      },
+      "settings": {
+        "tabs": {
+          "title": "Five Settings sections",
+          "body": "Settings are organized into App, Dashboard, Accounts, Entry, and Partner so every preference is quick to reach."
+        },
+        "accounts": {
+          "title": "Accounts & default slots",
+          "body": "Manage bank accounts and cards, and assign default payment slots so new entries pick the right account automatically."
+        },
+        "dashboard": {
+          "title": "Dashboard cards & exclusions",
+          "body": "Reorder or hide dashboard cards and exclude specific categories or accounts from monthly spending totals."
+        },
+        "entry": {
+          "title": "Buttons, sales tax & AI",
+          "body": "Choose category buttons or dropdowns, set your Canadian province tax rate, and save a Gemini API key for receipt scanning."
+        },
+        "app": {
+          "title": "Theme & UI style",
+          "body": "Switch dark mode and Liquid Glass or Classic UI style here. Language, Countries, and App guide sit right above in the same App tab."
+        }
       }
     }
+  },
+  "feedback": {
+    "title": "Report a bug / Feedback",
+    "description": "Share a bug or suggestion and it will be sent straight to the developer's email.",
+    "categoryLabel": "Category",
+    "catBug": "Bug",
+    "catFeedback": "Idea",
+    "catOther": "Other",
+    "titleLabel": "Subject",
+    "titlePlaceholder": "e.g., Calendar date overlaps on mobile",
+    "messageLabel": "Details",
+    "messagePlaceholder": "Describe what happened or what you would like to see improved.",
+    "required": "Please enter both a subject and details.",
+    "cancel": "Cancel",
+    "send": "Send",
+    "sending": "Sending...",
+    "sentTitle": "Feedback sent",
+    "sentBody": "Thank you! Your message has been sent to the developer."
   }
 }

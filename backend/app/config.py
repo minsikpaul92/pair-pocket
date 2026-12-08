@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     # Users receive mail at their Google login address; no per-user setup.
     resend_api_key: str = ""
     email_from: str = "PairPocket <onboarding@resend.dev>"
+    # Destination email for in-app bug reports and user feedback.
+    feedback_to_email: str = ""
 
     # --- Legacy SMTP (optional fallback) ---
     smtp_host: str = ""
@@ -82,6 +84,7 @@ class Settings(BaseSettings):
     # --- Per-user rate limits (fixed-window MongoDB counters with TTL) ---
     # Set to 0 to disable a specific limit.
     rate_limit_invites_per_day: int = 10
+    rate_limit_feedback_per_day: int = 10
     rate_limit_ai_per_minute: int = 30
     rate_limit_uploads_per_hour: int = 200
 

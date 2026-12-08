@@ -43,6 +43,7 @@ import { merchantLabel, realMerchant } from "@/lib/merchant";
 import { dayKey, monthKey, parseDate } from "@/lib/date";
 import { translateError } from "@/lib/errors";
 import { translateSubscriptionSource } from "@/lib/subscription-i18n";
+import { onListTabSignal } from "@/lib/tour/signals";
 
 /** Merchant wins over note; a blank or placeholder merchant counts as missing. */
 function rowTitle(tx: Transaction, fallback: (tx: Transaction) => string): string {
@@ -70,6 +71,7 @@ interface Props {
   onPendingClick?: (occ: SubscriptionOccurrence) => void;
   initialCategoryFilter?: string;
   initialSubCategoryFilter?: string;
+  initialTypeFilter?: TypeFilter;
   fromExpenseChart?: boolean;
   onBackToDashboard?: () => void;
   refreshKey?: number;
@@ -180,6 +182,7 @@ export default function ListView({
   onPendingClick,
   initialCategoryFilter,
   initialSubCategoryFilter,
+  initialTypeFilter,
   fromExpenseChart = false,
   onBackToDashboard,
   refreshKey = 0,
@@ -193,13 +196,34 @@ export default function ListView({
   const tSubCategories = useTranslations("subCategories");
   const tSub = useTranslations("subscriptions");
 
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>(
+    initialTypeFilter ?? "all"
+  );
   const [categoryFilter, setCategoryFilter] = useState<string>(
     initialCategoryFilter || "all"
   );
   const [subCategoryFilter, setSubCategoryFilter] = useState<string>(
     initialSubCategoryFilter || "all"
   );
+
+  const [prevInitialTypeFilter, setPrevInitialTypeFilter] =
+    useState(initialTypeFilter);
+  if (initialTypeFilter !== prevInitialTypeFilter) {
+    setPrevInitialTypeFilter(initialTypeFilter);
+    if (initialTypeFilter) {
+      setTypeFilter(initialTypeFilter);
+      setCategoryFilter("all");
+      setSubCategoryFilter("all");
+    }
+  }
+
+  useEffect(() => {
+    return onListTabSignal((tab) => {
+      setTypeFilter(tab);
+      setCategoryFilter("all");
+      setSubCategoryFilter("all");
+    });
+  }, []);
 
   useEffect(() => {
     if (initialCategoryFilter) {
@@ -678,6 +702,7 @@ export default function ListView({
             <button
               key={t}
               type="button"
+              data-tour={t === "move" ? "list-tab-move" : undefined}
               onClick={() => {
                 setTypeFilter(t);
                 setCategoryFilter("all");
@@ -742,6 +767,10 @@ export default function ListView({
         </div>
 
         <div className="flex items-center gap-2 sm:contents">
+        <div
+          data-tour="list-search"
+          className="flex flex-1 min-w-0 items-center gap-2 sm:min-w-[14rem]"
+        >
         <div ref={searchContainerRef} className="relative flex-1 min-w-0 sm:min-w-[10rem]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 dark:text-gray-400" />
           <input
@@ -844,6 +873,7 @@ export default function ListView({
             </div>
           </PopoverContent>
         </Popover>
+        </div>
 
         {onAddTransaction && (
           <button

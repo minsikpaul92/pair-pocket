@@ -11,6 +11,7 @@ interface Props {
   onClick: () => void;
   /** Use capsule pill styling inside the mobile Liquid Glass header. */
   pill?: boolean;
+  dataTour?: string;
 }
 
 export default function NotificationBell({
@@ -19,11 +20,13 @@ export default function NotificationBell({
   active,
   onClick,
   pill = false,
+  dataTour,
 }: Props) {
   const t = useTranslations("notifications");
   return (
     <button
       type="button"
+      data-tour={dataTour}
       onClick={onClick}
       aria-label={t("open")}
       aria-pressed={active}

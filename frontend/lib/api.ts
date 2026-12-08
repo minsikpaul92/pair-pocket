@@ -2707,11 +2707,13 @@ export async function saveOnboardingStep(step: number): Promise<UserSettings> {
 
 export type TutorialModuleId =
   | "basics"
+  | "dashboard"
   | "concepts"
   | "subs"
   | "stocks"
   | "partner"
-  | "country";
+  | "country"
+  | "settings";
 
 export interface TutorialProgress {
   completed: TutorialModuleId[];
@@ -2731,6 +2733,35 @@ export async function saveTutorialProgress(
   });
   if (!res.ok) throw new ApiError("saveTutorialProgress");
   return (await res.json()) as UserSettings;
+}
+
+export type FeedbackCategory = "bug" | "feedback" | "other";
+
+export interface FeedbackSubmitPayload {
+  category: FeedbackCategory;
+  title: string;
+  message: string;
+  app_version?: string;
+  locale?: string;
+}
+
+export interface FeedbackSubmitResponse {
+  id: string;
+  emailed: boolean;
+}
+
+export async function submitFeedback(
+  payload: FeedbackSubmitPayload
+): Promise<FeedbackSubmitResponse> {
+  const res = await apiFetch(`${API_BASE_URL}/api/feedback`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new ApiError("submitFeedback", res.status);
+  }
+  return (await res.json()) as FeedbackSubmitResponse;
 }
 
 export async function completeOnboarding(

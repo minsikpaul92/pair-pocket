@@ -2,6 +2,10 @@ import type { SettingsTab } from "@/components/SettingsView";
 import type { AccountType, LedgerScope, TutorialModuleId } from "@/lib/api";
 
 import type { TourSignal } from "./signals";
+import { conceptsTour } from "./modules/concepts";
+import { countryTour } from "./modules/country";
+import { partnerTour } from "./modules/partner";
+import { settingsTour } from "./modules/settings";
 
 /**
  * Module ids. Must match `TUTORIAL_MODULE_IDS` in
@@ -9,11 +13,13 @@ import type { TourSignal } from "./signals";
  */
 export const TUTORIAL_MODULE_IDS = [
   "basics",
+  "dashboard",
   "concepts",
   "subs",
   "stocks",
   "partner",
   "country",
+  "settings",
 ] as const satisfies readonly TutorialModuleId[];
 
 // Fails to compile if `TutorialModuleId` gains an id that is not listed above.
@@ -36,6 +42,8 @@ export type TourView =
   | "notifications";
 
 export type TourEntryType = "expense" | "income" | "move";
+export type TourMoveKind = "transfer" | "card" | "settlement";
+export type TourListTab = "all" | "expense" | "income" | "move";
 
 /** Runtime app facts available to conditional tour steps (`step.when`). */
 export interface TourRuntimeContext {
@@ -57,6 +65,15 @@ export type TourSetup =
   | { action: "expandFab" }
   | { action: "openEntryModal" }
   | { action: "setEntryType"; entryType: TourEntryType }
+  | { action: "setMoveKind"; kind: TourMoveKind }
+  | { action: "setListTab"; tab: TourListTab }
+  | { action: "setDashboardChartView"; chartView: "donut" | "line" }
+  | { action: "openSampleExpenseForTour" }
+  | { action: "openInviteModal" }
+  | { action: "openSubModal" }
+  | { action: "openStockModal" }
+  | { action: "previewPartner"; enabled: boolean }
+  | { action: "previewMultiCountry"; enabled: boolean }
   | { action: "closeModals" };
 
 export type TourSetupAction = TourSetup["action"];
@@ -175,6 +192,10 @@ const basics: TourModule = {
 
 export const TOURS: Partial<Record<TutorialModuleId, TourModule>> = {
   basics,
+  concepts: conceptsTour,
+  partner: partnerTour,
+  country: countryTour,
+  settings: settingsTour,
 };
 
 export function getTour(id: string | null | undefined): TourModule | null {
