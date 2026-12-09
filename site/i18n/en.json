@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Pair Pocket: mine, yours and ours, in any currency",
-    "description": "A household ledger and asset tracker for couples who share some money and keep some apart. Personal and shared ledgers, your own currencies side by side, free to start, with no bank connection.",
+    "description": "Photograph a receipt and the category, subcategory and items fill in. A household ledger and asset tracker for couples who share some money and keep some apart, in any currency, free to start, with no bank connection.",
     "ogAlt": "Pair Pocket: mine, yours and ours, in any currency"
   },
   "skip": "Skip to content",
@@ -16,8 +16,8 @@
     "language": "Language"
   },
   "hero": {
-    "h1": "Mine, yours and ours, in any currency.",
-    "sub": "A ledger for couples who share some money and keep some apart, and for money that lives in more than one country.",
+    "h1": "Photograph a receipt. The entry fills itself in.",
+    "sub": "One photo sets the category, the subcategory and every item. Pair Pocket is a ledger for couples who share some money and keep some apart, in any currency.",
     "cta": "Get started",
     "star": "Star on GitHub",
     "mine": "Mine",
@@ -29,7 +29,7 @@
     "h2": "I wanted all my money in one place.",
     "p1": "I moved from Korea to Canada, so I have money in both countries. I wanted to see all of it in one place. Anyone who has immigrated probably has money on both sides too.",
     "p2": "As a couple, we wanted one shared ledger and one private ledger each. I wanted receipts to write themselves, subscriptions to track themselves, and my stocks counted too. I could not find an app that did all of it, so I built it.",
-    "p3": "That is why Pair Pocket goes beyond a ledger. It is where your whole financial picture lives."
+    "p3": "So Pair Pocket tracks more than spending. Your accounts, subscriptions and stocks sit in the same place."
   },
   "features": {
     "h2": "What it does"
@@ -44,8 +44,8 @@
     "p": "Merchants and categories you used before are suggested as you type. Bring in a lot at once with a CSV file, and export one whenever you want."
   },
   "scan": {
-    "h": "One photo, one finished entry.",
-    "p": "Take a photo of a receipt or a screenshot, and the entry fills itself in. Check it once and save. Manual entry and CSV import work too."
+    "h": "One photo fills in the category, subcategory and items.",
+    "p": "Photograph a receipt or save a screenshot of one. The category, the subcategory and each item are filled in together. Check it once and save. Manual entry and CSV import work too."
   },
   "settle": {
     "h": "Split a bill, record only your share.",
@@ -53,7 +53,7 @@
   },
   "moves": {
     "h": "Moving money is not spending.",
-    "p": "Card payments, transfers between your accounts and money going between the personal and shared ledgers stay in the history but are not counted as spending. Your charts show what you actually spent, not the same money twice."
+    "p": "Card payments, transfers between your accounts and money going between the personal and shared ledgers stay in the history but are not counted as spending, so your charts show only what you actually spent."
   },
   "subs": {
     "h": "Fixed expenses that track themselves.",
@@ -111,7 +111,7 @@
   },
   "built": {
     "h2": "Made by one person.",
-    "p": "Pair Pocket is a real app, not a mockup. I designed it, built it and run it myself.",
+    "p": "I designed, built and run Pair Pocket myself.",
     "feedbackH": "Feedback is always welcome.",
     "feedbackP": "Feedback and feature requests are welcome any time. Tell me through Buy Me a Coffee."
   },
@@ -203,5 +203,15 @@
         "p": "Browse 1 month, 3 months, 6 months or all time, and search merchants, notes and receipt items."
       }
     ]
+  },
+  "demo": {
+    "scan": "Scan this receipt",
+    "again": "Scan again",
+    "scanning": "Reading…",
+    "note": "A made-up sample receipt and a result recorded from the real app. No AI runs on this page.",
+    "alt": "A sample receipt from Maple Cafe",
+    "before": "The app with the receipt attached, ready to analyze",
+    "filled": "The app after the scan: merchant, category and subcategory filled in",
+    "items": "The app after the scan: each line item filled in"
   }
 }

@@ -119,4 +119,35 @@
     });
     draw();
   }
+
+  // Hero demo: play the clip recorded from the real app next to a sample receipt. No AI runs here.
+  var demo = document.querySelector("[data-scan]");
+  if (demo) {
+    var btn = demo.querySelector("[data-scan-btn]");
+    var vid = demo.querySelector("[data-scan-video]");
+    var timer = 0;
+    var play = function () {
+      clearTimeout(timer);
+      vid.currentTime = 0;
+      btn.disabled = true; btn.textContent = demo.getAttribute("data-scanning");
+      var p = vid.play(); if (p && p.catch) p.catch(function () {});
+      demo.classList.remove("is-scanning");
+      // The clip taps Start analysis at about 1s, then shows Analyzing for about 2s.
+      timer = setTimeout(function () {
+        demo.classList.add("is-scanning");
+        timer = setTimeout(function () { demo.classList.remove("is-scanning"); }, 2200);
+      }, 1100);
+    };
+    vid.addEventListener("ended", function () {
+      btn.disabled = false; btn.textContent = demo.getAttribute("data-again");
+    });
+    btn.hidden = false;
+    btn.addEventListener("click", play);
+    if ("IntersectionObserver" in window) {
+      var seen = new IntersectionObserver(function (es) {
+        if (es[0].isIntersecting) { seen.disconnect(); setTimeout(play, 600); }
+      }, { threshold: 0.6 });
+      seen.observe(demo);
+    }
+  }
 })();

@@ -59,7 +59,17 @@
     </p>
   </div>
   <div class="hero-visual">
-{{clip:toggle}}
+    <div class="scan-demo" data-scan data-scanning="{{t.demo.scanning}}" data-again="{{t.demo.again}}" data-start="{{t.demo.scan}}">
+      <figure class="receipt">
+        <img src="{{base}}media/scan-receipt.webp" width="600" height="900" alt="{{t.demo.alt}}">
+        <span class="scanline" aria-hidden="true"></span>
+      </figure>
+      <div class="phone">
+        <video data-scan-video muted playsinline preload="auto" tabindex="-1" disablepictureinpicture disableremoteplayback poster="{{base}}media/ai-scan-poster.webp" width="780" height="1688" aria-label="{{t.demo.before}}"><source src="{{base}}media/ai-scan.webm" type="video/webm"><source src="{{base}}media/ai-scan.mp4" type="video/mp4"></video>
+      </div>
+      <button type="button" class="btn scan-btn" data-scan-btn hidden>{{t.demo.scan}}</button>
+      <p class="scan-note">{{t.demo.note}}</p>
+    </div>
   </div>
 </section>
 
@@ -97,14 +107,6 @@
 
     <article class="feat" data-r>
       <div class="feat-copy">
-        <h3>{{t.scan.h}}</h3>
-        <p>{{t.scan.p}}</p>
-      </div>
-{{clip:ai-scan}}
-    </article>
-
-    <article class="feat" data-r>
-      <div class="feat-copy">
         <h3>{{t.subs.h}}</h3>
         <p>{{t.subs.p}}</p>
       </div>
@@ -125,14 +127,6 @@
         <p>{{t.invite.p}}</p>
       </div>
 {{clip:invite}}
-    </article>
-
-    <article class="feat" data-r>
-      <div class="feat-copy">
-        <h3>{{t.settle.h}}</h3>
-        <p>{{t.settle.p}}</p>
-      </div>
-{{clip:settlement}}
     </article>
 
     <article class="feat" data-r>
@@ -165,6 +159,7 @@
       <h2 id="try-h">{{t.try.h2}}</h2>
       <p>{{t.try.p}}</p>
       <p class="fallback">{{t.try.fallback}}</p>
+{{clip:settlement}}
     </div>
     <div class="calc" data-ui data-calc data-total="100" data-got="{{t.try.got}}" data-get="{{t.try.get}}">
       <p class="calc-title">{{t.try.title}}</p>
@@ -174,9 +169,9 @@
       </dl>
       <p class="calc-mine"><span>{{t.try.mine}}</span><strong data-out="mine" aria-live="polite">$100.00</strong></p>
       <div class="friends">
-        <button type="button" class="friend" data-name="Paul" aria-pressed="false"></button>
-        <button type="button" class="friend" data-name="Lucy" aria-pressed="false"></button>
-        <button type="button" class="friend" data-name="Max" aria-pressed="false"></button>
+        <button type="button" class="friend" data-name="Paul" aria-pressed="false">Paul</button>
+        <button type="button" class="friend" data-name="Lucy" aria-pressed="false">Lucy</button>
+        <button type="button" class="friend" data-name="Max" aria-pressed="false">Max</button>
       </div>
       <p class="calc-note">{{t.try.note}} {{t.try.hint}}</p>
     </div>
