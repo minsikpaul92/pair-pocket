@@ -9,8 +9,9 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.config import get_settings
 from app.core.rate_limit import enforce_invite_limit
-from app.core.security import get_current_user
+from app.core.security import get_current_user, reject_guest
 from app.database import get_database
+from app.services import guest
 from app.models.invitation import (
     InvitationAccept,
     InvitationCreate,
@@ -115,7 +116,12 @@ async def invitation_status(
     }
 
 
-@router.post("", response_model=InvitationOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=InvitationOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(reject_guest)],
+)
 async def create_invitation(
     payload: InvitationCreate,
     current_user: UserOut = Depends(get_current_user),
@@ -208,7 +214,9 @@ async def create_invitation(
     )
 
 
-@router.post("/accept", response_model=InvitationMeOut)
+@router.post(
+    "/accept", response_model=InvitationMeOut, dependencies=[Depends(reject_guest)]
+)
 async def accept_invitation(
     payload: InvitationAccept,
     current_user: UserOut = Depends(get_current_user),
@@ -227,6 +235,20 @@ async def accept_invitation(
         "partner": PartnerSummary(**partner),
         "pending_invite": None,
     }
+
+
+@router.post("/demo-partner", response_model=InvitationMeOut)
+async def link_demo_partner(
+    current_user: UserOut = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_database),
+) -> dict:
+    """A guest links with a demo partner instead of inviting someone."""
+    if not current_user.is_guest:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Guests only.")
+    await guest.add_demo_partner(db, current_user)
+    doc = await db[USERS_COL].find_one({"_id": ObjectId(current_user.id)})
+    linked = current_user.model_copy(update={"shared_group_id": doc["shared_group_id"]})
+    return await invitation_status(linked, db)
 
 
 @router.delete("/pending", status_code=status.HTTP_204_NO_CONTENT)

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.core.rate_limit import enforce_feedback_limit
-from app.core.security import get_current_user
+from app.core.security import get_current_user, reject_guest
 from app.database import get_database
 from app.models.user import UserOut
 from app.services.email import email_configured, send_email
@@ -30,7 +30,12 @@ class FeedbackOut(BaseModel):
     emailed: bool
 
 
-@router.post("", response_model=FeedbackOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=FeedbackOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(reject_guest)],
+)
 async def submit_feedback(
     payload: FeedbackBody,
     current_user: UserOut = Depends(get_current_user),

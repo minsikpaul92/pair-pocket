@@ -9,6 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.config import get_settings
+from app.core.rate_limit import WINDOW_DAY, WINDOW_HOUR, RateLimitRule, enforce_rate_limits
 from app.core.security import (
     bearer_scheme,
     create_access_token,
@@ -16,7 +17,8 @@ from app.core.security import (
     get_current_user,
 )
 from app.database import get_database
-from app.models.session import LoginCodeIn, SessionOut, SignupIn
+from app.services import guest as guest_service
+from app.models.session import GuestIn, LoginCodeIn, SessionOut, SignupIn
 from app.models.user import CURRENT_TERMS_VERSION, UserOut
 from app.services.sessions import (
     IssuedSession,
@@ -58,7 +60,18 @@ REFRESH_COOKIE_PATH = "/api/auth"
 async def login(
     request: Request, db: AsyncIOMotorDatabase = Depends(get_database)
 ):
-    """Kick off Google OAuth, or local preview login when OAuth is unset."""
+    """Kick off Google OAuth, or local preview login when OAuth is unset.
+
+    `guest` is a one-time code from POST /guest/claim: a new Google account
+    then takes over that guest's data instead of starting empty.
+    """
+    request.session.pop("guest_id", None)
+    guest_code = request.query_params.get("guest")
+    if guest_code:
+        try:
+            request.session["guest_id"] = await redeem_login_code(db, guest_code)
+        except SessionError:
+            pass
     if settings.google_client_id:
         return await oauth.google.authorize_redirect(
             request, settings.oauth_redirect_uri
@@ -127,6 +140,7 @@ async def callback(request: Request, db: AsyncIOMotorDatabase = Depends(get_data
         userinfo = await oauth.google.userinfo(token=token)
 
     google_id = userinfo["sub"]
+    guest_id = request.session.pop("guest_id", None)
     google_tokens = {
         "access_token": token.get("access_token"),
         "refresh_token": token.get("refresh_token"),
@@ -145,7 +159,8 @@ async def callback(request: Request, db: AsyncIOMotorDatabase = Depends(get_data
     if existing is None:
         # First sign-in: keep the profile aside, not in `users`, until the user
         # agrees to the terms (see POST /signup).
-        return _redirect_to_frontend(signup=await create_pending_signup(db, profile))
+        held = {**profile, "guest_id": guest_id} if guest_id else profile
+        return _redirect_to_frontend(signup=await create_pending_signup(db, held))
 
     # Returning user: refresh the profile, keeping shared_group_id intact.
     user_id = str(existing["_id"])
@@ -194,6 +209,12 @@ async def signup(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc))
 
     now = datetime.now(timezone.utc)
+    guest_id = profile.pop("guest_id", None)
+    agreed = {"terms_version": CURRENT_TERMS_VERSION, "terms_agreed_at": now}
+    if guest_id and await guest_service.convert_guest(
+        db, guest_id, {**profile, **agreed}
+    ):
+        return {"code": await create_login_code(db, guest_id)}
     await db["users"].update_one(
         {"google_id": profile["google_id"]},
         {
@@ -210,6 +231,51 @@ async def signup(
     user_id = str(document["_id"])
     await _ensure_user_settings(db, user_id)
     return {"code": await create_login_code(db, user_id)}
+
+
+@router.post("/guest")
+async def start_guest(
+    body: GuestIn, request: Request, db: AsyncIOMotorDatabase = Depends(get_database)
+) -> dict:
+    """Create a guest account with sample data; return a login code."""
+    _require_trusted_origin(request)
+    await enforce_rate_limits(
+        db,
+        user_id=f"ip:{_client_ip(request)}",
+        rules=[
+            RateLimitRule(
+                "guests_per_ip_per_hour",
+                settings.rate_limit_guests_per_ip_per_hour,
+                WINDOW_HOUR,
+            )
+        ],
+    )
+    await enforce_rate_limits(
+        db,
+        user_id="all",
+        rules=[
+            RateLimitRule("guests_per_day", settings.rate_limit_guests_per_day, WINDOW_DAY)
+        ],
+    )
+    user_id = await guest_service.create_guest(db, body.locale)
+    return {"code": await create_login_code(db, user_id)}
+
+
+@router.post("/guest/claim")
+async def claim_guest(
+    current_user: UserOut = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_database),
+) -> dict:
+    """One-time code for GET /login?guest=, so signing up keeps the guest's data."""
+    if not current_user.is_guest:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Not a guest.")
+    return {"code": await create_login_code(db, current_user.id)}
+
+
+def _client_ip(request: Request) -> str:
+    """The browser's address: the auth routes arrive through the frontend proxy."""
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    return forwarded or (request.client.host if request.client else "unknown")
 
 
 @router.post("/session", response_model=SessionOut)

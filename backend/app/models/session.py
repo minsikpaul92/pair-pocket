@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel
 
 
@@ -12,6 +14,12 @@ class SignupIn(BaseModel):
 
     token: str
     agree: bool
+
+
+class GuestIn(BaseModel):
+    """Start a guest account; sample data comes in this language."""
+
+    locale: Literal["ko", "en"] = "en"
 
 
 class SessionOut(BaseModel):

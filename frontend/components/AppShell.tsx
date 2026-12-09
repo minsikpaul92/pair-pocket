@@ -39,6 +39,7 @@ import AppUpdateWatcher from "@/components/AppUpdateWatcher";
 import { salesTaxPercent } from "@/lib/canada-tax";
 import CalendarView from "@/components/CalendarView";
 import DashboardView from "@/components/DashboardView";
+import GuestBanner from "@/components/GuestBanner";
 import InviteModal from "@/components/InviteModal";
 import ListView, { type ListPeriod } from "@/components/ListView";
 import NotificationBell from "@/components/NotificationBell";
@@ -1835,6 +1836,8 @@ export default function AppShell({ user, onLogout }: Props) {
           </div>
         </header>
 
+        {currentUser.is_guest && <GuestBanner />}
+
         <main
           className={`mx-auto w-full max-w-3xl px-4 sm:px-6 ${
             view === "settings" ? "pt-5" : "pt-1 sm:pt-5"
@@ -2485,6 +2488,7 @@ export default function AppShell({ user, onLogout }: Props) {
 
       {inviteOpen && (
         <InviteModal
+          isGuest={currentUser.is_guest}
           onClose={() => setInviteOpen(false)}
           onLinked={handleInviteLinked}
           onUnlinked={handleInviteUnlinked}

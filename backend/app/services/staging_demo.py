@@ -9,6 +9,7 @@ the app, so they pass the same validation and update defaults and balances.
 
 from __future__ import annotations
 
+import secrets
 from calendar import monthrange
 from datetime import date, datetime
 from math import ceil
@@ -184,8 +185,50 @@ def _passed(day: int) -> datetime:
     return _on(day if today >= 28 else max(1, ceil(day * today / 28)))
 
 
-async def seed_couple(db: AsyncIOMotorDatabase, users: list[UserOut], locale: str) -> None:
-    """Fill one linked couple's ledgers with the demo month in `locale`."""
+async def link_couple(db: AsyncIOMotorDatabase, members: list[str]) -> str:
+    """Link two users in an active shared group, with onboarding done and both
+    ledgers starting this month; return the group id."""
+    start = date.today().replace(day=1).isoformat()
+    group_id = secrets.token_urlsafe(16)
+    await db["shared_groups"].insert_one(
+        {
+            "_id": group_id,
+            "members": members,
+            "status": "active",
+            "created_at": datetime.utcnow(),
+            "shared_ledger_start_date": start,
+        }
+    )
+    for member in members:
+        await db["users"].update_one(
+            {"_id": ObjectId(member)}, {"$set": {"shared_group_id": group_id}}
+        )
+        await db["user_settings"].update_one(
+            {"owner_id": member},
+            {
+                "$set": {
+                    "onboarding_personal_completed": True,
+                    "ledger_start_date": start,
+                    "shared_ledger_start_date": start,
+                }
+            },
+        )
+    return group_id
+
+
+async def seed_couple(
+    db: AsyncIOMotorDatabase,
+    users: list[UserOut],
+    locale: str,
+    owners: tuple[str, ...] = ("a", "b", "shared"),
+) -> None:
+    """Fill one linked couple's ledgers with the demo month in `locale`.
+
+    `owners` picks which accounts to create ("a", "b", "shared"). Accounts of
+    the others that already exist are reused, so a guest can get "a" alone
+    first and "b" and "shared" once a demo partner joins (app/services/guest.py).
+    An entry is added when all its accounts exist and one of them is new here.
+    """
     from app.models.account import AccountCreate
     from app.models.subscription import SubscriptionCreate
     from app.models.transaction import TransactionCreate
@@ -194,7 +237,7 @@ async def seed_couple(db: AsyncIOMotorDatabase, users: list[UserOut], locale: st
     from app.routers.transactions import create_transaction
 
     korean = locale == "ko"
-    people = {"a": users[0], "b": users[1], "shared": users[0]}
+    people = {"a": users[0], "b": users[-1], "shared": users[0]}
     # The demo has a Korean account, so both countries are on whatever the
     # language, and the Canada / Korea / All toggle shows.
     for user, name in zip(users, DEMO_PEOPLE[locale]):
@@ -205,9 +248,17 @@ async def seed_couple(db: AsyncIOMotorDatabase, users: list[UserOut], locale: st
         )
     accounts: dict[str, dict] = {}
     for key, owner, kind, currency, country, institution, opening, en, ko in DEMO_ACCOUNTS:
-        accounts[key] = await create_account(
+        name = ko if korean else en
+        if owner not in owners:
+            doc = await db["accounts"].find_one(
+                {"owner_id": people[owner].id, "name": name}
+            )
+            if doc:
+                accounts[key] = {**doc, "id": str(doc["_id"]), "new": False}
+            continue
+        created = await create_account(
             AccountCreate(
-                name=ko if korean else en,
+                name=name,
                 kind=kind,
                 currency=Currency(currency),
                 country=AccountCountry(country),
@@ -220,8 +271,14 @@ async def seed_couple(db: AsyncIOMotorDatabase, users: list[UserOut], locale: st
             people[owner],
             db,
         )
+        accounts[key] = {**created, "new": True}
+
+    def wanted(*keys: str) -> bool:
+        return all(k in accounts for k in keys) and any(accounts[k]["new"] for k in keys)
 
     for key, ticker, shares, avg_price, en, ko in DEMO_HOLDINGS:
+        if not wanted(key):
+            continue
         account = accounts[key]
         # Inserted directly: adding through the router looks the ticker up online.
         await db["holdings"].insert_one(
@@ -243,6 +300,8 @@ async def seed_couple(db: AsyncIOMotorDatabase, users: list[UserOut], locale: st
         return AccountType(accounts[key]["account_type"])
 
     for who, key, day, tx_type, category, sub, amount, en, ko in DEMO_ENTRIES:
+        if not wanted(key):
+            continue
         await create_transaction(
             TransactionCreate(
                 date=_passed(day),
@@ -260,6 +319,8 @@ async def seed_couple(db: AsyncIOMotorDatabase, users: list[UserOut], locale: st
         )
 
     for who, source, target, day, sub, amount, en, ko in DEMO_TRANSFERS:
+        if not wanted(source, target):
+            continue
         await create_transaction(
             TransactionCreate(
                 date=_passed(day),
@@ -278,6 +339,8 @@ async def seed_couple(db: AsyncIOMotorDatabase, users: list[UserOut], locale: st
         )
 
     for who, key, day, category, sub, amount, fixed, en, ko in DEMO_SUBSCRIPTIONS:
+        if not wanted(key):
+            continue
         name = ko if korean else en
         await create_subscription(
             SubscriptionCreate(

@@ -40,3 +40,5 @@ class UserOut(UserBase):
     shared_group_id: str | None = None
     # True once the user agreed to the current terms version.
     terms_accepted: bool = False
+    # A try-it-out account with sample data, deleted after GUEST_DAYS.
+    is_guest: bool = False

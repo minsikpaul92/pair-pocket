@@ -9,6 +9,7 @@ import {
   InvitationMe,
   createInvitation,
   fetchInvitationMe,
+  linkDemoPartner,
   revokePendingInvitation,
   unlinkPartnership,
 } from "@/lib/api";
@@ -18,6 +19,8 @@ import { signal } from "@/lib/tour/signals";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 
 interface Props {
+  /** Guests link with a demo partner instead of sending an invitation. */
+  isGuest?: boolean;
   onClose: () => void;
   onLinked?: () => void;
   onUnlinked?: () => void;
@@ -28,7 +31,12 @@ function todayDate() {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-export default function InviteModal({ onClose, onLinked, onUnlinked }: Props) {
+export default function InviteModal({
+  isGuest = false,
+  onClose,
+  onLinked,
+  onUnlinked,
+}: Props) {
   const t = useTranslations("invite");
   const tErrors = useTranslations("errors");
   const locale = useLocale();
@@ -91,6 +99,19 @@ export default function InviteModal({ onClose, onLinked, onUnlinked }: Props) {
       await load();
     } catch (err) {
       setError(translateError(err, tErrors, "createInvitation"));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleDemoPartner() {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await linkDemoPartner();
+      await load();
+    } catch (err) {
+      setError(translateError(err, tErrors));
     } finally {
       setSubmitting(false);
     }
@@ -202,6 +223,20 @@ export default function InviteModal({ onClose, onLinked, onUnlinked }: Props) {
               className="w-full rounded-xl px-4 py-3 text-sm font-semibold text-red-500 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 disabled:opacity-50 transition-colors"
             >
               {t("unlink")}
+            </button>
+          </div>
+        ) : isGuest ? (
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              {t("demoPartnerHelp")}
+            </p>
+            <button
+              type="button"
+              onClick={handleDemoPartner}
+              disabled={submitting}
+              className="w-full whitespace-nowrap bg-blue-500 hover:bg-blue-600 active:bg-blue-700 disabled:opacity-50 text-white font-semibold rounded-xl px-4 py-3 transition-colors"
+            >
+              {t("demoPartner")}
             </button>
           </div>
         ) : (

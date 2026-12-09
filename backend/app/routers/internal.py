@@ -5,6 +5,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.config import get_settings
 from app.database import get_database
+from app.services.guest import delete_expired_guests
 from app.services.subscriptions import run_all_reminder_jobs
 
 router = APIRouter(prefix="/api/internal", tags=["internal"])
@@ -29,3 +30,12 @@ async def cron_subscription_reminders(
 ) -> dict:
     """Daily job: send promo/end email reminders for all users."""
     return await run_all_reminder_jobs(db, as_of=as_of)
+
+
+@router.post("/cron/guest-cleanup")
+async def cron_guest_cleanup(
+    _: None = Depends(verify_cron_secret),
+    db: AsyncIOMotorDatabase = Depends(get_database),
+) -> dict:
+    """Daily job: delete guest accounts older than GUEST_DAYS with all their data."""
+    return {"deleted": await delete_expired_guests(db)}

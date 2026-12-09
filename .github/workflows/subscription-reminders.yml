@@ -22,3 +22,7 @@ jobs:
           curl --fail-with-body -sS -X POST \
             -H "X-Cron-Secret: ${CRON_SECRET}" \
             "${API_BASE_URL%/}/api/internal/cron/subscription-reminders"
+          # Guest (try-it-out) accounts expire after 7 days.
+          curl --fail-with-body -sS -X POST \
+            -H "X-Cron-Secret: ${CRON_SECRET}" \
+            "${API_BASE_URL%/}/api/internal/cron/guest-cleanup"

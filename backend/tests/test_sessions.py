@@ -14,6 +14,7 @@ from bson import ObjectId
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from mongomock_motor import AsyncMongoMockClient
+from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.database import get_database
@@ -55,6 +56,8 @@ def env(monkeypatch):
     )
 
     app = FastAPI()
+    # As in app/main.py: OAuth and the guest sign-up keep state in it.
+    app.add_middleware(SessionMiddleware, secret_key="test")
     app.include_router(auth.router)
     app.dependency_overrides[get_database] = lambda: db
     with TestClient(app) as client:
