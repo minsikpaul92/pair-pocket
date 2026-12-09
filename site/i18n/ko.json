@@ -136,7 +136,9 @@
     "portfolioSoon": "포트폴리오 (준비 중)",
     "coffee": "Buy me a coffee",
     "app": "앱 열기",
-    "license": "라이선스"
+    "license": "라이선스",
+    "terms": "이용약관",
+    "privacy": "개인정보처리방침"
   },
   "clips": {
     "toggle": {

@@ -91,7 +91,7 @@ import {
   enabledCountriesFromSettings,
 } from "@/lib/locale-countries";
 import { BUY_ME_A_COFFEE_URL } from "@/lib/links";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { LOCALE_OPTIONS, type AppLocale } from "@/i18n/locales";
 
 interface Props {
@@ -1183,6 +1183,14 @@ export default function SettingsView({
                       <span className="whitespace-nowrap">{t("bugReportCta")}</span>
                     </button>
                   </div>
+                  <p className="flex justify-center gap-4 pt-1 text-xs text-gray-500 dark:text-gray-400">
+                    <Link href="/terms" target="_blank" className="underline">
+                      {t("termsLink")}
+                    </Link>
+                    <Link href="/privacy" target="_blank" className="underline">
+                      {t("privacyLink")}
+                    </Link>
+                  </p>
                 </section>
                 {feedbackOpen && (
                   <FeedbackModal onClose={() => setFeedbackOpen(false)} />

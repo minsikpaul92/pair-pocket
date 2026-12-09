@@ -136,7 +136,9 @@
     "portfolioSoon": "Portfolio (coming soon)",
     "coffee": "Buy me a coffee",
     "app": "Open the app",
-    "license": "License"
+    "license": "License",
+    "terms": "Terms",
+    "privacy": "Privacy"
   },
   "clips": {
     "toggle": {
