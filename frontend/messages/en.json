@@ -139,7 +139,7 @@
       "cancel": "Cancel"
     },
     "guest": {
-      "start": "Try it out",
+      "start": "Try demo",
       "starting": "Starting...",
       "note": "Use the app right away with sample data, no Google sign-in needed. It is deleted after 7 days. By starting you agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>."
     }
@@ -1609,7 +1609,7 @@
     "items": {
       "guestDemo": {
         "title": "Try it without signing in",
-        "description": "Tap Try it out on the sign-in screen to use the app with sample data right away. If you like it, start your own account and keep everything you entered."
+        "description": "Tap Try demo on the sign-in screen to use the app with sample data right away. If you like it, start your own account and keep everything you entered."
       },
       "appTutorial": {
         "title": "Hands-on app guide",
