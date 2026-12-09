@@ -69,12 +69,15 @@ function render(loc) {
       ? `<details class="langs"><summary aria-label="${esc(t.nav.language)}">${esc(loc.short)}</summary><div>${switcherLinks}</div></details>`
       : `<nav class="langs" aria-label="${esc(t.nav.language)}">${switcherLinks}</nav>`;
 
-  const stage = Object.keys(clips)
-    .map((id) => `    <figure data-clip="${id}">${media(id, loc, t, base, ctx)}<figcaption>${esc(t.clips[id].title)}</figcaption></figure>`)
-    .join("\n");
-
   const dl = (rows, a, b) =>
     rows.map((r) => `      <div><dt>${esc(r[a])}</dt><dd>${esc(r[b])}</dd></div>`).join("\n");
+
+  const demoButton = links.demo
+    ? `<a class="btn btn-quiet" href="${esc(links.demo.replace(/\/$/, ""))}/${loc.appPath}">${esc(t.hero.demo)}</a>`
+    : "";
+  const recentRows = t.recent.items
+    .map((r) => `      <li><h3>${esc(r.h)}</h3><p>${esc(r.p)}</p></li>`)
+    .join("\n");
 
   const portfolio = links.portfolio
     ? `<a href="${esc(links.portfolio)}" rel="noopener">${esc(t.footer.portfolio)}</a>`
@@ -111,10 +114,11 @@ function render(loc) {
       `\n<link rel="alternate" hreflang="x-default" href="${pageUrl(defaultLocale)}">`,
     appUrl,
     switcher,
-    stage,
     langscript,
     jsonld,
     portfolio,
+    demoButton,
+    recentRows,
     year: new Date().getFullYear(),
     freeRows: dl(t.free.rows, "fig", "text"),
   };

@@ -22,7 +22,8 @@
     "star": "Star on GitHub",
     "mine": "Mine",
     "yours": "Yours",
-    "ours": "Ours"
+    "ours": "Ours",
+    "demo": "Take a tour"
   },
   "story": {
     "h2": "I wanted all my money in one place.",
@@ -179,5 +180,26 @@
   "trip": {
     "h": "Going home? Keep the same ledger.",
     "p": "When you visit your home country, keep writing in the same ledger instead of starting a new one for every trip. Both countries stay in one place, at a glance."
+  },
+  "recent": {
+    "h2": "Recently added",
+    "items": [
+      {
+        "h": "Learn by pressing the real buttons.",
+        "p": "A hands-on guide walks you through the app, and nothing is saved unless you choose to. Replay any part from Settings."
+      },
+      {
+        "h": "Refunds that keep your numbers right.",
+        "p": "Record a full or partial refund from any expense, and card balances, account balances and spending stay accurate."
+      },
+      {
+        "h": "Camera in one tap.",
+        "p": "The camera button opens the camera straight away, so a receipt is one tap from an entry."
+      },
+      {
+        "h": "Find anything in your history.",
+        "p": "Browse 1 month, 3 months, 6 months or all time, and search merchants, notes and receipt items."
+      }
+    ]
   }
 }
