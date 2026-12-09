@@ -172,7 +172,7 @@
     "invalidToken": "This invite link is invalid.",
     "sharedEmpty": "You’re not linked with a partner yet. Invite them to start a shared household ledger.",
     "sharedEmptyCta": "Invite partner",
-    "demoPartnerHelp": "While trying the app, link with a sample partner instead of inviting someone. Signing up removes the sample partner and your shared ledger with them.",
+    "demoPartnerHelp": "While trying the app, link with a sample partner instead of inviting someone. The sample partner and shared ledger don't move to your own account.",
     "demoPartner": "Link partner"
   },
   "accountType": {
@@ -1607,9 +1607,13 @@
   },
   "whatsNew": {
     "items": {
+      "demoFreshStart": {
+        "title": "Setup after the demo",
+        "description": "Starting your own account after the demo now takes you through setup for your bank accounts, subscriptions and stocks. The sample data stays behind."
+      },
       "guestDemo": {
         "title": "Try it without signing in",
-        "description": "Tap Try demo on the sign-in screen to use the app with sample data right away. If you like it, start your own account and keep everything you entered."
+        "description": "Tap Try demo on the sign-in screen to use the app with sample data right away. If you like it, start your own empty account."
       },
       "appTutorial": {
         "title": "Hands-on app guide",
@@ -2451,7 +2455,7 @@
     "sentBody": "Thank you! Your message has been sent to the developer."
   },
   "guestBanner": {
-    "message": "You are trying PairPocket. Start your own account to keep what you entered, or it is deleted after 7 days.",
+    "message": "You are trying PairPocket. Nothing here moves to your own account, and it is deleted after 7 days.",
     "signUp": "Sign up"
   }
 }
