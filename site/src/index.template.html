@@ -64,10 +64,8 @@
         <img src="{{base}}media/scan-receipt.webp" width="600" height="900" alt="{{t.demo.alt}}">
         <span class="scanline" aria-hidden="true"></span>
       </figure>
-      <div class="phone" aria-live="polite">
-        <img class="ps on" data-s="0" src="{{base}}media/scan-before.webp" width="780" height="1688" alt="{{t.demo.before}}">
-        <img class="ps" data-s="1" src="{{base}}media/scan-filled.webp" width="780" height="1688" alt="{{t.demo.filled}}">
-        <img class="ps" data-s="2" src="{{base}}media/scan-items.webp" width="780" height="1688" alt="{{t.demo.items}}">
+      <div class="phone">
+        <video data-scan-video muted playsinline preload="auto" tabindex="-1" disablepictureinpicture disableremoteplayback poster="{{base}}media/ai-scan-poster.webp" width="780" height="1688" aria-label="{{t.demo.before}}"><source src="{{base}}media/ai-scan.webm" type="video/webm"><source src="{{base}}media/ai-scan.mp4" type="video/mp4"></video>
       </div>
       <button type="button" class="btn scan-btn" data-scan-btn hidden>{{t.demo.scan}}</button>
       <p class="scan-note">{{t.demo.note}}</p>

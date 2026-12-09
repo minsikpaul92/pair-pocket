@@ -313,10 +313,9 @@ video.shot { background: var(--surface); }
 .is-scanning .scanline { opacity: 1; animation: scan 1.1s var(--ease) forwards; }
 @keyframes scan { from { top: 0; } to { top: calc(100% - 3px); } }
 .phone { position: relative; width: min(100%, 280px); aspect-ratio: 780 / 1688; border-radius: 28px; overflow: hidden; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12), 0 12px 40px rgba(37, 99, 235, 0.18); background: var(--paper); justify-self: center; }
-.ps { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.4s var(--ease); }
-.ps.on { opacity: 1; }
+.phone video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .scan-btn { grid-column: 1 / -1; justify-self: center; }
 .scan-note { grid-column: 1 / -1; justify-self: center; font-size: var(--step-small); color: var(--muted); text-align: center; max-width: 52ch; }
 @media (max-width: 760px) { .scan-demo { grid-template-columns: minmax(0, 170px) minmax(0, 190px); gap: 16px; } }
-@media (prefers-reduced-motion: reduce) { .is-scanning .scanline { animation: none; opacity: 0; } .ps { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .is-scanning .scanline { animation: none; opacity: 0; } }
 .try-copy .inline-clip { margin-top: 28px; max-width: 280px; }

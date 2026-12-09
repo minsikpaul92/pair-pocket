@@ -120,32 +120,28 @@
     draw();
   }
 
-  // Hero demo: replay a result recorded from the real app. No AI runs here.
+  // Hero demo: play the clip recorded from the real app next to a sample receipt. No AI runs here.
   var demo = document.querySelector("[data-scan]");
   if (demo) {
     var btn = demo.querySelector("[data-scan-btn]");
-    var shots = Array.prototype.slice.call(demo.querySelectorAll(".ps"));
-    var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var timers = [];
-    var later = function (fn, ms) { timers.push(setTimeout(fn, ms)); };
-    var show = function (i) { shots.forEach(function (s, k) { s.classList.toggle("on", k === i); }); };
-    var reset = function () {
-      timers.forEach(clearTimeout); timers = [];
-      demo.classList.remove("is-scanning"); show(0);
-      btn.textContent = demo.getAttribute("data-start"); btn.disabled = false;
-    };
-    var run = function () {
-      reset(); btn.disabled = true; btn.textContent = demo.getAttribute("data-scanning");
+    var vid = demo.querySelector("[data-scan-video]");
+    var timer = 0;
+    var play = function () {
+      clearTimeout(timer);
+      vid.currentTime = 0;
+      btn.disabled = true; btn.textContent = demo.getAttribute("data-scanning");
+      var p = vid.play(); if (p && p.catch) p.catch(function () {});
       demo.classList.add("is-scanning");
-      var t1 = still ? 0 : 1300;
-      later(function () { demo.classList.remove("is-scanning"); show(1); }, t1);
-      later(function () { show(2); btn.textContent = demo.getAttribute("data-again"); btn.disabled = false; }, t1 + (still ? 0 : 2600));
+      timer = setTimeout(function () { demo.classList.remove("is-scanning"); }, 1800);
     };
+    vid.addEventListener("ended", function () {
+      btn.disabled = false; btn.textContent = demo.getAttribute("data-again");
+    });
     btn.hidden = false;
-    btn.addEventListener("click", run);
+    btn.addEventListener("click", play);
     if ("IntersectionObserver" in window) {
       var seen = new IntersectionObserver(function (es) {
-        if (es[0].isIntersecting) { seen.disconnect(); later(run, 600); }
+        if (es[0].isIntersecting) { seen.disconnect(); setTimeout(play, 600); }
       }, { threshold: 0.6 });
       seen.observe(demo);
     }
