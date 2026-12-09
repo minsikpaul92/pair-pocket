@@ -1,5 +1,6 @@
-// Receipt scan: add a photo, start the analysis, the draft fills in, save.
-// Recorded on a phone. No AI service is called: the scan request is answered
+// Receipt scan: the new transaction form starts open with the receipt attached,
+// tap Start analysis, the draft fills in, then a slow scroll shows the merchant,
+// category and line items. Recorded on a phone. No AI service is called: the scan request is answered
 // here with a made-up receipt (clips/receipt-sample.png, drawn for this clip).
 import { fileURLToPath } from 'node:url';
 
@@ -28,6 +29,26 @@ const reveal = async (page, locator) => {
   await page.waitForTimeout(700);
 };
 
+// Scroll the form smoothly (ease in and out) so it reads like a finger swipe.
+const glide = (page, locator, delta, ms) =>
+  locator.evaluate((el, [d, t]) => {
+    let box = el;
+    while (box && !(box.scrollHeight > box.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(box).overflowY))) {
+      box = box.parentElement;
+    }
+    if (!box) return;
+    const from = box.scrollTop;
+    const start = performance.now();
+    return new Promise((done) => {
+      const step = (now) => {
+        const p = Math.min((now - start) / t, 1);
+        box.scrollTop = from + d * (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+        p < 1 ? requestAnimationFrame(step) : done();
+      };
+      requestAnimationFrame(step);
+    });
+  }, [delta, ms]);
+
 export async function setup(page) {
   await page.route('**/api/ai/parse-stream*', async (route) => {
     await new Promise((r) => setTimeout(r, 1800)); // a believable wait
@@ -43,29 +64,27 @@ export async function setup(page) {
   await page.getByText('Netflix', { exact: true }).first().waitFor();
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(800);
+  // Start on the open form with the receipt attached (the poster shows it).
+  await page.locator('main').getByRole('button', { name: 'Add', exact: true }).first().click();
+  await page.getByText('New transaction', { exact: true }).waitFor();
+  await page.waitForTimeout(900);
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Add photo', exact: true }).click();
+  await (await chooser).setFiles(sample);
+  await page.getByRole('button', { name: 'Start analysis', exact: true }).waitFor();
+  await page.evaluate(() => document.activeElement?.blur());
+  await glide(page, page.getByText('Merchant', { exact: true }).first(), -3000, 1); // form back to its top
+  await page.waitForTimeout(1200);
 }
 
 export async function play(page, ui) {
-  const d = dialog(page);
-  await ui.pause(800);
-  await ui.click(page.locator('main').getByRole('button', { name: 'Add', exact: true }).first(), { before: 250, after: 300 });
-  await page.getByText('New transaction', { exact: true }).waitFor();
-  await ui.pause(900);
-  const add = page.getByRole('button', { name: 'Add photo', exact: true });
-  await reveal(page, add);
-  const chooser = page.waitForEvent('filechooser');
-  await ui.click(add, { before: 250, after: 0 });
-  await (await chooser).setFiles(sample);
-  await ui.pause(900);
-  const start = page.getByRole('button', { name: 'Start analysis', exact: true });
-  await reveal(page, start);
-  await ui.click(start, { before: 250, after: 0 });
+  await ui.pause(1000);
+  await ui.click(page.getByRole('button', { name: 'Start analysis', exact: true }), { before: 450, after: 0 });
   await page.getByText('Fields filled from scan. Review and save.').waitFor();
-  await ui.pause(1800); // the draft is filled in
-  const save = page.getByRole('button', { name: /^Save/ }).filter({ visible: true }).last();
-  await reveal(page, save);
-  await ui.pause(900);
-  await ui.click(save, { before: 300, after: 0 });
-  await page.getByText('Saved', { exact: true }).first().waitFor();
-  await ui.pause(1800);
+  await ui.pause(1600); // amount, subtotal and tax at the top
+  const form = page.getByText('Merchant', { exact: true }).first();
+  await glide(page, form, 360, 1600); // merchant, category, sub-category
+  await ui.pause(1500);
+  await glide(page, form, 330, 1600); // the three line items
+  await ui.pause(1000);
 }
