@@ -59,7 +59,37 @@
     </p>
   </div>
   <div class="hero-visual">
-{{clip:ai-scan}}
+    <div class="scan-demo" data-scan data-scanning="{{t.demo.scanning}}" data-again="{{t.demo.again}}" data-start="{{t.demo.scan}}">
+      <figure class="receipt" role="img" aria-label="{{t.demo.alt}}">
+        <div class="receipt-paper">
+          <p class="r-name">MAPLE CAFE</p>
+          <p class="r-meta">123 Main St<br>12/09/2026 8:42 AM</p>
+          <ul class="r-lines">
+            <li><span>Latte</span><span>5.50</span></li>
+            <li><span>Croissant</span><span>4.30</span></li>
+            <li><span>Turkey sandwich</span><span>8.00</span></li>
+          </ul>
+          <p class="r-total"><span>TOTAL</span><span>17.80</span></p>
+          <p class="r-meta">Thank you!</p>
+        </div>
+        <span class="scanline" aria-hidden="true"></span>
+      </figure>
+      <div class="draft" aria-live="polite">
+        <p class="draft-tag">{{t.demo.draft}}</p>
+        <dl class="draft-rows">
+          <div data-f><dt>{{t.demo.merchant}}</dt><dd>Maple Cafe</dd></div>
+          <div data-f><dt>{{t.demo.date}}</dt><dd>{{t.demo.dateV}}</dd></div>
+          <div data-f><dt>{{t.demo.total}}</dt><dd class="amt">$17.80</dd></div>
+          <div data-f><dt>{{t.demo.cat}}</dt><dd><span class="chip">{{t.demo.catV}}</span></dd></div>
+          <div data-f><dt>{{t.demo.sub}}</dt><dd><span class="chip">{{t.demo.subV}}</span></dd></div>
+          <div data-f class="draft-items"><dt>{{t.demo.items}}</dt><dd>
+            <span class="chip">{{t.demo.i1}} $5.50</span><span class="chip">{{t.demo.i2}} $4.30</span><span class="chip">{{t.demo.i3}} $8.00</span>
+          </dd></div>
+        </dl>
+      </div>
+      <button type="button" class="btn scan-btn" data-scan-btn hidden>{{t.demo.scan}}</button>
+      <p class="scan-note">{{t.demo.note}}</p>
+    </div>
   </div>
 </section>
 
@@ -77,13 +107,6 @@
 <section class="sec-features" id="features" aria-labelledby="features-h">
   <div class="wrap">
     <h2 id="features-h" class="h-small">{{t.features.h2}}</h2>
-
-    <article class="feat feat-lead" data-r>
-      <div class="feat-copy">
-        <h3>{{t.scan.h}}</h3>
-        <p>{{t.scan.p}}</p>
-      </div>
-    </article>
 
     <article class="feat" data-r>
       <div class="feat-copy">
@@ -128,14 +151,6 @@
 
     <article class="feat" data-r>
       <div class="feat-copy">
-        <h3>{{t.settle.h}}</h3>
-        <p>{{t.settle.p}}</p>
-      </div>
-{{clip:settlement}}
-    </article>
-
-    <article class="feat" data-r>
-      <div class="feat-copy">
         <h3>{{t.moves.h}}</h3>
         <p>{{t.moves.p}}</p>
       </div>
@@ -164,6 +179,7 @@
       <h2 id="try-h">{{t.try.h2}}</h2>
       <p>{{t.try.p}}</p>
       <p class="fallback">{{t.try.fallback}}</p>
+{{clip:settlement}}
     </div>
     <div class="calc" data-ui data-calc data-total="100" data-got="{{t.try.got}}" data-get="{{t.try.get}}">
       <p class="calc-title">{{t.try.title}}</p>
@@ -173,9 +189,9 @@
       </dl>
       <p class="calc-mine"><span>{{t.try.mine}}</span><strong data-out="mine" aria-live="polite">$100.00</strong></p>
       <div class="friends">
-        <button type="button" class="friend" data-name="Paul" aria-pressed="false"></button>
-        <button type="button" class="friend" data-name="Lucy" aria-pressed="false"></button>
-        <button type="button" class="friend" data-name="Max" aria-pressed="false"></button>
+        <button type="button" class="friend" data-name="Paul" aria-pressed="false">Paul</button>
+        <button type="button" class="friend" data-name="Lucy" aria-pressed="false">Lucy</button>
+        <button type="button" class="friend" data-name="Max" aria-pressed="false">Max</button>
       </div>
       <p class="calc-note">{{t.try.note}} {{t.try.hint}}</p>
     </div>

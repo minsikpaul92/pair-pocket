@@ -153,12 +153,6 @@ details.langs div { position: absolute; right: 0; top: 100%; background: var(--p
 .sec-features .h-small { font-size: var(--step-lead); font-weight: 600; letter-spacing: 0; color: var(--accent-hover); }
 .feat { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 96px); align-items: center; margin-top: clamp(56px, 9svh, 104px); }
 .feat:nth-of-type(even) .feat-copy { order: 2; }
-.feat-lead { background: var(--surface); border-radius: 40px; padding: clamp(28px, 5vw, 64px); margin-top: clamp(32px, 5svh, 56px); }
-.feat.feat-lead { grid-template-columns: 1fr; }
-.feat.feat-lead .feat-copy { max-width: 56ch; }
-.feat.feat-lead h3 { font-size: var(--step-head); }
-.feat.feat-lead h3::before { content: none; }
-.feat.feat-lead p { font-size: var(--step-lead); line-height: 1.45; }
 .feat h3, .card h3 { font-size: var(--step-title); }
 .feat p { max-width: 44ch; margin-top: 18px; }
 .feat p + p { margin-top: 14px; }
@@ -309,3 +303,32 @@ video.shot { background: var(--surface); }
 
 #why { background: var(--surface); border-radius: 40px; margin: 24px var(--gap) 0; padding: clamp(40px, 6vw, 72px) clamp(24px, 4vw, 48px); }
 .feat h3::before { content: ""; display: inline-block; width: 0.45em; height: 0.45em; border-radius: 50%; background: var(--accent); margin-right: 0.45em; vertical-align: 0.08em; }
+
+/* Hero scan demo: a made-up receipt and a prepared result, no AI involved. */
+.hero-visual { align-items: flex-start; padding-bottom: clamp(32px, 6vw, 64px); }
+.scan-demo { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 380px); gap: clamp(20px, 4vw, 48px); align-items: start; justify-content: center; text-align: left; }
+.receipt { position: relative; margin: 0; overflow: hidden; border-radius: 6px; box-shadow: 0 12px 40px rgba(27, 38, 64, 0.16); background: #fffdf7; }
+.receipt-paper { padding: 26px 24px 30px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9rem; color: #2a2a2a; display: grid; gap: 10px; }
+.r-name { font-weight: 700; font-size: 1.15rem; text-align: center; letter-spacing: 0.08em; }
+.r-meta { text-align: center; font-size: 0.78rem; color: #6b6b6b; }
+.r-lines { list-style: none; padding: 10px 0; margin: 4px 0; border-block: 1px dashed #b8b8b8; display: grid; gap: 6px; }
+.r-lines li, .r-total { display: flex; justify-content: space-between; gap: 12px; }
+.r-total { font-weight: 700; }
+.scanline { position: absolute; inset-inline: 0; top: 0; height: 3px; background: var(--accent); box-shadow: 0 0 18px 6px rgba(37, 99, 235, 0.45); opacity: 0; }
+.is-scanning .scanline { opacity: 1; animation: scan 1.1s var(--ease) forwards; }
+@keyframes scan { from { top: 0; } to { top: calc(100% - 3px); } }
+.draft { background: var(--paper); border-radius: var(--r); padding: 22px 24px; box-shadow: 0 8px 32px rgba(37, 99, 235, 0.14); }
+.draft-tag { font-size: var(--step-small); font-weight: 700; color: var(--accent-hover); margin-bottom: 12px; }
+.draft-rows { display: grid; gap: 12px; }
+.draft-rows > div { display: grid; grid-template-columns: 5.5em 1fr; gap: 12px; align-items: start; transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); }
+.draft-rows dt { color: var(--muted); font-size: var(--step-small); padding-top: 3px; }
+.draft-rows dd { font-weight: 600; display: flex; flex-wrap: wrap; gap: 6px; }
+.draft-rows .amt { font-size: var(--step-lead); color: var(--accent); font-variant-numeric: tabular-nums; }
+.chip { background: var(--surface); color: var(--accent-hover); border-radius: 999px; padding: 3px 12px; font-size: var(--step-small); font-weight: 600; }
+.scan-demo.is-idle .draft-rows > div, .scan-demo.is-scanning .draft-rows > div { opacity: 0; transform: translateY(6px); }
+.scan-demo.is-idle .draft-rows > div.on, .scan-demo.is-scanning .draft-rows > div.on { opacity: 1; transform: none; }
+.scan-btn { grid-column: 1 / -1; justify-self: center; }
+.scan-note { grid-column: 1 / -1; justify-self: center; font-size: var(--step-small); color: var(--muted); text-align: center; }
+@media (max-width: 760px) { .scan-demo { grid-template-columns: minmax(0, 320px); } }
+@media (prefers-reduced-motion: reduce) { .is-scanning .scanline { animation: none; opacity: 0; } .draft-rows > div { transition: none; } }
+.try-copy .inline-clip { margin-top: 28px; max-width: 280px; }

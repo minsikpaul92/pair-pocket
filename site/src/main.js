@@ -119,4 +119,39 @@
     });
     draw();
   }
+
+  // Hero demo: replay a prepared receipt result. No AI runs here.
+  var demo = document.querySelector("[data-scan]");
+  if (demo) {
+    var btn = demo.querySelector("[data-scan-btn]");
+    var rows = Array.prototype.slice.call(demo.querySelectorAll("[data-f]"));
+    var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var timers = [];
+    var later = function (fn, ms) { timers.push(setTimeout(fn, ms)); };
+    var reset = function () {
+      timers.forEach(clearTimeout); timers = [];
+      rows.forEach(function (r) { r.classList.remove("on"); });
+      demo.classList.remove("is-scanning"); demo.classList.add("is-idle");
+      btn.textContent = demo.getAttribute("data-start"); btn.disabled = false;
+    };
+    var run = function () {
+      reset(); btn.disabled = true; btn.textContent = demo.getAttribute("data-scanning");
+      demo.classList.remove("is-idle"); demo.classList.add("is-scanning");
+      var base = still ? 0 : 1100;
+      rows.forEach(function (r, i) { later(function () { r.classList.add("on"); }, base + (still ? 0 : i * 380)); });
+      later(function () {
+        demo.classList.remove("is-scanning");
+        btn.textContent = demo.getAttribute("data-again"); btn.disabled = false;
+      }, base + (still ? 0 : rows.length * 380) + 200);
+    };
+    btn.hidden = false;
+    btn.addEventListener("click", run);
+    reset();
+    if ("IntersectionObserver" in window) {
+      var seen = new IntersectionObserver(function (es) {
+        if (es[0].isIntersecting) { seen.disconnect(); later(run, 600); }
+      }, { threshold: 0.6 });
+      seen.observe(demo);
+    }
+  }
 })();
