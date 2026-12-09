@@ -113,6 +113,7 @@ function render(loc) {
       locales.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${pageUrl(l)}">`).join("\n") +
       `\n<link rel="alternate" hreflang="x-default" href="${pageUrl(defaultLocale)}">`,
     appUrl,
+    legalBase: `${links.app.replace(/\/$/, "")}/${loc.appPath}/`,
     switcher,
     langscript,
     jsonld,
