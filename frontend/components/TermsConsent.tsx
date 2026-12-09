@@ -49,12 +49,12 @@ export default function TermsConsent({ onAgree, onCancel, cancelKey }: Props) {
           <span>
             {t.rich("label", {
               terms: (chunks) => (
-                <Link href="/terms" target="_blank" className="underline">
+                <Link href="/terms" className="underline">
                   {chunks}
                 </Link>
               ),
               privacy: (chunks) => (
-                <Link href="/privacy" target="_blank" className="underline">
+                <Link href="/privacy" className="underline">
                   {chunks}
                 </Link>
               ),

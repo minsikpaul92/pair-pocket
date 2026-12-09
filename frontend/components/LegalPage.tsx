@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
-import { Link } from "@/i18n/navigation";
+import LegalBackLink from "@/components/LegalBackLink";
 
 const SECTIONS = {
   privacy: ["collect", "use", "share", "storage", "deletion", "rights", "contact"],
@@ -14,9 +14,7 @@ export default async function LegalPage({ kind }: { kind: LegalKind }) {
 
   return (
     <main className="mx-auto min-h-screen max-w-2xl px-4 py-10 text-gray-900 dark:text-gray-100">
-      <Link href="/" className="text-sm text-gray-500 hover:underline">
-        {t("back")}
-      </Link>
+      <LegalBackLink label={t("back")} />
       <h1 className="mt-4 text-2xl font-bold">{t(`${kind}.title`)}</h1>
       <p className="mt-1 text-sm text-gray-500">{t("updated")}</p>
       <p className="mt-6 leading-relaxed">{t(`${kind}.intro`)}</p>

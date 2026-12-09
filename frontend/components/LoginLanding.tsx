@@ -98,12 +98,12 @@ export default function LoginLanding() {
         <p className="mt-2 text-center text-xs text-gray-600 dark:text-gray-400">
           {t.rich("guest.note", {
             terms: (chunks) => (
-              <Link href="/terms" target="_blank" className="underline">
+              <Link href="/terms" className="underline">
                 {chunks}
               </Link>
             ),
             privacy: (chunks) => (
-              <Link href="/privacy" target="_blank" className="underline">
+              <Link href="/privacy" className="underline">
                 {chunks}
               </Link>
             ),
