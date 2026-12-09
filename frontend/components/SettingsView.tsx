@@ -1184,10 +1184,10 @@ export default function SettingsView({
                     </button>
                   </div>
                   <p className="flex justify-center gap-4 pt-1 text-xs text-gray-500 dark:text-gray-400">
-                    <Link href="/terms" target="_blank" className="underline">
+                    <Link href="/terms" className="underline">
                       {t("termsLink")}
                     </Link>
-                    <Link href="/privacy" target="_blank" className="underline">
+                    <Link href="/privacy" className="underline">
                       {t("privacyLink")}
                     </Link>
                   </p>
