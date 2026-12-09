@@ -1,6 +1,6 @@
 # Pair Pocket landing site
 
-A static, standalone page for Pair Pocket, published with GitHub Pages. It does not share code with the app. Plain HTML, CSS and a small script; one Node script renders each language into `site/dist`.
+A static, standalone page for Pair Pocket, published on Cloudflare Workers (static assets). It does not share code with the app. Plain HTML, CSS and a small script; one Node script renders each language into `site/dist`.
 
 ## Edit
 
@@ -38,4 +38,4 @@ cd site/dist && python3 -m http.server 4173
 
 ## Deploy
 
-`.github/workflows/pages.yml` builds and publishes `site/dist` when `site/**` changes on `main`. One-time setup: repository Settings, Pages, Source: GitHub Actions. All internal URLs are relative, so the same build works at `/pair-pocket/` and at a custom domain; for a custom domain change `siteUrl` in `config/links.json` and add a `CNAME` file to `src/`.
+`.github/workflows/site.yml` checks and builds `site/dist` on every pull request, and on `main` deploys it with `site/wrangler.jsonc` to `pairpocket.me` and `www.pairpocket.me`. It uses the same `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets as the app. Custom domains need their DNS records free first: delete any old `A` record for the name in Cloudflare DNS before the first deploy. All internal URLs are relative.

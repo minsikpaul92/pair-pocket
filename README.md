@@ -3,16 +3,16 @@
 > "A budget is telling your money where to go instead of wondering where it went."
 > (John C. Maxwell)
 
-[![Live demo](https://img.shields.io/badge/Live-www.pairpocket.me-2563eb?style=flat-square)](https://www.pairpocket.me/en)
-[![Landing page](https://img.shields.io/badge/Landing-minsikpaul92.github.io%2Fpair--pocket-0f766e?style=flat-square)](https://minsikpaul92.github.io/pair-pocket/)
+[![Live demo](https://img.shields.io/badge/Live-app.pairpocket.me-2563eb?style=flat-square)](https://app.pairpocket.me/en)
+[![Landing page](https://img.shields.io/badge/Landing-pairpocket.me-0f766e?style=flat-square)](https://pairpocket.me/)
 [![CI](https://img.shields.io/github/actions/workflow/status/minsikpaul92/pair-pocket/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/minsikpaul92/pair-pocket/actions/workflows/ci.yml)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/minsikpaul92)
 
 PairPocket is a household ledger for couples who share some money and keep some apart, and who may live across two currencies. Each person has a private personal ledger, and partners can link a shared ledger on top. It handles CAD and KRW side by side, tracks subscriptions and stocks, and uses AI to turn receipts and statements into entries.
 
-**Try it:** [www.pairpocket.me](https://www.pairpocket.me/en) (sign in with Google)
+**Try it:** [app.pairpocket.me](https://app.pairpocket.me/en) (sign in with Google)
 
-**Landing page:** [minsikpaul92.github.io/pair-pocket](https://minsikpaul92.github.io/pair-pocket/) (English and Korean, source in [`site/`](site/))
+**Landing page:** [pairpocket.me](https://pairpocket.me/) (English and Korean, source in [`site/`](site/))
 
 ## Why I built it
 
