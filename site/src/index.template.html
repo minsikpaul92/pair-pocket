@@ -36,114 +36,114 @@
 <a class="skip" href="#main">{{t.skip}}</a>
 
 <main id="main">
-<div class="split">
-  <div class="read">
-    <header class="bar">
-      <a class="wordmark" href="#top" aria-label="{{t.brand}}"><img src="{{base}}logo.svg" width="26" height="26" alt=""><span>{{t.brand}}</span></a>
-      <nav class="links" aria-label="{{t.nav.label}}">
-        <a href="#why">{{t.nav.why}}</a>
-        <a href="#features">{{t.nav.features}}</a>
-        <a href="#try">{{t.nav.try}}</a>
-        <a href="#built">{{t.nav.built}}</a>
-      </nav>
-      {{switcher}}
-      <a class="btn btn-sm" href="{{appUrl}}">{{t.nav.getStarted}}</a>
-    </header>
+<header class="bar">
+  <a class="wordmark" href="#top" aria-label="{{t.brand}}"><img src="{{base}}logo.svg" width="26" height="26" alt=""><span>{{t.brand}}</span></a>
+  <nav class="links" aria-label="{{t.nav.label}}">
+    <a href="#why">{{t.nav.why}}</a>
+    <a href="#features">{{t.nav.features}}</a>
+    <a href="#try">{{t.nav.try}}</a>
+    <a href="#built">{{t.nav.built}}</a>
+  </nav>
+  {{switcher}}
+  <a class="btn btn-sm" href="{{appUrl}}">{{t.nav.getStarted}}</a>
+</header>
 
-    <section class="hero" id="top" data-stage="toggle" aria-labelledby="h1">
-      <div class="stripe" aria-hidden="true"></div>
-      <div class="hero-body">
-        <h1 id="h1">{{t.hero.h1}}</h1>
-        <p class="sub">{{t.hero.sub}}</p>
-        <p class="actions">
-          <a class="btn" href="{{appUrl}}">{{t.hero.cta}}</a>
-          <a class="btn btn-quiet" href="{{l.repo}}" rel="noopener">{{icon:star}}{{t.hero.star}}</a>
-        </p>
-      </div>
+<section class="hero" id="top" aria-labelledby="h1">
+  <div class="wrap hero-body">
+    <h1 id="h1">{{t.hero.h1}}</h1>
+    <p class="sub">{{t.hero.sub}}</p>
+    <p class="actions">
+      <a class="btn" href="{{appUrl}}">{{t.hero.cta}}</a>
+      {{demoButton}}
+      <a class="btn btn-quiet" href="{{l.repo}}" rel="noopener">{{icon:star}}{{t.hero.star}}</a>
+    </p>
+  </div>
+  <div class="hero-visual">
 {{clip:toggle}}
-    </section>
+  </div>
+</section>
 
-    <section class="sec" id="why" data-stage="toggle" data-r aria-labelledby="why-h">
-      <h2 id="why-h">{{t.story.h2}}</h2>
+<section class="sec story" id="why" data-r aria-labelledby="why-h">
+  <div class="wrap story-grid">
+    <h2 id="why-h">{{t.story.h2}}</h2>
+    <div class="story-text">
       <p>{{t.story.p1}}</p>
       <p>{{t.story.p2}}</p>
       <p>{{t.story.p3}}</p>
-    </section>
+    </div>
+  </div>
+</section>
 
-    <section class="sec sec-features" id="features" data-r aria-labelledby="features-h">
-      <h2 id="features-h" class="h-small">{{t.features.h2}}</h2>
+<section class="sec-features" id="features" aria-labelledby="features-h">
+  <div class="wrap">
+    <h2 id="features-h" class="h-small">{{t.features.h2}}</h2>
 
-      <article class="feat" data-stage="toggle" data-r>
+    <article class="feat" data-r>
+      <div class="feat-copy">
         <h3>{{t.ledgers.h}}</h3>
         <p>{{t.ledgers.p1}}</p>
         <p>{{t.ledgers.p2}}</p>
+      </div>
 {{clip:toggle}}
-      </article>
+    </article>
 
-      <article class="feat" data-stage="add-entry" data-r>
+    <article class="feat" data-r>
+      <div class="feat-copy">
         <h3>{{t.add.h}}</h3>
         <p>{{t.add.p}}</p>
+      </div>
 {{clip:add-entry}}
-      </article>
+    </article>
 
-      <article class="feat" data-stage="ai-scan" data-r>
+    <article class="feat" data-r>
+      <div class="feat-copy">
         <h3>{{t.scan.h}}</h3>
         <p>{{t.scan.p}}</p>
+      </div>
 {{clip:ai-scan}}
-      </article>
+    </article>
 
-      <article class="feat" data-stage="ai-scan" data-r>
-        <h3>{{t.statement.h}}</h3>
-        <p>{{t.statement.p}}</p>
-{{clip:ai-scan}}
-      </article>
-
-      <article class="feat" data-stage="add-entry" data-r>
-        <h3>{{t.trip.h}}</h3>
-        <p>{{t.trip.p}}</p>
-{{clip:add-entry}}
-      </article>
-
-      <article class="feat" data-stage="settlement" data-r>
-        <h3>{{t.settle.h}}</h3>
-        <p>{{t.settle.p}}</p>
-{{clip:settlement}}
-      </article>
-
-      <article class="feat" data-stage="moves" data-r>
-        <h3>{{t.moves.h}}</h3>
-        <p>{{t.moves.p}}</p>
-{{clip:moves}}
-      </article>
-
-      <article class="feat" data-stage="subscriptions" data-r>
+    <article class="feat" data-r>
+      <div class="feat-copy">
         <h3>{{t.subs.h}}</h3>
         <p>{{t.subs.p}}</p>
+      </div>
 {{clip:subscriptions}}
-      </article>
+    </article>
 
-      <article class="feat" data-stage="stocks" data-r>
+    <article class="feat" data-r>
+      <div class="feat-copy">
         <h3>{{t.stocks.h}}</h3>
         <p>{{t.stocks.p}}</p>
+      </div>
 {{clip:stocks}}
-      </article>
+    </article>
 
-      <article class="feat" data-stage="invite" data-r>
+    <article class="feat" data-r>
+      <div class="feat-copy">
         <h3>{{t.invite.h}}</h3>
         <p>{{t.invite.p}}</p>
+      </div>
 {{clip:invite}}
-      </article>
-    </section>
-  </div>
+    </article>
 
-  <div class="stage" data-stage-root>
-    <div class="deco" aria-hidden="true">
-      <span class="coin c1">$</span><span class="coin c2">₩</span><span class="coin c3">€</span><span class="coin c4">¥</span>
-      <span class="bubble b1">{{t.hero.mine}}</span><span class="bubble b2">{{t.hero.yours}}</span><span class="bubble b3">{{t.hero.ours}}</span>
+    <div class="cards" data-r>
+      <article class="card"><h3>{{t.settle.h}}</h3><p>{{t.settle.p}}</p></article>
+      <article class="card"><h3>{{t.moves.h}}</h3><p>{{t.moves.p}}</p></article>
+      <article class="card"><h3>{{t.statement.h}}</h3><p>{{t.statement.p}}</p></article>
+      <article class="card"><h3>{{t.trip.h}}</h3><p>{{t.trip.p}}</p></article>
     </div>
-{{stage}}
   </div>
-</div>
+</section>
+
+<section class="recent" id="recent" data-r aria-labelledby="recent-h">
+  <div class="wrap">
+    <h2 id="recent-h">{{t.recent.h2}}</h2>
+    <ul class="recent-list">
+{{recentRows}}
+    </ul>
+  </div>
+</section>
 
 <section class="try" id="try" data-r aria-labelledby="try-h">
   <div class="wrap try-grid">

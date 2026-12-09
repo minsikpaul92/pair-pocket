@@ -57,31 +57,7 @@
     if (p && p.catch) p.catch(function () {});
   }
 
-  // Stage: the right half follows whichever section is in the middle of the screen.
-  var figs = Array.prototype.slice.call(document.querySelectorAll(".stage figure[data-clip]"));
-  var stage = document.querySelector(".stage");
-  var current = null;
-  function activate(id) {
-    if (id === current) return;
-    current = id;
-    figs.forEach(function (f) {
-      var on = f.getAttribute("data-clip") === id;
-      f.classList.toggle("on", on);
-      // A wide (older) clip fills the stage, so the decoration goes behind it.
-      if (on && stage) stage.classList.toggle("wide", !f.querySelector(".tall"));
-      var v = f.querySelector("video");
-      if (v) { if (on) play(v); else v.pause(); }
-    });
-  }
-  if (figs.length && "IntersectionObserver" in window) {
-    var sio = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting && stage && stage.offsetParent !== null) activate(e.target.getAttribute("data-stage")); });
-    }, { rootMargin: "-45% 0px -45% 0px", threshold: 0 });
-    document.querySelectorAll(".read [data-stage]").forEach(function (s) { sio.observe(s); });
-    activate("toggle");
-  }
-
-  // Inline clips (phone layout) play while they are mostly in view.
+  // Clips play while they are mostly in view.
   if ("IntersectionObserver" in window) {
     var vio = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
@@ -93,7 +69,6 @@
   }
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) videos.forEach(function (v) { v.pause(); });
-    else { var f = figs.filter(function (x) { return x.classList.contains("on"); })[0]; if (f && f.querySelector("video")) play(f.querySelector("video")); }
   });
 
   // Star count: progressive enhancement, silent on failure.

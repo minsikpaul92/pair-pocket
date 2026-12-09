@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Pair Pocket: mine, yours and ours, in any currency",
-    "description": "A household ledger and asset tracker for couples who share some money and keep some apart. Personal and shared ledgers, your own currencies side by side, free, with no bank connection.",
+    "description": "A household ledger and asset tracker for couples who share some money and keep some apart. Personal and shared ledgers, your own currencies side by side, free to start, with no bank connection.",
     "ogAlt": "Pair Pocket: mine, yours and ours, in any currency"
   },
   "skip": "Skip to content",
@@ -22,7 +22,8 @@
     "star": "Star on GitHub",
     "mine": "Mine",
     "yours": "Yours",
-    "ours": "Ours"
+    "ours": "Ours",
+    "demo": "Take a tour"
   },
   "story": {
     "h2": "I wanted all my money in one place.",
@@ -80,7 +81,7 @@
     "hint": "Tap again to undo."
   },
   "free": {
-    "h2": "Free, private, and clear about it.",
+    "h2": "Free to start, clear about the rest.",
     "rows": [
       {
         "fig": "0",
@@ -88,15 +89,15 @@
       },
       {
         "fig": "0",
-        "text": "bank connections, on purpose. Bank aggregation is a paid service, and a free app cannot honestly offer it."
+        "text": "bank connections, on purpose. Your entries come from what you type, scan or import, so nothing is pulled from your bank."
       },
       {
         "fig": "0",
         "text": "passwords stored. You sign in with Google."
       },
       {
-        "fig": "$0",
-        "text": "to use the AI features. They run on your own Gemini key, and Google's free credit covers everyday use (subject to Google's current free-tier terms)."
+        "fig": "3",
+        "text": "months of AI features free. After that, AI features become a paid plan, and the price is announced first. Everything that is not AI stays free."
       },
       {
         "fig": "Any",
@@ -179,5 +180,26 @@
   "trip": {
     "h": "Going home? Keep the same ledger.",
     "p": "When you visit your home country, keep writing in the same ledger instead of starting a new one for every trip. Both countries stay in one place, at a glance."
+  },
+  "recent": {
+    "h2": "Recently added",
+    "items": [
+      {
+        "h": "Learn by pressing the real buttons.",
+        "p": "A hands-on guide walks you through the app, and nothing is saved unless you choose to. Replay any part from Settings."
+      },
+      {
+        "h": "Refunds that keep your numbers right.",
+        "p": "Record a full or partial refund from any expense, and card balances, account balances and spending stay accurate."
+      },
+      {
+        "h": "Camera in one tap.",
+        "p": "The camera button opens the camera straight away, so a receipt is one tap from an entry."
+      },
+      {
+        "h": "Find anything in your history.",
+        "p": "Browse 1 month, 3 months, 6 months or all time, and search merchants, notes and receipt items."
+      }
+    ]
   }
 }

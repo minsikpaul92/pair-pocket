@@ -94,47 +94,16 @@ a { color: inherit; text-decoration-thickness: 0.08em; text-underline-offset: 0.
 .btn-block { width: 100%; }
 .ico { flex: none; }
 
-/* The split: reading column left, product stage right. */
-.split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); padding: var(--gap); align-items: start; }
-.read { grid-column: 1; grid-row: 1; background: var(--paper); min-width: 0; }
-.stage {
-  grid-column: 2; grid-row: 1;
-  position: sticky; top: var(--gap); height: calc(100svh - 2 * var(--gap));
-  background: var(--accent); border-radius: 40px; overflow: hidden;
-  container-type: size; --sp: clamp(16px, 2vw, 32px);
-}
-/* Size of a phone clip (780x1688): as tall as the stage allows, minus the
-   caption, but narrow enough to leave room beside it for the coins and
-   bubbles. The decoration is placed from these numbers too. */
-.stage > * {
-  --ph: min(100cqh - 2 * var(--sp) - 44px, (100cqw - 2 * var(--sp) - 120px) * 1688 / 780);
-  --pw: calc(var(--ph) * 780 / 1688);
-}
-.stage figure {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 12px; padding: var(--sp);
-  opacity: 0; visibility: hidden; pointer-events: none;
-  transition: opacity 0.9s var(--ease), visibility 0s linear 0.9s;
-}
-.stage figure.on { opacity: 1; visibility: visible; transition-delay: 0s; }
-.stage figure { z-index: 3; }
-.stage figcaption { font-size: var(--step-small); color: var(--accent-ink); font-weight: 600; }
-.stage .ph { background: var(--paper); }
-/* As large as the stage allows: tall (phone) clips fill the height, wide ones the width. */
-.stage .ph { width: 100%; max-height: calc(100% - 40px); border-radius: 20px; }
-.stage .shot { background: var(--paper); width: auto; height: auto; max-width: 100%; max-height: calc(100% - 40px); border-radius: 20px; object-fit: contain; }
-.stage .shot.tall { width: var(--pw); height: var(--ph); max-width: none; max-height: none; }
 /* Clips are pictures, not players: nothing to click, no controls or menus. */
 video.shot { pointer-events: none; user-select: none; -webkit-user-select: none; }
 video.shot::-webkit-media-controls { display: none !important; }
-.inline-clip { display: none; }
 
 .bar a, .bar span { white-space: nowrap; }
 .bar {
   position: sticky; top: 0; z-index: 6;
   display: flex; align-items: center; gap: 16px;
   padding: 12px var(--pad);
-  background: var(--paper); border-radius: 0;
+  background: var(--paper); border-radius: 0; border-bottom: 1px solid rgba(15, 23, 42, 0.08);
   font-size: var(--step-small);
 }
 .wordmark { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; margin-right: auto; font-size: var(--step-body); }
@@ -158,29 +127,54 @@ details.langs div { position: absolute; right: 0; top: 100%; background: var(--p
 }
 .stripe-thin { height: 24px; }
 
-.hero { padding-bottom: 72px; }
-.hero-body { padding: clamp(40px, 9svh, 96px) var(--pad) 0; }
-.hero h1 { font-size: clamp(2.25rem, 1.1rem + 2.6vw, 3.6rem); }
-.sub { margin-top: 24px; font-size: var(--step-lead); line-height: 1.45; max-width: 30ch; }
-.actions { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 12px; }
+/* Hero: centred headline, then the app, large, on a soft panel. */
+.hero { padding-top: clamp(48px, 9svh, 104px); text-align: center; }
+.hero-body { display: grid; justify-items: center; }
+.hero h1 { font-size: clamp(2.5rem, 1.2rem + 4.4vw, 5rem); max-width: 16ch; }
+.sub { margin-top: 24px; font-size: var(--step-lead); line-height: 1.45; max-width: 36ch; color: var(--muted); }
+.actions { margin-top: 36px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.hero-visual {
+  margin: clamp(40px, 7svh, 72px) var(--gap) 0; padding: clamp(32px, 6vw, 72px) var(--pad) 0;
+  background: linear-gradient(180deg, var(--surface), var(--bg)); border-radius: 40px 40px 0 0;
+  display: flex; justify-content: center; overflow: hidden;
+}
+.hero-visual .inline-clip { margin: 0; }
+.hero-visual .shot {
+  max-height: min(78svh, 760px); border-radius: 36px 36px 0 0; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.1), 0 -8px 40px rgba(37, 99, 235, 0.18); /* taste-skill-ignore: device edge */
+}
 
-.sec, .feat { padding-inline: var(--pad); }
-.sec { padding-block: 72px 24px; }
-.sec p { max-width: 46ch; margin-top: 20px; }
-.sec-features { padding: 72px 0 96px; }
-.sec-features > h2 { padding-inline: var(--pad); }
-.sec-features .h-small { font-size: var(--step-lead) !important; font-weight: 600; letter-spacing: 0; color: var(--muted); }
-.feat { margin-top: clamp(72px, 11svh, 112px); }
-.feat p { max-width: 46ch; margin-top: 18px; }
+.sec { padding-block: clamp(64px, 10svh, 112px) 0; }
+.story-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(32px, 6vw, 96px); align-items: start; }
+.story h2 { font-size: var(--step-title); max-width: 12ch; }
+.story-text p { max-width: 52ch; }
+.story-text p + p { margin-top: 18px; }
+
+.sec-features { padding-block: clamp(64px, 10svh, 112px); }
+.sec-features .h-small { font-size: var(--step-lead); font-weight: 600; letter-spacing: 0; color: var(--accent-hover); }
+.feat { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 96px); align-items: center; margin-top: clamp(56px, 9svh, 104px); }
+.feat:nth-of-type(even) .feat-copy { order: 2; }
+.feat h3, .card h3 { font-size: var(--step-title); }
+.feat p { max-width: 44ch; margin-top: 18px; }
 .feat p + p { margin-top: 14px; }
-.inline-clip { margin-top: 28px; }
 .inline-clip .ph { width: 100%; border-radius: var(--r); }
 .inline-clip .shot {
-  display: block; margin-inline: auto; width: auto; height: auto; max-width: 100%; max-height: 82svh; border-radius: var(--r);
+  display: block; margin-inline: auto; width: auto; height: auto; max-width: 100%; max-height: 72svh; border-radius: var(--r);
   /* An edge, so the clip does not blend into the page around it. */
   box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.1), 0 8px 24px rgba(15, 23, 42, 0.08);
 }
-.hero .inline-clip { padding-inline: var(--pad); }
+video.shot { background: var(--surface); }
+
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin-top: clamp(64px, 10svh, 120px); }
+.card { background: var(--surface); border-radius: 32px; padding: clamp(24px, 3vw, 40px); }
+.card h3 { font-size: var(--step-lead); }
+.card p { margin-top: 14px; color: var(--muted); max-width: 44ch; }
+
+.recent { background: var(--inv-bg); border-radius: 40px; margin: var(--gap); padding-block: clamp(56px, 9svh, 104px); }
+.recent h2 { font-size: var(--step-title); }
+.recent-list { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
+.recent-list li { background: var(--paper); border-radius: 28px; padding: 28px; }
+.recent-list h3 { font-size: var(--step-body); letter-spacing: -0.02em; }
+.recent-list p { margin-top: 12px; font-size: var(--step-small); color: var(--muted); }
 
 /* Recording placeholders */
 .ph {
@@ -283,8 +277,7 @@ details.langs div { position: absolute; right: 0; top: 100%; background: var(--p
 
 @media (prefers-reduced-motion: reduce) {
   .reveal-on [data-r]:not(.in) > * { opacity: 1; transform: none; }
-  .stage figure, .btn, [data-r] > * { transition: none; }
-  .stage figure:not(.on) { display: none; }
+  .btn, [data-r] > * { transition: none; }
 }
 
 @media (min-width: 1280px) { .links { display: flex; } }
@@ -292,12 +285,10 @@ details.langs div { position: absolute; right: 0; top: 100%; background: var(--p
 
 @media (max-width: 900px) {
   .split { display: block; padding: 0; }
-  .stage { display: none; }
-  .inline-clip { display: block; }
+    .inline-clip { display: block; }
   .bar { border-radius: 0; padding-inline: 20px; }
   .wordmark span { display: none; }
-  .hero { padding-bottom: 32px; }
-  .hero h1 { font-size: clamp(1.75rem, 8.2vw, 2.6rem); }
+  .hero h1 { font-size: clamp(2rem, 9vw, 2.8rem); }
   .try-grid, .free .wrap, .built-grid, .cta-grid { grid-template-columns: 1fr; }
   .calc, .dialog { justify-self: stretch; max-width: none; }
   .cta { min-height: 0; }
@@ -309,36 +300,6 @@ details.langs div { position: absolute; right: 0; top: 100%; background: var(--p
   .star { padding-block: 72px; }
   .btn-star { width: 100%; }
 }
-
-/* Playful decoration on the stage: coins and speech bubbles, all decorative. */
-/* In front of a phone clip: the coins float beside it and the bubbles overlap
-   its edge a little. Behind a wide (older) clip, which fills the stage. */
-.deco { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
-.stage.wide .deco { z-index: 2; }
-.coin {
-  position: absolute; width: 64px; height: 64px; border-radius: 50%;
-  display: grid; place-items: center; font-weight: 700; font-size: 28px;
-  background: var(--paper); color: var(--accent);
-  animation: bob 5s ease-in-out infinite;
-}
-/* Placed from the phone's edges: 50% is the stage centre, --pw the phone width. */
-.c1 { right: calc(50% + var(--pw) / 2 + 4px); top: 10%; }
-.c2 { left: calc(50% + var(--pw) / 2 + 6px); top: 16%; width: 52px; height: 52px; font-size: 24px; animation-delay: -1.5s; }
-.c3 { right: calc(50% + var(--pw) / 2 + 8px); bottom: 12%; width: 48px; height: 48px; font-size: 22px; animation-delay: -3s; }
-.c4 { left: calc(50% + var(--pw) / 2 + 2px); bottom: 18%; width: 70px; height: 70px; animation-delay: -2.2s; }
-.bubble {
-  position: absolute; padding: 10px 20px; border-radius: 999px 999px 999px 8px;
-  font-weight: 700; font-size: var(--step-body); white-space: nowrap;
-  background: var(--paper); color: var(--accent-hover);
-  animation: bob 6s ease-in-out infinite;
-}
-.b1 { right: calc(50% + var(--pw) / 2 - 28px); top: 30%; transform: rotate(-5deg); }
-.b2 { left: calc(50% + var(--pw) / 2 - 28px); top: 46%; border-radius: 999px 999px 8px 999px; background: var(--field); color: var(--ink); animation-delay: -2s; }
-.b3 { right: calc(50% + var(--pw) / 2 - 28px); bottom: 32%; background: var(--ink); color: var(--paper); animation-delay: -4s; }
-@keyframes bob { 0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--tilt, 0deg)); } }
-.b1 { --tilt: -5deg; } .b2 { --tilt: 4deg; } .b3 { --tilt: -2deg; }
-@media (prefers-reduced-motion: reduce) { .coin, .bubble { animation: none; } }
-@media (max-width: 900px) { .deco { display: none; } }
 
 #why { background: var(--surface); border-radius: 40px; margin: 24px var(--gap) 0; padding: clamp(40px, 6vw, 72px) clamp(24px, 4vw, 48px); }
 .feat h3::before { content: ""; display: inline-block; width: 0.45em; height: 0.45em; border-radius: 50%; background: var(--accent); margin-right: 0.45em; vertical-align: 0.08em; }
