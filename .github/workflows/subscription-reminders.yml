@@ -2,7 +2,10 @@ name: Subscription reminder emails
 
 on:
   schedule:
-    # Daily at 14:00 UTC (~09:00–10:00 Eastern)
+    # 09:00 in Toronto. GitHub runs schedules in UTC only, so both hours are
+    # scheduled and the step below skips the one that is not 9 a.m. there:
+    # 13:00 UTC in summer (EDT), 14:00 UTC in winter (EST).
+    - cron: "0 13 * * *"
     - cron: "0 14 * * *"
   workflow_dispatch:
 
@@ -14,7 +17,17 @@ jobs:
         env:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
+          # Judged by which schedule fired, not the clock: scheduled runs can start late.
+          if [ "$EVENT" = "schedule" ]; then
+            if [ "$(TZ=America/Toronto date +%z)" = "-0400" ]; then want="0 13 * * *"; else want="0 14 * * *"; fi
+            if [ "$SCHEDULE" != "$want" ]; then
+              echo "Not the 9 a.m. Toronto run; the other schedule handles today."
+              exit 0
+            fi
+          fi
           if [ -z "$API_BASE_URL" ] || [ -z "$CRON_SECRET" ]; then
             echo "API_BASE_URL or CRON_SECRET not configured — skipping."
             exit 0
