@@ -1244,6 +1244,8 @@
     "supportDescription": "If PairPocket helps you, you can buy me a coffee. No ads in the app.",
     "supportCta": "Buy me a coffee",
     "bugReportCta": "Report a bug / Feedback",
+    "termsLink": "Terms of Service",
+    "privacyLink": "Privacy Policy",
     "updateTitle": "App update",
     "updateHelp": "An app added to your Dock or home screen keeps running the version it opened with. Refresh to load the latest version.",
     "updateCta": "Refresh app",
