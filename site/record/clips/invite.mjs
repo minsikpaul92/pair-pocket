@@ -1,7 +1,8 @@
-// Invite a partner: Shared tab before linking, the invite dialog, email and
+// Invite a partner: the invite dialog (already open on the first frame), email and
 // shared start date, send. Recorded on a phone. The demo couple is already
 // linked, so setup disconnects Tester 3 first (the backend stubs the email).
 export const account = 'tester3';
+export const poster = 40; // webp quality, keeps the poster under 40 KB
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const tab = (page, name) => page.getByText(name, { exact: true }).filter({ visible: true }).last();
@@ -26,14 +27,16 @@ export async function setup(page) {
   await button(page, 'Canada').click();
   await invite(page).waitFor();
   await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(800);
+  // The clip starts on the open invite dialog, so the poster shows it.
+  await invite(page).click();
+  await dialog(page).getByPlaceholder('partner@gmail.com').waitFor();
+  await page.waitForTimeout(900);
 }
 
 export async function play(page, ui) {
-  await ui.pause(900);
-  await ui.click(invite(page), { before: 200, after: 500 });
   const d = dialog(page);
-  await type(page, ui, d.getByPlaceholder('partner@gmail.com'), 'sam.rivera@gmail.com');
+  await ui.pause(700);
+  await type(page, ui, d.getByPlaceholder('partner@gmail.com'), 'partner@example.com');
   await ui.pause(400);
   // Shared ledger starts on the 1st of this month.
   await ui.click(d.getByText('Wed, December 9, 2026', { exact: true }), { before: 200, after: 300 });
