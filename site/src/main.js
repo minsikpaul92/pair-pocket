@@ -131,8 +131,12 @@
       vid.currentTime = 0;
       btn.disabled = true; btn.textContent = demo.getAttribute("data-scanning");
       var p = vid.play(); if (p && p.catch) p.catch(function () {});
-      demo.classList.add("is-scanning");
-      timer = setTimeout(function () { demo.classList.remove("is-scanning"); }, 1800);
+      demo.classList.remove("is-scanning");
+      // The clip taps Start analysis at about 1s, then shows Analyzing for about 2s.
+      timer = setTimeout(function () {
+        demo.classList.add("is-scanning");
+        timer = setTimeout(function () { demo.classList.remove("is-scanning"); }, 2200);
+      }, 1100);
     };
     vid.addEventListener("ended", function () {
       btn.disabled = false; btn.textContent = demo.getAttribute("data-again");
