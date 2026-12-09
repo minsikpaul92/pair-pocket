@@ -1,6 +1,5 @@
 "use client";
 
-import { WHATS_NEW } from "@/lib/whats-new";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { useInstallPrompt } from "@/lib/useInstallPrompt";
 import React, { useState, useEffect } from "react";
@@ -20,9 +19,7 @@ import {
   Bug,
   Languages,
   Globe,
-  LayoutGrid,
   Receipt,
-  RefreshCw,
   Trash2,
   Unlink,
   Download,
@@ -33,7 +30,6 @@ import AccountsSettings from "@/components/AccountsSettings";
 import AccountDefaultsSettings from "@/components/AccountDefaultsSettings";
 import DashboardSettings from "@/components/DashboardSettings";
 import LanguageSelect from "@/components/LanguageSelect";
-import ThemeToggle from "@/components/ThemeToggle";
 import DayPicker from "@/components/DayPicker";
 import GeminiKeyGuide from "@/components/GeminiKeyGuide";
 import InstallAppCard from "@/components/InstallAppCard";
@@ -689,32 +685,6 @@ export default function SettingsView({
         <div data-tour="settings-entry-section" className="space-y-6">
                 <section className="card-inset p-5 space-y-3">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
-                    <LayoutGrid className="h-5 w-5 text-blue-500" />
-                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">
-                      {t("categoryPickerTitle")}
-                    </h2>
-                  </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                    {t("categoryPickerHelp")}
-                  </p>
-                  <Segmented<CategoryPickerMode>
-                    value={categoryPickerMode}
-                    onChange={(next) => void changeCategoryPickerMode(next)}
-                    disabled={savingPickerMode}
-                    ariaLabel={t("categoryPickerTitle")}
-                    options={[
-                      { value: "dropdown", label: t("categoryPickerDropdown") },
-                      { value: "buttons", label: t("categoryPickerButtons") },
-                    ]}
-                  />
-                  {pickerModeError && (
-                    <p className="text-xs text-red-500" role="alert">
-                      {t("categoryPickerError")}
-                    </p>
-                  )}
-                </section>
-                <section className="card-inset p-5 space-y-3">
-                  <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <Receipt className="h-5 w-5 text-blue-500" />
                     <h2 className="text-base font-semibold text-gray-900 dark:text-white">
                       {t("salesTaxTitle")}
@@ -1130,12 +1100,6 @@ export default function SettingsView({
                       {t("preferencesTitle")}
                     </h2>
                   </div>
-                  <div className="flex items-center justify-between gap-3 py-1 md:hidden">
-                    <span className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
-                      {t("themeLabel")}
-                    </span>
-                    <ThemeToggle />
-                  </div>
                   <div className="space-y-2">
                     <span className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                       {t("navStyleLabel")}
@@ -1152,6 +1116,29 @@ export default function SettingsView({
                     <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
                       {t("navStyleHelp")}
                     </p>
+                  </div>
+                  <div className="space-y-2">
+                    <span className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      {t("categoryPickerTitle")}
+                    </span>
+                    <Segmented<CategoryPickerMode>
+                      value={categoryPickerMode}
+                      onChange={(next) => void changeCategoryPickerMode(next)}
+                      disabled={savingPickerMode}
+                      ariaLabel={t("categoryPickerTitle")}
+                      options={[
+                        { value: "dropdown", label: t("categoryPickerDropdown") },
+                        { value: "buttons", label: t("categoryPickerButtons") },
+                      ]}
+                    />
+                    <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                      {t("categoryPickerHelp")}
+                    </p>
+                    {pickerModeError && (
+                      <p className="text-xs text-red-500" role="alert">
+                        {t("categoryPickerError")}
+                      </p>
+                    )}
                   </div>
                 </section>
                 <section className="card-inset p-5 space-y-3">
@@ -1195,28 +1182,6 @@ export default function SettingsView({
                 {feedbackOpen && (
                   <FeedbackModal onClose={() => setFeedbackOpen(false)} />
                 )}
-                <section className="card-inset p-5 space-y-3">
-                  <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
-                    <RefreshCw className="h-5 w-5 text-blue-500" />
-                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">
-                      {t("updateTitle")}
-                    </h2>
-                    <span className="ml-auto text-xs tabular-nums text-gray-500 dark:text-gray-400">
-                      v{WHATS_NEW[0].version}
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                    {t("updateHelp")}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => window.location.reload()}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 active:bg-blue-200 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 text-blue-800 dark:text-blue-200 font-semibold py-2.5 text-sm whitespace-nowrap transition-colors border border-blue-200/80 dark:border-blue-800/50"
-                  >
-                    <RefreshCw className="h-4 w-4 shrink-0" />
-                    {t("updateCta")}
-                  </button>
-                </section>
                 <section className="card-inset p-5 space-y-3">
                   <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
                     <CalendarDays className="h-5 w-5 text-blue-500" />
@@ -1303,7 +1268,7 @@ export default function SettingsView({
                   </button>
                 </section>
                 {onLogout && (
-                  <section className="card-inset p-5">
+                  <section className="card-inset p-2">
                     <button
                       type="button"
                       onClick={onLogout}

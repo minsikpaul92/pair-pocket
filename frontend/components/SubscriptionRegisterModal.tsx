@@ -961,7 +961,7 @@ export default function SubscriptionRegisterModal({
                   <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
                     {t("dayOfMonthLabel")}
                   </label>
-                  <div className="flex items-center gap-2 rounded-xl bg-gray-50 dark:bg-gray-800/80 p-2.5 px-3 border border-gray-200 dark:border-gray-700">
+                  <div className="flex items-center gap-2 rounded-xl bg-gray-50 dark:bg-gray-800/80 px-3 py-1.5 border border-gray-200 dark:border-gray-700">
                     <span className="text-sm font-semibold text-gray-700 dark:text-gray-200 whitespace-nowrap">
                       {t("dayOfMonthBefore")}
                     </span>
@@ -978,7 +978,7 @@ export default function SubscriptionRegisterModal({
                         setDayOfMonth(val);
                         updateMonthlyNextDueDate(val, startDate);
                       }}
-                      className="input-field w-20 text-center font-bold text-blue-600 dark:text-blue-400 text-base py-1"
+                      className="input-field min-h-9 w-20 text-center font-bold text-blue-600 dark:text-blue-400 text-base py-1"
                     />
                     {/* The day input sits inside the sentence, so the words
                         before and after it are separate messages. */}

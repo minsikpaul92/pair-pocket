@@ -984,13 +984,13 @@ export default function DashboardAnalytics({
               {t("expenseRatioInfo")}
             </InfoTip>
           </h2>
-          <div className="seg-track-sm flex">
+          <div className="seg-track-sm flex w-full sm:w-auto">
             {expensePeriods.map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setExpenseRange(r)}
-                className={`pressable px-2.5 py-1 text-xs font-semibold ${
+                className={`pressable flex-1 whitespace-nowrap px-1.5 py-1 text-xs font-semibold sm:flex-none sm:px-2.5 ${
                   expenseRange === r ? "seg-thumb" : "seg-item"
                 }`}
               >
