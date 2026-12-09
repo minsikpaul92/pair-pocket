@@ -77,4 +77,13 @@ async def get_current_user(
         picture=document.get("picture"),
         shared_group_id=document.get("shared_group_id"),
         terms_accepted=document.get("terms_version") == CURRENT_TERMS_VERSION,
+        is_guest=bool(document.get("is_guest")),
     )
+
+
+async def reject_guest(current_user: UserOut = Depends(get_current_user)) -> None:
+    """Guests try the app without reaching anyone: no mail, no AI calls."""
+    if current_user.is_guest:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="errors.guestNotAllowed"
+        )

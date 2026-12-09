@@ -137,6 +137,11 @@
       "continue": "계속",
       "signOut": "로그아웃",
       "cancel": "취소"
+    },
+    "guest": {
+      "start": "둘러보기",
+      "starting": "준비 중...",
+      "note": "Google 로그인 없이 샘플 데이터로 바로 써볼 수 있어요. 7일 뒤 사라지며, 시작하면 <terms>이용약관</terms>과 <privacy>개인정보처리방침</privacy>에 동의하게 됩니다."
     }
   },
   "invite": {
@@ -166,7 +171,9 @@
     "acceptSuccess": "파트너와 연결되었습니다!",
     "invalidToken": "유효하지 않은 초대 링크입니다.",
     "sharedEmpty": "아직 파트너와 연결되지 않았습니다. 초대해 공유 가계부를 시작하세요.",
-    "sharedEmptyCta": "파트너 초대"
+    "sharedEmptyCta": "파트너 초대",
+    "demoPartnerHelp": "둘러보기에서는 실제 사람을 초대하는 대신 샘플 파트너와 연결해 볼 수 있어요. 가입하면 샘플 파트너와 공유 가계부는 사라져요.",
+    "demoPartner": "파트너 연결"
   },
   "accountType": {
     "personal": "개인",
@@ -864,7 +871,8 @@
     "resetData": "데이터 초기화에 실패했습니다.",
     "fetchOcrLogs": "OCR 로그 조회에 실패했습니다.",
     "updateOcrFeedback": "피드백 업데이트에 실패했습니다.",
-    "updateUserSettings": "설정을 저장하지 못했습니다."
+    "updateUserSettings": "설정을 저장하지 못했습니다.",
+    "guestNotAllowed": "둘러보기에서는 쓸 수 없는 기능이에요. 내 계정으로 시작하면 쓸 수 있어요."
   },
   "stocks": {
     "tabName": "증권",
@@ -1597,6 +1605,10 @@
   },
   "whatsNew": {
     "items": {
+      "guestDemo": {
+        "title": "로그인 없이 둘러보기",
+        "description": "로그인 화면의 둘러보기 버튼으로 샘플 데이터가 든 가계부를 바로 써볼 수 있어요. 마음에 들면 내 계정으로 시작해 쓰던 내용을 그대로 이어 쓰세요."
+      },
       "appTutorial": {
         "title": "직접 눌러보며 익히는 앱 가이드",
         "description": "실제 버튼을 하나씩 눌러보며 가계부 사용법을 익힐 수 있어요. 저장을 누르기 전에는 아무것도 저장되지 않으며, 설정의 앱 탭에서 키워드로 검색하거나 언제든 다시 볼 수 있습니다."
@@ -2435,5 +2447,9 @@
     "sending": "전송 중...",
     "sentTitle": "제보를 보냈어요",
     "sentBody": "소중한 의견 감사합니다. 개발자 이메일로 전달했습니다."
+  },
+  "guestBanner": {
+    "message": "둘러보기 중이에요. 내 계정으로 시작하면 지금까지 쓴 내용이 그대로 이어지고, 그렇지 않으면 7일 뒤 사라져요.",
+    "signUp": "내 계정으로 시작"
   }
 }

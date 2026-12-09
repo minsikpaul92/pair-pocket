@@ -4,7 +4,7 @@ from pydantic import BaseModel
 
 from app.core.crypto import encrypt_secret, is_encrypted
 from app.core.locales import LOCALE_OPTIONS, SUPPORTED_LOCALE_CODES
-from app.core.security import get_current_user
+from app.core.security import get_current_user, reject_guest
 from app.data.canada_subscriptions import (
     CANADA_SUBSCRIPTION_MORE,
     CANADA_SUBSCRIPTION_TOP7,
@@ -549,7 +549,9 @@ async def set_sales_tax_province(
     return await _settings_out(db, doc)
 
 
-@router.post("/ai", response_model=UserSettingsOut)
+@router.post(
+    "/ai", response_model=UserSettingsOut, dependencies=[Depends(reject_guest)]
+)
 async def save_ai_key(
     payload: SaveAiKeyBody,
     current_user: UserOut = Depends(get_current_user),
@@ -579,7 +581,9 @@ async def save_ai_key(
     return await _settings_out(db, doc)
 
 
-@router.post("/ai/share", response_model=UserSettingsOut)
+@router.post(
+    "/ai/share", response_model=UserSettingsOut, dependencies=[Depends(reject_guest)]
+)
 async def set_share_gemini_key(
     payload: ShareGeminiKeyBody,
     current_user: UserOut = Depends(get_current_user),
@@ -834,7 +838,8 @@ async def save_onboarding_basics(
         "onboarding_personal_step": 1,
     }
 
-    if payload.api_key and payload.api_key.strip():
+    # A guest never stores a Gemini key, so the demo makes no AI calls.
+    if payload.api_key and payload.api_key.strip() and not current_user.is_guest:
         key = payload.api_key.strip()
         try:
             stored = key if is_encrypted(key) else encrypt_secret(key)

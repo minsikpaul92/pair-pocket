@@ -320,6 +320,31 @@ async def build_transactions_csv(db: AsyncIOMotorDatabase, user: UserOut) -> str
     return buffer.getvalue()
 
 
+async def delete_shared_group_data(
+    db: AsyncIOMotorDatabase, group_ids: list[str], *, session=None
+) -> dict[str, int]:
+    """Delete shared groups and their whole shared ledger; return deleted counts."""
+    deleted: dict[str, int] = {}
+
+    async def _delete_many(collection: str, query: dict[str, Any]) -> None:
+        result = await db[collection].delete_many(query, session=session)
+        deleted[collection] = deleted.get(collection, 0) + result.deleted_count
+
+    shared_query = {
+        "account_type": AccountType.SHARED.value,
+        "shared_group_id": {"$in": group_ids},
+    }
+    for collection in LEDGER_COLLECTIONS:
+        await _delete_many(collection, shared_query)
+    await _delete_many(
+        "account_defaults",
+        {"scope_key": {"$in": [f"shared:{gid}" for gid in group_ids]}},
+    )
+    await _delete_many("notifications", {"shared_group_id": {"$in": group_ids}})
+    await _delete_many("shared_groups", {"_id": {"$in": group_ids}})
+    return deleted
+
+
 async def delete_user_account(
     db: AsyncIOMotorDatabase, user: UserOut
 ) -> dict[str, int]:
@@ -400,20 +425,11 @@ async def delete_user_account(
 
         # Clean up completely orphaned shared groups (when both partners are gone).
         if orphaned_group_ids:
-            orphan_shared_query = {
-                "account_type": AccountType.SHARED.value,
-                "shared_group_id": {"$in": orphaned_group_ids},
-            }
-            for collection in LEDGER_COLLECTIONS:
-                await _delete_many(collection, orphan_shared_query)
-            await _delete_many(
-                "account_defaults",
-                {"scope_key": {"$in": [f"shared:{gid}" for gid in orphaned_group_ids]}},
+            counts = await delete_shared_group_data(
+                db, orphaned_group_ids, session=session
             )
-            await _delete_many(
-                "notifications", {"shared_group_id": {"$in": orphaned_group_ids}}
-            )
-            await _delete_many("shared_groups", {"_id": {"$in": orphaned_group_ids}})
+            for collection, count in counts.items():
+                deleted[collection] = deleted.get(collection, 0) + count
 
         # 4. Delete personal account defaults; anonymize updated_by on kept shared slots.
         default_clauses: list[dict[str, Any]] = [

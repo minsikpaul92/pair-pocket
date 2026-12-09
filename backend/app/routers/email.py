@@ -4,11 +4,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
 from app.config import get_settings
-from app.core.security import get_current_user
+from app.core.security import get_current_user, reject_guest
 from app.models.user import UserOut
 from app.services.email import email_configured, send_email
 
-router = APIRouter(prefix="/api/email", tags=["email"])
+router = APIRouter(
+    prefix="/api/email", tags=["email"], dependencies=[Depends(reject_guest)]
+)
 
 
 class EmailTestResult(BaseModel):

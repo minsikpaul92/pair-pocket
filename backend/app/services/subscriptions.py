@@ -1161,7 +1161,8 @@ async def run_all_reminder_jobs(
     as_of: str | None = None,
 ) -> dict:
     """Send promo/end reminders for every user (cron entry point)."""
-    users = await db["users"].find({}).to_list(length=500)
+    # Guests have no real address to remind.
+    users = await db["users"].find({"is_guest": {"$ne": True}}).to_list(length=500)
     promo_total = 0
     end_total = 0
     for user in users:

@@ -10,8 +10,6 @@ touched: test users are found by their fixed `google_id` values.
 from __future__ import annotations
 
 import hmac
-import secrets
-from datetime import date, datetime
 
 from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorDatabase
@@ -188,35 +186,11 @@ async def link_couples(
 ) -> list[list[UserOut]]:
     """Link each couple in an active shared group, with onboarding done and both
     ledgers starting this month; return each couple's members."""
-    start = date.today().replace(day=1).isoformat()
     user_ids = {i: await _ensure_user(db, i) for ids in couples for i in ids}
     linked = []
     for ids in couples:
         members = [user_ids[i] for i in ids]
-        group_id = secrets.token_urlsafe(16)
-        await db["shared_groups"].insert_one(
-            {
-                "_id": group_id,
-                "members": members,
-                "status": "active",
-                "created_at": datetime.utcnow(),
-                "shared_ledger_start_date": start,
-            }
-        )
-        for member in members:
-            await db["users"].update_one(
-                {"_id": ObjectId(member)}, {"$set": {"shared_group_id": group_id}}
-            )
-            await db["user_settings"].update_one(
-                {"owner_id": member},
-                {
-                    "$set": {
-                        "onboarding_personal_completed": True,
-                        "ledger_start_date": start,
-                        "shared_ledger_start_date": start,
-                    }
-                },
-            )
+        await staging_demo.link_couple(db, members)
         linked.append(
             [_user_out(await db["users"].find_one({"_id": ObjectId(m)})) for m in members]
         )

@@ -171,6 +171,8 @@ export interface CurrentUser {
   picture: string | null;
   shared_group_id: string | null;
   terms_accepted: boolean;
+  /** A try-it-out account with sample data, deleted after 7 days. */
+  is_guest: boolean;
 }
 
 /**
@@ -368,6 +370,35 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
 }
 
 export const loginUrl = `${API_BASE_URL}/api/auth/login`;
+
+/** Start a guest account with sample data in `locale` and sign in to it. */
+export async function startGuest(locale: string): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${SESSION_BASE}/guest`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ locale }),
+    });
+  } catch {
+    throw new ApiError("network");
+  }
+  if (!res.ok) await readApiError(res, "generic");
+  const ok = await completeSignIn(((await res.json()) as { code: string }).code);
+  if (!ok) throw new ApiError("generic");
+}
+
+/** Google sign-in that turns the current guest into a real account. */
+export async function guestSignUpUrl(): Promise<string> {
+  const res = await apiFetch(`${SESSION_BASE}/guest/claim`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (!res.ok) await readApiError(res, "generic");
+  const { code } = (await res.json()) as { code: string };
+  return `${loginUrl}?guest=${encodeURIComponent(code)}`;
+}
 
 /** Built-in test account; only the staging API offers these. */
 export interface TestAccount {
@@ -2207,6 +2238,16 @@ export async function revokePendingInvitation(): Promise<void> {
     }
     throw new ApiError("revokePendingInvitation");
   }
+}
+
+/** Guests link with a demo partner instead of inviting someone. */
+export async function linkDemoPartner(): Promise<InvitationMe> {
+  const res = await apiFetch(`${API_BASE_URL}/api/invitations/demo-partner`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (!res.ok) await readApiError(res, "generic");
+  return (await res.json()) as InvitationMe;
 }
 
 export async function unlinkPartnership(): Promise<InvitationMe> {

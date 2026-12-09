@@ -1,10 +1,13 @@
 "use client";
 
 import { HandCoins, Users, Wallet } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 
 import LocaleToggle from "@/components/LocaleToggle";
-import { loginUrl } from "@/lib/api";
+import { Link } from "@/i18n/navigation";
+import { loginUrl, startGuest } from "@/lib/api";
+import { translateError } from "@/lib/errors";
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -38,6 +41,22 @@ const VALUE_CARDS = [
 export default function LoginLanding() {
   const t = useTranslations("auth");
   const tCommon = useTranslations("common");
+  const tErrors = useTranslations("errors");
+  const locale = useLocale();
+  const [starting, setStarting] = useState(false);
+  const [guestError, setGuestError] = useState<string | null>(null);
+
+  async function handleGuest() {
+    setStarting(true);
+    setGuestError(null);
+    try {
+      await startGuest(locale);
+      window.location.reload();
+    } catch (err) {
+      setGuestError(translateError(err, tErrors));
+      setStarting(false);
+    }
+  }
 
   return (
     <main className="min-h-dvh bg-gray-50 dark:bg-black">
@@ -68,6 +87,33 @@ export default function LoginLanding() {
           <GoogleIcon className="h-5 w-5" />
           {t("loginWithGoogle")}
         </a>
+        <button
+          type="button"
+          onClick={handleGuest}
+          disabled={starting}
+          className="mt-3 w-full rounded-xl bg-blue-500 px-4 py-3 text-sm font-semibold text-white whitespace-nowrap transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:opacity-60"
+        >
+          {starting ? t("guest.starting") : t("guest.start")}
+        </button>
+        <p className="mt-2 text-center text-xs text-gray-600 dark:text-gray-400">
+          {t.rich("guest.note", {
+            terms: (chunks) => (
+              <Link href="/terms" target="_blank" className="underline">
+                {chunks}
+              </Link>
+            ),
+            privacy: (chunks) => (
+              <Link href="/privacy" target="_blank" className="underline">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+        {guestError && (
+          <p className="mt-2 text-center text-sm text-red-500" role="alert">
+            {guestError}
+          </p>
+        )}
         <p className="mt-3 text-center text-sm text-gray-600 dark:text-gray-400">
           {t("setupNote")}
         </p>

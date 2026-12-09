@@ -7,7 +7,7 @@ from bson import ObjectId
 
 from app.config import get_settings
 from app.core.rate_limit import enforce_ai_upload_limits
-from app.core.security import get_current_user
+from app.core.security import get_current_user, reject_guest
 from app.core.uploads import read_capped
 from app.database import get_database
 from app.models.user import UserOut
@@ -24,7 +24,7 @@ from app.services.ai import (
 router = APIRouter(prefix="/api/ai", tags=["ai"])
 
 
-@router.post("/parse")
+@router.post("/parse", dependencies=[Depends(reject_guest)])
 async def parse_receipts_or_statements(
     files: list[UploadFile] = File(...),
     flow_type: str = Query("expense", description="expense | income"),
@@ -96,7 +96,7 @@ async def parse_receipts_or_statements(
     }
 
 
-@router.post("/parse-items")
+@router.post("/parse-items", dependencies=[Depends(reject_guest)])
 async def parse_items_endpoint(
     file: UploadFile = File(...),
     current_user: UserOut = Depends(get_current_user),
@@ -117,7 +117,7 @@ async def parse_items_endpoint(
     return {"status": "success", "items": items}
 
 
-@router.post("/parse-stream")
+@router.post("/parse-stream", dependencies=[Depends(reject_guest)])
 async def parse_receipts_or_statements_stream(
     file: UploadFile = File(...),
     flow_type: str = Query("expense", description="expense | income"),
@@ -161,7 +161,7 @@ async def parse_receipts_or_statements_stream(
     return StreamingResponse(sse_generator(), media_type="text/event-stream")
 
 
-@router.post("/onboarding-parse")
+@router.post("/onboarding-parse", dependencies=[Depends(reject_guest)])
 async def parse_onboarding_step_screenshots(
     step: str = Query(..., description="assets | subscriptions | brokerage"),
     files: list[UploadFile] = File(...),
@@ -214,7 +214,7 @@ async def parse_onboarding_step_screenshots(
     return {"status": "success", **result}
 
 
-@router.post("/onboarding-parse-stream")
+@router.post("/onboarding-parse-stream", dependencies=[Depends(reject_guest)])
 async def parse_onboarding_step_screenshots_stream(
     step: str = Query(..., description="assets | subscriptions | brokerage"),
     files: list[UploadFile] = File(...),
