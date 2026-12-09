@@ -165,7 +165,7 @@ run(...input, '-vf', `fps=30,${scale},format=yuv420p`, '-c:v', 'libx264', '-crf'
 run(...input, '-vf', `fps=30,${scale}`, '-c:v', 'libvpx-vp9', '-crf', clip.webmCrf ?? layout.webmCrf, '-b:v', '0',
   '-row-mt', '1', media(`${clipId}.webm`));
 // Pass a buffer: sharp keeps a file it opened by path locked on Windows.
-await sharp(readFileSync(used[0].file)).resize(W, H, { kernel: 'lanczos3' }).webp({ quality: layout.poster })
+await sharp(readFileSync(used[0].file)).resize(W, H, { kernel: 'lanczos3' }).webp({ quality: clip.poster ?? layout.poster })
   .toFile(media(`${clipId}-poster.webp`));
 if (!flags.includes('--keep-raw')) rmSync(frameDir, { recursive: true, force: true });
 
