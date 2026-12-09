@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pairpocket-site",
+  "compatibility_date": "2026-12-08",
+  "assets": { "directory": "./dist" },
+  "routes": [
+    { "pattern": "pairpocket.me", "custom_domain": true },
+    { "pattern": "www.pairpocket.me", "custom_domain": true }
+  ]
+}
