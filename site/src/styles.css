@@ -154,6 +154,8 @@ details.langs div { position: absolute; right: 0; top: 100%; background: var(--p
 .feat { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 96px); align-items: center; margin-top: clamp(56px, 9svh, 104px); }
 .feat:nth-of-type(even) .feat-copy { order: 2; }
 .feat-lead { background: var(--surface); border-radius: 40px; padding: clamp(28px, 5vw, 64px); margin-top: clamp(32px, 5svh, 56px); }
+.feat.feat-lead { grid-template-columns: 1fr; }
+.feat.feat-lead .feat-copy { max-width: 56ch; }
 .feat.feat-lead h3 { font-size: var(--step-head); }
 .feat.feat-lead h3::before { content: none; }
 .feat.feat-lead p { font-size: var(--step-lead); line-height: 1.45; }
