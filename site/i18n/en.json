@@ -205,23 +205,13 @@
     ]
   },
   "demo": {
-    "draft": "Read from the receipt",
     "scan": "Scan this receipt",
     "again": "Scan again",
     "scanning": "Reading…",
-    "merchant": "Merchant",
-    "date": "Date",
-    "total": "Total",
-    "cat": "Category",
-    "sub": "Subcategory",
-    "items": "Items",
-    "catV": "Food",
-    "subV": "Cafe / snacks",
-    "dateV": "Dec 9, 2026",
-    "i1": "Latte",
-    "i2": "Croissant",
-    "i3": "Turkey sandwich",
-    "note": "A sample receipt with a prepared result. No AI runs on this page.",
-    "alt": "A sample receipt from Maple Cafe"
+    "note": "A made-up sample receipt and a result recorded from the real app. No AI runs on this page.",
+    "alt": "A sample receipt from Maple Cafe",
+    "before": "The app with the receipt attached, ready to analyze",
+    "filled": "The app after the scan: merchant, category and subcategory filled in",
+    "items": "The app after the scan: each line item filled in"
   }
 }

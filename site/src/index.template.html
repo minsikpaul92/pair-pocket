@@ -60,32 +60,14 @@
   </div>
   <div class="hero-visual">
     <div class="scan-demo" data-scan data-scanning="{{t.demo.scanning}}" data-again="{{t.demo.again}}" data-start="{{t.demo.scan}}">
-      <figure class="receipt" role="img" aria-label="{{t.demo.alt}}">
-        <div class="receipt-paper">
-          <p class="r-name">MAPLE CAFE</p>
-          <p class="r-meta">123 Main St<br>12/09/2026 8:42 AM</p>
-          <ul class="r-lines">
-            <li><span>Latte</span><span>5.50</span></li>
-            <li><span>Croissant</span><span>4.30</span></li>
-            <li><span>Turkey sandwich</span><span>8.00</span></li>
-          </ul>
-          <p class="r-total"><span>TOTAL</span><span>17.80</span></p>
-          <p class="r-meta">Thank you!</p>
-        </div>
+      <figure class="receipt">
+        <img src="{{base}}media/scan-receipt.webp" width="600" height="900" alt="{{t.demo.alt}}">
         <span class="scanline" aria-hidden="true"></span>
       </figure>
-      <div class="draft" aria-live="polite">
-        <p class="draft-tag">{{t.demo.draft}}</p>
-        <dl class="draft-rows">
-          <div data-f><dt>{{t.demo.merchant}}</dt><dd>Maple Cafe</dd></div>
-          <div data-f><dt>{{t.demo.date}}</dt><dd>{{t.demo.dateV}}</dd></div>
-          <div data-f><dt>{{t.demo.total}}</dt><dd class="amt">$17.80</dd></div>
-          <div data-f><dt>{{t.demo.cat}}</dt><dd><span class="chip">{{t.demo.catV}}</span></dd></div>
-          <div data-f><dt>{{t.demo.sub}}</dt><dd><span class="chip">{{t.demo.subV}}</span></dd></div>
-          <div data-f class="draft-items"><dt>{{t.demo.items}}</dt><dd>
-            <span class="chip">{{t.demo.i1}} $5.50</span><span class="chip">{{t.demo.i2}} $4.30</span><span class="chip">{{t.demo.i3}} $8.00</span>
-          </dd></div>
-        </dl>
+      <div class="phone" aria-live="polite">
+        <img class="ps on" data-s="0" src="{{base}}media/scan-before.webp" width="780" height="1688" alt="{{t.demo.before}}">
+        <img class="ps" data-s="1" src="{{base}}media/scan-filled.webp" width="780" height="1688" alt="{{t.demo.filled}}">
+        <img class="ps" data-s="2" src="{{base}}media/scan-items.webp" width="780" height="1688" alt="{{t.demo.items}}">
       </div>
       <button type="button" class="btn scan-btn" data-scan-btn hidden>{{t.demo.scan}}</button>
       <p class="scan-note">{{t.demo.note}}</p>
