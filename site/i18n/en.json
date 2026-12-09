@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Pair Pocket: mine, yours and ours, in any currency",
-    "description": "A household ledger and asset tracker for couples who share some money and keep some apart. Personal and shared ledgers, your own currencies side by side, free, with no bank connection.",
+    "description": "A household ledger and asset tracker for couples who share some money and keep some apart. Personal and shared ledgers, your own currencies side by side, free to start, with no bank connection.",
     "ogAlt": "Pair Pocket: mine, yours and ours, in any currency"
   },
   "skip": "Skip to content",
@@ -81,7 +81,7 @@
     "hint": "Tap again to undo."
   },
   "free": {
-    "h2": "Free, private, and clear about it.",
+    "h2": "Free to start, clear about the rest.",
     "rows": [
       {
         "fig": "0",
@@ -89,15 +89,15 @@
       },
       {
         "fig": "0",
-        "text": "bank connections, on purpose. Bank aggregation is a paid service, and a free app cannot honestly offer it."
+        "text": "bank connections, on purpose. Your entries come from what you type, scan or import, so nothing is pulled from your bank."
       },
       {
         "fig": "0",
         "text": "passwords stored. You sign in with Google."
       },
       {
-        "fig": "$0",
-        "text": "to use the AI features. They run on your own Gemini key, and Google's free credit covers everyday use (subject to Google's current free-tier terms)."
+        "fig": "3",
+        "text": "months of AI features free. After that, AI features become a paid plan, and the price is announced first. Everything that is not AI stays free."
       },
       {
         "fig": "Any",
