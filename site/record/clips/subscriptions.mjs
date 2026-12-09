@@ -2,6 +2,7 @@
 // then $11.99) and a promo end reminder, then see it in Due this month.
 // Recorded on a phone.
 export const account = 'tester3';
+export const crf = '32';
 // A whole form is a lot of steps; play it faster so the clip stays short.
 export const speed = 1.25;
 
@@ -27,7 +28,7 @@ async function type(page, ui, locator, text) {
 }
 
 export async function setup(page) {
-  await tab(page, 'Fixed expenses').click();
+  await tab(page, 'Fixed').click();
   await button(page, 'Personal').click();
   await button(page, 'All').first().click();
   await page.getByText('Fido phone plan', { exact: true }).first().waitFor();

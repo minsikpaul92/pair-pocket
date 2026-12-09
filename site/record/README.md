@@ -22,13 +22,15 @@ SESSION_COOKIE_SECURE=false
 TEST_LOGIN_PASSWORD=<any long random value>
 ```
 
+`backend/.env` may point at a real database. Do not edit it: start the backend with the values above set as environment variables instead (they win over the file), and use a `_dev` database name. The invite clip sends no email in a local run only if the backend has no mail key (set `RESEND_API_KEY` empty) or stubs `send_email`; set `FRONTEND_URL` to the app address so the invite link in the clip is not a localhost address.
+
 ## Each session
 
 1. `npm run mongo` (in `site/record`): a local MongoDB with no install or admin rights. The first run downloads the official `mongod` binary. It runs a one-node replica set because the app needs transactions. Data stays in `.mongo-data/`.
 2. Start the backend (`uvicorn app.main:app --port 8000` in `backend`) and the frontend (`npm run dev` in `frontend`).
 3. `node record.mjs <clip>`, for example `node record.mjs toggle`.
 
-Each run resets the test accounts to the demo data (`--no-reset` skips it), signs in as Tester 3, gets to the first frame without recording, then records only the clip itself. It writes `../media/<clip>.mp4`, `.webm` and `-poster.webp` and prints the length and sizes. Clips are recorded on a phone (390x844 with touch, so there is no pointer, only a tap ripple). Frames are captured straight from Chrome at 3x pixel density, then scaled to 780x1688 and encoded once, so text stays sharp while the screen moves. `--keep-raw` keeps the captured frames in `../media/raw/<clip>-frames/`.
+Each run resets the test accounts, accepts the terms on first sign-in, marks every tour as done and hides the Next.js dev badge, to the demo data (`--no-reset` skips it), signs in as Tester 3, gets to the first frame without recording, then records only the clip itself. It writes `../media/<clip>.mp4`, `.webm` and `-poster.webp` and prints the length and sizes. Clips are recorded on a phone (390x844 with touch, so there is no pointer, only a tap ripple). Frames are captured straight from Chrome at 3x pixel density, then scaled to 780x1688 and encoded once, so text stays sharp while the screen moves. `--keep-raw` keeps the captured frames in `../media/raw/<clip>-frames/`.
 
 ## Adding a clip
 

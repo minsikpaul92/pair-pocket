@@ -40,7 +40,7 @@ Delete the temporary `-poster.png`. Pick a poster frame (`-ss`) where the screen
 
 ## Size budget
 
-Each MP4 at most 450 KB (the hero `toggle` at most 700 KB), poster at most 40 KB. If a clip is bigger, shorten it, lower `fps` to 24, or raise `-crf`. `node site/scripts/check.mjs` fails over budget.
+Each MP4 at most 450 KB (the hero `toggle` at most 700 KB), poster at most 40 KB (60 KB for phone clips). If a clip is bigger, shorten it, lower `fps` to 24, or raise `-crf`. `node site/scripts/check.mjs` fails over budget.
 
 ## Switch a slot from placeholder to real
 
