@@ -147,7 +147,7 @@
     },
     "add-entry": {
       "title": "Adding an entry",
-      "alt": "Adding a transaction in the app."
+      "alt": "Typing an amount and picking a merchant, then saving the new row in the list."
     },
     "ai-scan": {
       "title": "Receipt scan",
@@ -155,11 +155,11 @@
     },
     "settlement": {
       "title": "Settlement",
-      "alt": "Settling a shared expense with money from a personal account."
+      "alt": "Settling a dinner after a friend pays you back, so the expense drops to zero and is marked Settled."
     },
     "moves": {
       "title": "Moves are not spending",
-      "alt": "A card payment and an account move appear in the list while the spending chart stays the same."
+      "alt": "Logging a credit card payment in the list while the dashboard expenses stay the same."
     },
     "subscriptions": {
       "title": "Fixed expenses",
@@ -171,7 +171,7 @@
     },
     "invite": {
       "title": "Partner invite",
-      "alt": "The invite partner dialog with an email and a shared ledger start date."
+      "alt": "Entering a partner email and a shared ledger start date, then sending the invite."
     }
   },
   "placeholder": "Recording placeholder",

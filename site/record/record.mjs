@@ -40,6 +40,40 @@ const [W, H] = layout.out;
 
 if (!flags.includes('--no-reset')) await resetDemo();
 
+// First sign-in of a test account: accept the terms, then mark every tour as
+// done so no offer or tour card shows up in a clip.
+async function passGates(page) {
+  const agree = page.getByRole('checkbox');
+  const home = page.getByRole('button', { name: 'Canada', exact: true });
+  await agree.or(home).first().waitFor();
+  if (await agree.isVisible()) {
+    await agree.check();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await home.waitFor();
+  }
+  const status = await page.evaluate(async () => {
+    const res = await fetch('http://localhost:8000/api/settings/tutorial', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('pairpocket_token')}` },
+      body: JSON.stringify({
+        completed: ['basics', 'dashboard', 'concepts', 'subs', 'stocks', 'partner', 'country', 'settings'],
+        dismissed: true, offer_shown: true, whats_new_done: [],
+      }),
+    });
+    return res.status;
+  });
+  if (status !== 200) throw new Error(`saving tutorial progress answered ${status}`);
+  await page.reload();
+  await home.waitFor();
+}
+
+// The Next.js dev badge sits over the bottom tab bar in a local run.
+const hideDevBadge = () => {
+  const style = document.createElement('style');
+  style.textContent = 'nextjs-portal{display:none !important}';
+  document.addEventListener('DOMContentLoaded', () => document.head.append(style));
+};
+
 const browser = await chromium.launch();
 const contextOptions = {
   viewport: { width: layout.width, height: layout.height },
@@ -53,9 +87,11 @@ const contextOptions = {
 
 // Sign in and warm the server up without recording.
 const warm = await browser.newContext(contextOptions);
+await warm.addInitScript(hideDevBadge);
 const warmPage = await warm.newPage();
 await warmPage.goto(await signInUrl(clip.account ?? 'tester3'));
 await warmPage.waitForURL(`${APP}/en`);
+await passGates(warmPage);
 await clip.setup(warmPage);
 const storageState = await warm.storageState();
 await warm.close();
@@ -66,9 +102,11 @@ const frameDir = `${rawDir}/${clipId}-frames`;
 rmSync(frameDir, { recursive: true, force: true });
 mkdirSync(frameDir, { recursive: true });
 const context = await browser.newContext({ ...contextOptions, storageState });
+await context.addInitScript(hideDevBadge);
 await installOverlay(context, { touch: layout.touch });
 const page = await context.newPage();
 await page.goto(`${APP}/en`);
+await passGates(page);
 await clip.setup(page);
 
 // Screenshots back to back while the clip plays. Each frame keeps the time it
@@ -127,7 +165,7 @@ run(...input, '-vf', `fps=30,${scale},format=yuv420p`, '-c:v', 'libx264', '-crf'
 run(...input, '-vf', `fps=30,${scale}`, '-c:v', 'libvpx-vp9', '-crf', clip.webmCrf ?? layout.webmCrf, '-b:v', '0',
   '-row-mt', '1', media(`${clipId}.webm`));
 // Pass a buffer: sharp keeps a file it opened by path locked on Windows.
-await sharp(readFileSync(used[0].file)).resize(W, H, { kernel: 'lanczos3' }).webp({ quality: layout.poster })
+await sharp(readFileSync(used[0].file)).resize(W, H, { kernel: 'lanczos3' }).webp({ quality: clip.poster ?? layout.poster })
   .toFile(media(`${clipId}-poster.webp`));
 if (!flags.includes('--keep-raw')) rmSync(frameDir, { recursive: true, force: true });
 
