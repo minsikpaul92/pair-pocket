@@ -2872,7 +2872,7 @@ export default function TransactionModal({
                   setError(tTx("defaultSaveFailed"));
                 }
               }}
-              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              className="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500"
             />
             {countryForCurrency(currency) === "KR"
               ? tTx("setDefaultStockAccountKR")
@@ -2944,7 +2944,7 @@ export default function TransactionModal({
               setTickerSearch(e.target.value);
               setTicker(e.target.value.trim().toUpperCase());
             }}
-            className="w-full rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900 px-3.5 py-2.5 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:border-blue-500 focus:outline-none dark:text-white"
+            className="w-full rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900 px-3.5 py-2.5 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:border-blue-500 focus:outline-hidden dark:text-white"
             placeholder={tTx("stockSearchPlaceholder")}
             required
           />
@@ -2989,7 +2989,7 @@ export default function TransactionModal({
         <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
           {tTx("stockCurrencyLabel")}
         </label>
-        <div className="flex rounded-control-sm bg-gray-100 dark:bg-gray-800 p-0.5 max-w-[12rem]">
+        <div className="flex rounded-control-sm bg-gray-100 dark:bg-gray-800 p-0.5 max-w-48">
           {(["USD", "CAD", "KRW"] as Currency[]).map((c) => (
             <button
               key={c}
@@ -2997,7 +2997,7 @@ export default function TransactionModal({
               onClick={() => setTxCurrency(c)}
               className={`flex-1 rounded-md py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
                 txCurrency === c
-                  ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
+                  ? "bg-white dark:bg-gray-700 shadow-xs text-gray-900 dark:text-white"
                   : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
               }`}
             >
@@ -3017,7 +3017,7 @@ export default function TransactionModal({
             step="any"
             value={shares}
             onChange={(e) => setShares(e.target.value)}
-            className="w-full rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900 px-3.5 py-2.5 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
+            className="w-full rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900 px-3.5 py-2.5 text-base sm:text-sm focus:border-blue-500 focus:outline-hidden dark:text-white"
             placeholder="0"
             required
           />
@@ -3033,7 +3033,7 @@ export default function TransactionModal({
             step="any"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            className="w-full rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900 px-3.5 py-2.5 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
+            className="w-full rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900 px-3.5 py-2.5 text-base sm:text-sm focus:border-blue-500 focus:outline-hidden dark:text-white"
             placeholder="0.00"
             required
           />
@@ -3247,7 +3247,7 @@ export default function TransactionModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-100 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4"
       // Close only when the press also started on the backdrop, so dragging a
       // text selection out of an input does not dismiss the form.
       onMouseDown={(e) => {
@@ -3337,7 +3337,7 @@ export default function TransactionModal({
                       onClick={() => onCurrencyChange(c)}
                       className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
                         currency === c
-                          ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
+                          ? "bg-white dark:bg-gray-700 shadow-xs text-gray-900 dark:text-white"
                           : "text-gray-500 dark:text-gray-400"
                       }`}
                     >
@@ -3533,7 +3533,7 @@ export default function TransactionModal({
                 onClick={() => handleStockSideChange("buy")}
                 className={`${segmentBase} ${
                   isStockBuy
-                    ? "bg-white dark:bg-gray-700 text-red-500 shadow-sm"
+                    ? "bg-white dark:bg-gray-700 text-red-500 shadow-xs"
                     : "text-gray-500 dark:text-gray-400"
                 }`}
               >
@@ -3544,7 +3544,7 @@ export default function TransactionModal({
                 onClick={() => handleStockSideChange("sell")}
                 className={`${segmentBase} ${
                   isStockSell
-                    ? "bg-white dark:bg-gray-700 text-blue-500 dark:text-blue-400 shadow-sm"
+                    ? "bg-white dark:bg-gray-700 text-blue-500 dark:text-blue-400 shadow-xs"
                     : "text-gray-500 dark:text-gray-400"
                 }`}
               >
@@ -3558,7 +3558,7 @@ export default function TransactionModal({
                 onClick={() => handleTypeChange("expense")}
                 className={`${segmentBase} ${
                   !moveTab && type === "expense"
-                    ? "bg-white dark:bg-gray-700 text-red-500 shadow-sm"
+                    ? "bg-white dark:bg-gray-700 text-red-500 shadow-xs"
                     : "text-gray-500 dark:text-gray-400"
                 }`}
               >
@@ -3569,7 +3569,7 @@ export default function TransactionModal({
                 onClick={() => handleTypeChange("income")}
                 className={`${segmentBase} ${
                   !moveTab && type === "income"
-                    ? "bg-white dark:bg-gray-700 text-blue-500 dark:text-blue-400 shadow-sm"
+                    ? "bg-white dark:bg-gray-700 text-blue-500 dark:text-blue-400 shadow-xs"
                     : "text-gray-500 dark:text-gray-400"
                 }`}
               >
@@ -3580,7 +3580,7 @@ export default function TransactionModal({
                 onClick={() => handleTypeChange("expense", true)}
                 className={`${segmentBase} ${
                   moveTab
-                    ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm"
+                    ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs"
                     : "text-gray-500 dark:text-gray-400"
                 }`}
               >
@@ -3623,7 +3623,7 @@ export default function TransactionModal({
             >
               {dragOverModal && (
                 <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-blue-500/10 dark:bg-blue-400/10">
-                  <span className="rounded-full bg-blue-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm">
+                  <span className="rounded-full bg-blue-500 px-3 py-1.5 text-xs font-semibold text-white shadow-xs">
                     {tTx("scanDropHere")}
                   </span>
                 </div>
@@ -3840,7 +3840,7 @@ export default function TransactionModal({
                       type="checkbox"
                       checked={isTaxChecked}
                       onChange={(e) => handleTaxToggle(e.target.checked)}
-                      className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      className="h-4 w-4 cursor-pointer rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500"
                     />
                     {tTx("taxLabel")}
                   </label>
@@ -3882,7 +3882,7 @@ export default function TransactionModal({
                 }`}
               />
               {isStock ? (
-                <div className="absolute right-2 top-1/2 -translate-y-1/2 w-[4.75rem]">
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 w-19">
                   <Dropdown
                     size="sm"
                     value={transactionCurrency}
@@ -3953,7 +3953,7 @@ export default function TransactionModal({
                       onClick={() => handleTipPercentChange(pct)}
                       className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors ${
                         tipPercent === pct
-                          ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+                          ? "bg-blue-600 text-white border-blue-600 shadow-xs"
                           : "border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                       }`}
                     >

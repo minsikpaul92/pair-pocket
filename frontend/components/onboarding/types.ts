@@ -119,11 +119,11 @@ export const ONBOARDING_CARD_CLASS =
 export const ONBOARDING_ITEM_CARD_CLASS =
   "card-inset border border-gray-200/70 dark:border-white/[0.14] p-4";
 export const ONBOARDING_INPUT_CLASS =
-  "w-full min-h-11 rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900/60 px-3.5 py-2.5 text-base sm:text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500";
+  "w-full min-h-11 rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900/60 px-3.5 py-2.5 text-base sm:text-sm text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500";
 export const ONBOARDING_DROPDOWN_CLASS =
-  "w-full min-h-11 rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900/60 px-3.5 py-2.5 text-base sm:text-sm text-gray-900 dark:text-white flex items-center justify-between text-left focus:outline-none focus:ring-2 focus:ring-blue-500";
+  "w-full min-h-11 rounded-control border border-gray-200 dark:border-white/[0.14] bg-white dark:bg-gray-900/60 px-3.5 py-2.5 text-base sm:text-sm text-gray-900 dark:text-white flex items-center justify-between text-left focus:outline-hidden focus:ring-2 focus:ring-blue-500";
 export const ONBOARDING_DASHED_BTN_CLASS =
-  "pressable flex w-full min-h-12 items-center justify-center gap-2 rounded-card border border-dashed border-gray-300 dark:border-white/[0.18] bg-white/60 dark:bg-gray-800/40 px-4 py-3 text-sm font-medium text-gray-700 dark:text-gray-200 hover:border-blue-400 dark:hover:border-blue-400/60 whitespace-nowrap";
+  "pressable flex w-full min-h-12 items-center justify-center gap-2 rounded-card border border-dashed border-gray-300 dark:border-white/18 bg-white/60 dark:bg-gray-800/40 px-4 py-3 text-sm font-medium text-gray-700 dark:text-gray-200 hover:border-blue-400 dark:hover:border-blue-400/60 whitespace-nowrap";
 export const ONBOARDING_PRIMARY_BTN_CLASS =
   "pressable btn-raised inline-flex min-h-12 items-center justify-center gap-2 rounded-control border border-blue-600/20 dark:border-blue-400/25 bg-blue-500 hover:bg-blue-600 active:bg-blue-700 disabled:opacity-50 px-4 py-3 text-sm font-semibold text-white whitespace-nowrap";
 export const ONBOARDING_SECONDARY_BTN_CLASS =

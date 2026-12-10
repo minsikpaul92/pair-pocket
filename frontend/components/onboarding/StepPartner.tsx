@@ -187,7 +187,7 @@ export default function StepPartner({
 
       {loading ? (
         <div className={`${ONBOARDING_CARD_CLASS} space-y-3`}>
-          <div className="h-5 w-36 animate-pulse rounded bg-gray-100 dark:bg-gray-700/70" />
+          <div className="h-5 w-36 animate-pulse rounded-sm bg-gray-100 dark:bg-gray-700/70" />
           <div className="h-16 animate-pulse rounded-control bg-gray-100 dark:bg-gray-700/70" />
           <div className="h-11 animate-pulse rounded-control bg-gray-100 dark:bg-gray-700/70" />
         </div>

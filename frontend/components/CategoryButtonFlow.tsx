@@ -233,7 +233,7 @@ const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
                   aria-pressed={isSelected}
                   onClick={() => handleSelectMajor(cat)}
                   className={cn(
-                    "pressable btn-raised flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-control border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900",
+                    "pressable btn-raised flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-control border px-2 py-2 text-center transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900",
                     isSelected
                       ? "border-blue-600 bg-blue-600 text-white dark:border-blue-400/40 dark:bg-blue-500"
                       : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
@@ -246,7 +246,7 @@ const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
                       isSelected ? "text-white" : "text-gray-500 dark:text-gray-400"
                     )}
                   />
-                  <span className="w-full text-xs font-medium leading-tight line-clamp-2 break-words">
+                  <span className="w-full text-xs font-medium leading-tight line-clamp-2 wrap-break-word">
                     {label}
                   </span>
                 </button>
@@ -258,7 +258,7 @@ const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
                 type="button"
                 aria-expanded={addingMajor}
                 onClick={() => setAddingMajor((prev) => !prev)}
-                className="pressable flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-control border border-dashed border-gray-300 bg-gray-50/70 px-2 py-2 text-center text-blue-600 transition-colors hover:bg-blue-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 dark:border-white/20 dark:bg-gray-800/50 dark:text-blue-400 dark:hover:bg-blue-950/30 dark:focus-visible:ring-offset-gray-900"
+                className="pressable flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-control border border-dashed border-gray-300 bg-gray-50/70 px-2 py-2 text-center text-blue-600 transition-colors hover:bg-blue-50/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 dark:border-white/20 dark:bg-gray-800/50 dark:text-blue-400 dark:hover:bg-blue-950/30 dark:focus-visible:ring-offset-gray-900"
               >
                 <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="text-xs font-semibold whitespace-nowrap">
@@ -348,7 +348,7 @@ const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
                 aria-label={tTx("selectedCategoryChipHint", {
                   category: selectedCategoryLabel,
                 })}
-                className="pressable inline-flex max-w-[70%] items-center gap-1.5 rounded-pill border border-blue-200/80 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-blue-400/30 dark:bg-blue-500/20 dark:text-blue-200 dark:hover:bg-blue-500/30"
+                className="pressable inline-flex max-w-[70%] items-center gap-1.5 rounded-pill border border-blue-200/80 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-blue-400/30 dark:bg-blue-500/20 dark:text-blue-200 dark:hover:bg-blue-500/30"
               >
                 <CategoryIcon category={category} className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{selectedCategoryLabel}</span>
@@ -378,13 +378,13 @@ const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
                       aria-pressed={isSelected}
                       onClick={() => handleSelectSub(sub)}
                       className={cn(
-                        "pressable btn-raised flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-control border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900",
+                        "pressable btn-raised flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-control border px-2 py-2 text-center transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900",
                         isSelected
                           ? "border-blue-600 bg-blue-600 text-white dark:border-blue-400/40 dark:bg-blue-500"
                           : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
                       )}
                     >
-                      <span className="w-full text-xs font-medium leading-tight line-clamp-2 break-words">
+                      <span className="w-full text-xs font-medium leading-tight line-clamp-2 wrap-break-word">
                         {label}
                       </span>
                     </button>
@@ -396,7 +396,7 @@ const CategoryButtonFlow = forwardRef<CategoryButtonFlowHandle, Props>(
                     type="button"
                     aria-expanded={addingSub}
                     onClick={() => setAddingSub((prev) => !prev)}
-                    className="pressable flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-control border border-dashed border-gray-300 bg-gray-50/70 px-2 py-2 text-center text-blue-600 transition-colors hover:bg-blue-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 dark:border-white/20 dark:bg-gray-800/50 dark:text-blue-400 dark:hover:bg-blue-950/30 dark:focus-visible:ring-offset-gray-900"
+                    className="pressable flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-control border border-dashed border-gray-300 bg-gray-50/70 px-2 py-2 text-center text-blue-600 transition-colors hover:bg-blue-50/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 dark:border-white/20 dark:bg-gray-800/50 dark:text-blue-400 dark:hover:bg-blue-950/30 dark:focus-visible:ring-offset-gray-900"
                   >
                     <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="text-xs font-semibold whitespace-nowrap">

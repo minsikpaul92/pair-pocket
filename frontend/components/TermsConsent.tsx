@@ -34,7 +34,7 @@ export default function TermsConsent({ onAgree, onCancel, cancelKey }: Props) {
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-gray-50 px-5 dark:bg-black">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-sm dark:bg-gray-900">
+      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xs dark:bg-gray-900">
         <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
           {t("title")}
         </h1>

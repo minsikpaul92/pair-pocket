@@ -92,7 +92,7 @@ export default function AppUpdateWatcher() {
     window.addEventListener("focus", markReturned);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      window.removeEventListener("blur", markLeft);
+      window.removeEventListener("blur-sm", markLeft);
       window.removeEventListener("focus", markReturned);
       document.removeEventListener("visibilitychange", onVisibility);
     };
@@ -101,7 +101,7 @@ export default function AppUpdateWatcher() {
   if (!available) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(var(--mobile-nav-clearance)+0.75rem)] md:bottom-6 z-[60] flex justify-center px-4 pointer-events-none">
+    <div className="fixed inset-x-0 bottom-[calc(var(--mobile-nav-clearance)+0.75rem)] md:bottom-6 z-60 flex justify-center px-4 pointer-events-none">
       <div className="pointer-events-auto flex items-center gap-3 rounded-card border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-2xl py-2 pl-4 pr-2">
         <span className="text-sm font-medium text-gray-800 dark:text-gray-100">
           {t("updateAvailable")}

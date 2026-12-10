@@ -159,7 +159,7 @@ export default function CalendarView({
 
   return (
     // Phones: 12px margin on every side, rounded corners (page padding mostly undone) and it takes all the height the page layout leaves.
-    <section className="card-inset -mx-1 mt-1 mb-3 flex min-h-0 flex-1 flex-col md:mt-0 md:mb-0 md:flex-none rounded-[2rem] p-1 shadow-none sm:mx-0 sm:rounded-2xl sm:p-5 sm:shadow-sm">
+    <section className="card-inset -mx-1 mt-1 mb-3 flex min-h-0 flex-1 flex-col md:mt-0 md:mb-0 md:flex-none rounded-4xl p-1 shadow-none sm:mx-0 sm:rounded-2xl sm:p-5 sm:shadow-xs">
       <div className="grid grid-cols-7 gap-px mb-1 sm:mb-2">
         {weekdays.map((w, i) => (
           <div
@@ -206,7 +206,7 @@ export default function CalendarView({
               type="button"
               data-tour={isTourDay ? "calendar-day" : undefined}
               onClick={() => onDayClick(cell)}
-              className={`group relative flex flex-col items-center rounded-2xl border transition active:scale-[0.97] sm:min-h-[7rem] py-0.5 sm:py-2 px-0.5 ${
+              className={`group relative flex flex-col items-center rounded-2xl border transition active:scale-[0.97] sm:min-h-28 py-0.5 sm:py-2 px-0.5 ${
                 inMonth
                   ? "border-transparent hover:border-gray-200 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50"
                   : "border-transparent opacity-35"

@@ -115,7 +115,7 @@ export default function LanguagePicker({
             aria-pressed={locale === item.code}
             className={`flex-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
               locale === item.code
-                ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
+                ? "bg-white dark:bg-gray-700 shadow-xs text-gray-900 dark:text-white"
                 : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
             }`}
           >

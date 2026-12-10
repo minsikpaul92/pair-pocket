@@ -116,7 +116,7 @@ export default function DayPicker({
         </button>
         )}
       </PopoverTrigger>
-      <PopoverContent className="z-[130] w-[300px] p-3" align="start">
+      <PopoverContent className="z-130 w-[300px] p-3" align="start">
         <div className="mb-3 flex items-center justify-between gap-2">
           <Button
             type="button"
@@ -178,7 +178,7 @@ export default function DayPicker({
                   !inMonth && "opacity-35",
                   tooEarly && "pointer-events-none opacity-25",
                   selected
-                    ? "bg-blue-500 text-white shadow-sm"
+                    ? "bg-blue-500 text-white shadow-xs"
                     : isToday
                       ? "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400"
                       : "text-gray-800 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-800"

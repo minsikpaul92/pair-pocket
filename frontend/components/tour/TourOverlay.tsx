@@ -337,7 +337,7 @@ export default function TourOverlay({
         : undefined;
 
   return createPortal(
-    <div ref={rootRef} data-tour-overlay="" className="pointer-events-none fixed inset-0 z-[140]">
+    <div ref={rootRef} data-tour-overlay="" className="pointer-events-none fixed inset-0 z-140">
       {hole ? (
         <>
           <div aria-hidden className={blocker} style={{ top: 0, left: 0, right: 0, height: hole.top }} />

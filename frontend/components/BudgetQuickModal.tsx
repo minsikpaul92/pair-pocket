@@ -85,7 +85,7 @@ export default function BudgetQuickModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-110 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -111,7 +111,7 @@ export default function BudgetQuickModal({
                 autoFocus={i === 0}
                 value={drafts[c]}
                 onChange={(e) => setDrafts((d) => ({ ...d, [c]: e.target.value }))}
-                className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-right text-base tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-right text-base tabular-nums text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               />
             </label>
           ))}

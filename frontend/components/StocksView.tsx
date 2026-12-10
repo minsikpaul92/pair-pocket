@@ -988,7 +988,7 @@ export default function StocksView({
             onClick={() => setSelectedAccountIdFilter("ALL")}
             className={`text-left p-3.5 rounded-2xl transition border shrink-0 w-[148px] sm:w-[160px] snap-start ${
               selectedAccountIdFilter === "ALL"
-                ? "bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 shadow-sm"
+                ? "bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 shadow-xs"
                 : "bg-gray-50 dark:bg-gray-900 border-transparent hover:border-gray-200 dark:hover:border-gray-700"
             }`}
           >
@@ -1082,7 +1082,7 @@ export default function StocksView({
                   }}
                   className={`text-left p-3.5 rounded-2xl transition border w-full cursor-pointer ${
                     isSelected
-                      ? "bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 shadow-sm"
+                      ? "bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 shadow-xs"
                       : "bg-gray-50 dark:bg-gray-900 border-transparent hover:border-gray-200 dark:hover:border-gray-700"
                   }`}
                 >
@@ -1356,7 +1356,7 @@ export default function StocksView({
                       currency: filteredAcc?.currency,
                     });
                   }}
-                  className="pressable btn-raised inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-control bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-2.5 py-1.5 shadow-sm transition"
+                  className="pressable btn-raised inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-control bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-2.5 py-1.5 shadow-xs transition"
                 >
                   <Plus className="h-3.5 w-3.5 shrink-0" />
                   {t("buySellShort")}
@@ -1446,7 +1446,7 @@ export default function StocksView({
               >
                 <div className="flex items-center gap-3 min-w-0">
                   {/* Circle initial gradient logo */}
-                  <div className={`h-10 w-10 shrink-0 rounded-full bg-gradient-to-tr ${tickerGradient(row.ticker)} flex items-center justify-center text-white font-black text-xs shadow-sm`}>
+                  <div className={`h-10 w-10 shrink-0 rounded-full bg-linear-to-tr ${tickerGradient(row.ticker)} flex items-center justify-center text-white font-black text-xs shadow-xs`}>
                     {row.ticker.substring(0, 2)}
                   </div>
                   
@@ -1486,7 +1486,7 @@ export default function StocksView({
       {/* 6. Manually Add Stock Holding Modal */}
       {showAddModal && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setShowAddModal(false);
@@ -1520,7 +1520,7 @@ export default function StocksView({
                 <select
                   value={targetAccountId}
                   onChange={(e) => setTargetAccountId(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
+                  className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-hidden dark:text-white"
                   required
                 >
                   <option value="">{t("selectBrokerage")}</option>
@@ -1557,7 +1557,7 @@ export default function StocksView({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 pl-9 pr-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
+                    className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 pl-9 pr-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-hidden dark:text-white"
                     placeholder={t("searchPlaceholder")}
                   />
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-500 dark:text-gray-400" />
@@ -1594,7 +1594,7 @@ export default function StocksView({
                     <div className="font-bold text-blue-600 dark:text-blue-400">{selectedName}</div>
                     <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{selectedTicker} · {selectedCurrency}</div>
                   </div>
-                  <span className="bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-black px-2 py-0.5 rounded text-xs">
+                  <span className="bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-black px-2 py-0.5 rounded-sm text-xs">
                     {t("selected")}
                   </span>
                 </div>
@@ -1605,7 +1605,7 @@ export default function StocksView({
                 <label className="mb-1.5 block text-xs font-bold text-gray-500 dark:text-gray-400">
                   {t("purchaseCurrency")}
                 </label>
-                <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5 max-w-[12rem]">
+                <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5 max-w-48">
                   {(["USD", "CAD", "KRW"] as Currency[]).map((c) => (
                     <button
                       key={c}
@@ -1613,7 +1613,7 @@ export default function StocksView({
                       onClick={() => setSelectedCurrency(c)}
                       className={`flex-1 rounded-md py-1 text-xs font-semibold transition-colors ${
                         selectedCurrency === c
-                          ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
+                          ? "bg-white dark:bg-gray-700 shadow-xs text-gray-900 dark:text-white"
                           : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
                       }`}
                     >
@@ -1634,7 +1634,7 @@ export default function StocksView({
                     step="any"
                     value={sharesInput}
                     onChange={(e) => setSharesInput(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
+                    className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-hidden dark:text-white"
                     placeholder={t("sharesPlaceholder")}
                     required
                   />
@@ -1648,7 +1648,7 @@ export default function StocksView({
                     step="any"
                     value={priceInput}
                     onChange={(e) => setPriceInput(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
+                    className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-hidden dark:text-white"
                     placeholder="0.00"
                     required
                   />
@@ -1681,7 +1681,7 @@ export default function StocksView({
       {/* 7. Manually Edit Stock Holding Modal */}
       {showEditModal && selectedHolding && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setShowEditModal(false);
@@ -1717,7 +1717,7 @@ export default function StocksView({
                         setEditPrice(found.avg_price.toString());
                       }
                     }}
-                    className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
+                    className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-hidden dark:text-white"
                   >
                     {selectedHoldingGroup.holdings.map((h: any) => (
                       <option key={h.id} value={h.id}>
@@ -1744,7 +1744,7 @@ export default function StocksView({
                   step="any"
                   value={editShares}
                   onChange={(e) => setEditShares(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
+                  className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-hidden dark:text-white"
                   required
                 />
               </div>
@@ -1758,7 +1758,7 @@ export default function StocksView({
                   step="any"
                   value={editPrice}
                   onChange={(e) => setEditPrice(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
+                  className="w-full rounded-xl border border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900 px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-hidden dark:text-white"
                   required
                 />
               </div>

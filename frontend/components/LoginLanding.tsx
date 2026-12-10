@@ -82,7 +82,7 @@ export default function LoginLanding() {
 
         <a
           href={loginUrl}
-          className="mt-8 w-full flex items-center justify-center gap-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#131314] px-4 py-3 text-sm font-medium text-gray-700 dark:text-gray-200 shadow-sm transition-colors hover:bg-gray-50 dark:hover:bg-gray-900 active:bg-gray-100 dark:active:bg-gray-800"
+          className="mt-8 w-full flex items-center justify-center gap-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#131314] px-4 py-3 text-sm font-medium text-gray-700 dark:text-gray-200 shadow-xs transition-colors hover:bg-gray-50 dark:hover:bg-gray-900 active:bg-gray-100 dark:active:bg-gray-800"
         >
           <GoogleIcon className="h-5 w-5" />
           {t("loginWithGoogle")}
@@ -122,7 +122,7 @@ export default function LoginLanding() {
           {VALUE_CARDS.map(({ key, Icon }) => (
             <li
               key={key}
-              className="flex items-start gap-3 rounded-2xl bg-white dark:bg-gray-800 p-4 shadow-sm"
+              className="flex items-start gap-3 rounded-2xl bg-white dark:bg-gray-800 p-4 shadow-xs"
             >
               <Icon className="mt-0.5 h-5 w-5 shrink-0 text-blue-500" aria-hidden="true" />
               <div className="min-w-0">
