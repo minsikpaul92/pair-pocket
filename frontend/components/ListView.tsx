@@ -781,7 +781,7 @@ export default function ListView({
             }}
             onFocus={() => setShowSearchDropdown(true)}
             placeholder={tList("searchMerchantOrNote")}
-            className="input-field border-gray-300 dark:border-gray-600 pl-9 py-2 text-base sm:text-sm"
+            className="input-field h-9 min-h-9 rounded-control-sm border-gray-300 dark:border-gray-600 pl-9 py-1 text-base sm:text-sm"
           />
           {showSearchDropdown && searchSuggestions.length > 0 && (
             <div className="absolute z-50 mt-1 w-full max-h-48 overflow-auto rounded-xl bg-white dark:bg-gray-800 shadow-xl ring-1 ring-black/10 dark:ring-white/10 py-1">
@@ -813,7 +813,7 @@ export default function ListView({
               aria-label={tList("period")}
               aria-haspopup="listbox"
               aria-expanded={periodMenuOpen}
-              className={`pressable btn-raised inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              className={`pressable btn-raised inline-flex h-9 items-center gap-1.5 rounded-control-sm border px-2.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                 isRemotePeriod
                   ? "border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100/80 dark:border-blue-500/40 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950/70"
                   : "border-gray-200 bg-white text-gray-700 hover:border-gray-300 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-200 dark:hover:border-white/[0.2]"
@@ -880,7 +880,7 @@ export default function ListView({
             type="button"
             data-tour="list-add"
             onClick={onAddTransaction}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-semibold px-3.5 py-2 transition-colors shrink-0"
+            className="inline-flex h-9 items-center gap-1.5 rounded-control-sm bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-semibold px-3.5 transition-colors shrink-0"
           >
             <Plus className="h-4 w-4 shrink-0" />
             <span className="whitespace-nowrap">{tList("add")}</span>

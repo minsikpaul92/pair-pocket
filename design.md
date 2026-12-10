@@ -43,11 +43,11 @@ Liquid Glass is strictly reserved for the floating functional layer (floating de
 * **Classic Docked Bars (`.glass-bar`):** Translucent frosted backdrop (`bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-gray-200/50 dark:border-gray-800/50`).
 * **Floating Desktop Sidebar (`.glass-sidebar`):** `rounded-[20px]` floating panel with `backdrop-filter: blur(28px) saturate(1.45)`, slightly higher opacity (`rgba(255,255,255,0.82)` to `0.76` in light mode; `rgba(26,31,42,0.82)` to `rgba(18,22,30,0.78)` in dark mode), 1px hairline border, top specular catchlight, and ambient shadow.
 * **Floating Header & Mobile Nav Capsules (`.glass-nav-pill` & `.glass-chrome-pill`):** Capsule (`rounded-pill`) with `backdrop-filter: blur(24px) saturate(1.4)`, subtle tinted glass gradient (`rgba(255,255,255,0.80)` to `rgba(246,249,255,0.72)` in light mode; `rgba(31,41,55,0.78)` to `rgba(17,24,39,0.72)` in dark mode), crisp 1px specular top catchlight and perimeter hairline, and soft elevation shadow.
-* **Sliding Selection Indicator (`.glass-nav-indicator`):** Frosted inner lens pill that glides between tabs on the compositor thread using `transform: translate3d(...)` and `--spring-slide` easing (pure CSS, zero JS measurement). Active tab text/icon uses `text-blue-600 dark:text-blue-300 font-semibold`; inactive tabs use `text-gray-600 dark:text-gray-400 font-medium`, keeping contrast above 4.5:1 in both themes.
+* **Sliding Selection Lens and Floating Buttons (`components/liquid-glass/`):** The header toggles and mobile tab bar use `GlassLens` (WebGL2) to carry a lens to the selected item, and the floating action buttons are `GlassButton`. These files are copied from Liquid Glass UI as they are: customise them only through props and `className`. Without WebGL2 they fall back to a plain CSS look.
 * **Reduced Transparency, High Contrast & Forced Colors:**
-  * `@media (prefers-reduced-transparency: reduce)` switches `.glass-bar`, `.glass-sidebar`, `.glass-nav-pill`, `.glass-chrome-pill`, `.glass-nav-indicator`, and `.glass-fab` to solid, high-contrast surfaces with `backdrop-filter: none`.
+  * `@media (prefers-reduced-transparency: reduce)` switches `.glass-bar`, `.glass-sidebar`, `.glass-nav-pill`, `.glass-chrome-pill` to solid, high-contrast surfaces with `backdrop-filter: none`.
   * `@media (prefers-contrast: more)` reinforces borders to 2px with solid surfaces.
-  * `@media (forced-colors: active)` draws explicit `CanvasText` / `Highlight` outlines on the floating sidebar, pills, and active indicator.
+  * `@media (forced-colors: active)` draws explicit `CanvasText` / `Highlight` outlines on the floating sidebar and pills.
 
 ### C. Buttons, Inputs & Segmented Controls
 Apply Apple-balanced squircle corners and tactile depth to interactive controls.

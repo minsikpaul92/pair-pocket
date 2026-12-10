@@ -1240,7 +1240,6 @@
     "resetSuccessStocks": "주식 데이터가 초기화되었습니다.",
     "preferencesTitle": "앱 설정",
     "languageLabel": "언어",
-    "themeLabel": "화면 모드",
     "navStyleLabel": "인터페이스 스타일",
     "navStyleHelp": "내비게이션 바에 리퀴드 글래스 또는 클래식 스타일을 적용합니다.",
     "navStyleGlass": "리퀴드 글래스",
@@ -1254,9 +1253,6 @@
     "bugReportCta": "버그 제보 / 피드백",
     "termsLink": "이용약관",
     "privacyLink": "개인정보처리방침",
-    "updateTitle": "앱 업데이트",
-    "updateHelp": "Dock이나 홈 화면에 추가한 앱은 처음 열린 버전을 계속 사용해요. 새로고침하면 최신 버전으로 바뀝니다.",
-    "updateCta": "앱 새로고침",
     "installTitle": "홈 화면에 추가",
     "installHelp": "PairPocket을 앱처럼 전체 화면으로, 한 번에 열 수 있어요.",
     "installHelpDone": "이 기기에 PairPocket을 추가했어요. 다시 추가하려면 아래 방법을 볼 수 있어요.",
@@ -1607,6 +1603,10 @@
   },
   "whatsNew": {
     "items": {
+      "liquidGlassControls": {
+        "title": "리퀴드 글라스 새 단장",
+        "description": "탭을 바꾸면 유리가 미끄러지듯 따라가고, 목록 화면의 버튼 높이가 가지런해졌어요. 분류 선택 방식은 이제 설정의 앱 탭에서 바꿔요."
+      },
       "demoFreshStart": {
         "title": "데모 후에도 처음 설정부터",
         "description": "데모를 써본 뒤 내 계정으로 시작해도 통장, 구독, 주식을 입력하는 처음 설정이 나와요. 데모의 샘플 데이터는 따라오지 않아요."
@@ -2459,7 +2459,7 @@
     "sentBody": "소중한 의견 감사합니다. 개발자 이메일로 전달했습니다."
   },
   "guestBanner": {
-    "message": "데모를 쓰고 있어요. 데모에 넣은 내용은 내 계정으로 옮겨지지 않고, 7일 뒤 사라져요.",
-    "signUp": "내 계정으로 시작"
+    "message": "데모 데이터는 7일 뒤 삭제되고 내 계정으로 옮겨지지 않아요.",
+    "signUp": "가입하기"
   }
 }

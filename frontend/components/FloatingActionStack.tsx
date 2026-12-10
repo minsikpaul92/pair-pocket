@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { onSignal } from "@/lib/tour/signals";
 
 const FAB_EXPANDED_KEY = "pairpocket_fab_expanded";
@@ -258,35 +259,41 @@ export default function FloatingActionStack({
       }
       className="fixed bottom-[calc(var(--mobile-nav-clearance)+0.75rem)] md:bottom-8 right-4 md:right-5 z-40 flex select-none flex-col items-center gap-2 md:flex-row md:gap-3 [-webkit-touch-callout:none]"
     >
-      <button
-        type="button"
+      <GlassButton
+        size="lg"
+        pull={false}
+        tint={0.55}
         onClick={onCamera}
         disabled={cameraBusy}
         aria-label={cameraLabel}
         data-tour="fab-camera"
-        className={`glass-fab glass-fab-primary ${expanded ? appear : "max-md:hidden"}`}
+        className={`w-12 !px-0 !text-blue-600 dark:!text-blue-300 ${expanded ? appear : "max-md:!hidden"}`}
       >
         {cameraBusy && cameraBusyIcon ? (
           cameraBusyIcon
         ) : (
           <CameraIcon className="h-6 w-6" />
         )}
-      </button>
-      <button
-        type="button"
+      </GlassButton>
+      <GlassButton
+        size="lg"
+        pull={false}
+        tint={0.55}
         onClick={onAdd}
         aria-label={addLabel}
         data-tour="fab-add"
-        className={`glass-fab glass-fab-primary ${expanded ? `${appear} [animation-delay:50ms]` : "max-md:hidden"}`}
+        className={`w-12 !px-0 !text-blue-600 dark:!text-blue-300 ${expanded ? `${appear} [animation-delay:50ms]` : "max-md:!hidden"}`}
       >
         <AddIcon className="h-6 w-6" />
-      </button>
-      <button
-        type="button"
+      </GlassButton>
+      <GlassButton
+        size="lg"
+        pull={false}
+        tint={0.55}
         onClick={() => setExpandedPersist(!expanded)}
         aria-label={expanded ? t("collapseActions") : t("expandActions")}
         aria-expanded={expanded}
-        className={`glass-fab h-11 w-11 md:hidden ${isTop ? "order-first" : ""}`}
+        className={`w-12 !px-0 !text-gray-700 dark:!text-white md:!hidden ${isTop ? "order-first" : ""}`}
       >
         {/* The arrow points where the buttons will open (or close). */}
         {expanded === isTop ? (
@@ -294,7 +301,7 @@ export default function FloatingActionStack({
         ) : (
           <ChevronDown className="h-5 w-5" />
         )}
-      </button>
+      </GlassButton>
     </div>
   );
 }

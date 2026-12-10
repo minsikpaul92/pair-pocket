@@ -267,10 +267,10 @@
     "flowTitle": "Income & expenses over time",
     "trendTitle": "Income & expense trend",
     "trendRange": "{months} mo",
-    "periodMonth": "This month",
+    "periodMonth": "Month",
     "periodQuarter": "Quarter",
-    "periodHalf": "Half year",
-    "periodYear": "1 year",
+    "periodHalf": "6 mo",
+    "periodYear": "1 yr",
     "pickColor": "Change category color",
     "noExpenseData": "No expense data for the selected period.",
     "noTrendData": "No data for the selected period.",
@@ -1240,7 +1240,6 @@
     "resetSuccessStocks": "Stock data was reset.",
     "preferencesTitle": "App preferences",
     "languageLabel": "Language",
-    "themeLabel": "Appearance",
     "navStyleLabel": "Interface style",
     "navStyleHelp": "Choose floating Liquid Glass bars or classic edge-to-edge bars.",
     "navStyleGlass": "Liquid Glass",
@@ -1254,9 +1253,6 @@
     "bugReportCta": "Report a bug / Feedback",
     "termsLink": "Terms of Service",
     "privacyLink": "Privacy Policy",
-    "updateTitle": "App update",
-    "updateHelp": "An app added to your Dock or home screen keeps running the version it opened with. Refresh to load the latest version.",
-    "updateCta": "Refresh app",
     "installTitle": "Add to home screen",
     "installHelp": "Open PairPocket like an app, full screen and one tap away.",
     "installHelpDone": "You added PairPocket to this device. The steps are still here if you add it again.",
@@ -1607,6 +1603,10 @@
   },
   "whatsNew": {
     "items": {
+      "liquidGlassControls": {
+        "title": "A liquid glass touch",
+        "description": "A glass lens now glides between tabs, and buttons on the list screen line up. The category picker setting moved to the App tab in Settings."
+      },
       "demoFreshStart": {
         "title": "Setup after the demo",
         "description": "Starting your own account after the demo now takes you through setup for your bank accounts, subscriptions and stocks. The sample data stays behind."
@@ -2459,7 +2459,7 @@
     "sentBody": "Thank you! Your message has been sent to the developer."
   },
   "guestBanner": {
-    "message": "You are trying PairPocket. Nothing here moves to your own account, and it is deleted after 7 days.",
+    "message": "Demo data is deleted in 7 days and doesn't move to your account.",
     "signUp": "Sign up"
   }
 }

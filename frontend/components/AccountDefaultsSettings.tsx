@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Loader2, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import Dropdown from "@/components/ui/dropdown";
 import {
   AccountType,
   LedgerScope,
@@ -181,25 +182,26 @@ export default function AccountDefaultsSettings({
                       {t(`accountDefaultsRoleHelp.${role}`)}
                     </p>
                   </div>
-                  <select
+                  <Dropdown
                     value={selected}
                     disabled={saving !== null || options.length === 0}
-                    onChange={(e) => change(role, e.target.value)}
-                    className="w-40 shrink-0 truncate rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-base sm:text-sm text-gray-900 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-                  >
-                    <option value="">
-                      {options.length === 0
-                        ? t("accountDefaultsNoAccount")
-                        : role === "subscription"
-                          ? t("accountDefaultsFollowCard")
-                          : t("accountDefaultsNone")}
-                    </option>
-                    {options.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {accountLabel(a)}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(value) => change(role, value)}
+                    ariaLabel={tAccount(`defaultRole.${role}`)}
+                    size="sm"
+                    className="w-40 shrink-0"
+                    options={[
+                      {
+                        value: "",
+                        label:
+                          options.length === 0
+                            ? t("accountDefaultsNoAccount")
+                            : role === "subscription"
+                              ? t("accountDefaultsFollowCard")
+                              : t("accountDefaultsNone"),
+                      },
+                      ...options.map((a) => ({ value: a.id, label: accountLabel(a) })),
+                    ]}
+                  />
                 </div>
                 {slot?.status === "invalid" && (
                   <p className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">

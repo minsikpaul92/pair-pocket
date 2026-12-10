@@ -58,6 +58,7 @@ import SettingsView, {
 import ImportView from "@/components/ImportView";
 import MonthPicker from "@/components/MonthPicker";
 import FloatingActionStack from "@/components/FloatingActionStack";
+import { GlassLens } from "@/components/liquid-glass/glass-lens";
 import TourProvider, {
   type TourApi,
   type TourReturnTo,
@@ -1472,7 +1473,6 @@ export default function AppShell({ user, onLogout }: Props) {
     : navCollapsed
       ? "md:pl-16"
       : "md:pl-60";
-  const activeMobileIndex = MOBILE_NAV.findIndex((item) => item.id === view);
 
   return (
     <div className="min-h-dvh bg-gray-50 dark:bg-black">
@@ -1693,9 +1693,11 @@ export default function AppShell({ user, onLogout }: Props) {
                   {showPartnerToggle && (
                     <div
                       data-tour="ledger-type"
+                      data-glass-host=""
+                      role="radiogroup"
                       className={`flex items-stretch min-w-0 ${
                         isGlassNav
-                          ? `glass-chrome-pill h-11 rounded-pill p-0.5 sm:p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
+                          ? `glass-chrome-pill relative isolate h-11 rounded-pill p-0.5 sm:p-1 ${
                               headerLedgers.length > 1
                                 ? "flex-auto md:flex-1"
                                 : "flex-1 md:flex-none"
@@ -1705,6 +1707,7 @@ export default function AppShell({ user, onLogout }: Props) {
                             }`
                       }`}
                     >
+                      {isGlassNav && <GlassLens value={accountType} />}
                       {(["personal", "shared"] as AccountType[]).map((type) => (
                         <button
                           key={type}
@@ -1713,19 +1716,28 @@ export default function AppShell({ user, onLogout }: Props) {
                             if (!hasPartner) return;
                             setAccountType(type);
                           }}
-                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1 min-[400px]:px-2 md:px-4 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
+                          role="radio"
+                          aria-checked={accountType === type}
+                          className={`inline-flex items-center justify-center flex-auto md:flex-1 px-1 min-[400px]:px-2 md:px-4 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
                             isGlassNav
-                              ? `h-full ${
+                              ? `relative h-full rounded-pill ${
                                   accountType === type
-                                    ? "glass-header-tab-active"
-                                    : "glass-header-tab"
+                                    ? "text-gray-900 dark:text-white [[data-glass-traveling]_&]:text-gray-600 dark:[[data-glass-traveling]_&]:text-gray-300"
+                                    : "text-gray-600 dark:text-gray-300"
                                 }`
-                              : `py-1.5 ${
+                              : `pressable py-1.5 ${
                                   accountType === type ? "seg-thumb" : "seg-item"
                                 }`
                           }`}
                         >
-                          {tAccountType(type)}
+                          {isGlassNav && accountType === type && (
+                            <span
+                              aria-hidden="true"
+                              data-glass-highlight=""
+                              className="absolute inset-0 rounded-full bg-white shadow-sm dark:bg-gray-600 [[data-glass-moving]_&]:opacity-0"
+                            />
+                          )}
+                          <span className="relative z-20">{tAccountType(type)}</span>
                         </button>
                       ))}
                     </div>
@@ -1733,9 +1745,11 @@ export default function AppShell({ user, onLogout }: Props) {
                   {headerLedgers.length > 1 && (
                     <div
                       data-tour="ledger-scope"
+                      data-glass-host=""
+                      role="radiogroup"
                       className={`flex items-stretch min-w-0 ${
                         isGlassNav
-                          ? `glass-chrome-pill h-11 rounded-pill p-0.5 sm:p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
+                          ? `glass-chrome-pill relative isolate h-11 rounded-pill p-0.5 sm:p-1 ${
                               showPartnerToggle
                                 ? "flex-auto md:flex-[1.4]"
                                 : "flex-1 md:flex-none"
@@ -1747,6 +1761,7 @@ export default function AppShell({ user, onLogout }: Props) {
                             }`
                       }`}
                     >
+                      {isGlassNav && <GlassLens value={scope} />}
                       {headerLedgers.map((l) => (
                         <button
                           key={l.scope}
@@ -1756,19 +1771,28 @@ export default function AppShell({ user, onLogout }: Props) {
                             userPickedScopeRef.current = true;
                             setScope(l.scope);
                           }}
-                          className={`pressable inline-flex items-center justify-center flex-auto md:flex-1 px-1 min-[400px]:px-2 md:px-4 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
+                          role="radio"
+                          aria-checked={scope === l.scope}
+                          className={`inline-flex items-center justify-center flex-auto md:flex-1 px-1 min-[400px]:px-2 md:px-4 text-[11px] min-[400px]:text-xs sm:text-sm font-medium whitespace-nowrap ${
                             isGlassNav
-                              ? `h-full ${
+                              ? `relative h-full rounded-pill ${
                                   scope === l.scope
-                                    ? "glass-header-tab-active"
-                                    : "glass-header-tab"
+                                    ? "text-gray-900 dark:text-white [[data-glass-traveling]_&]:text-gray-600 dark:[[data-glass-traveling]_&]:text-gray-300"
+                                    : "text-gray-600 dark:text-gray-300"
                                 }`
-                              : `py-1.5 ${
+                              : `pressable py-1.5 ${
                                   scope === l.scope ? "seg-thumb" : "seg-item"
                                 }`
                           }`}
                         >
-                          {ledgerTabLabel(l.labelKey, tLedger, tCommon)}
+                          {isGlassNav && scope === l.scope && (
+                            <span
+                              aria-hidden="true"
+                              data-glass-highlight=""
+                              className="absolute inset-0 rounded-full bg-white shadow-sm dark:bg-gray-600 [[data-glass-moving]_&]:opacity-0"
+                            />
+                          )}
+                          <span className="relative z-20">{ledgerTabLabel(l.labelKey, tLedger, tCommon)}</span>
                         </button>
                       ))}
                     </div>
@@ -2329,17 +2353,8 @@ export default function AppShell({ user, onLogout }: Props) {
           data-tour="nav"
           className="glass-nav-pill md:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-pill p-1"
         >
-          <div className="relative grid grid-cols-5 items-stretch">
-            {activeMobileIndex >= 0 && (
-              <span
-                aria-hidden="true"
-                className="glass-nav-indicator"
-                style={{
-                  width: `${100 / MOBILE_NAV.length}%`,
-                  transform: `translate3d(${activeMobileIndex * 100}%, 0, 0)`,
-                }}
-              />
-            )}
+          <div data-glass-host="" role="tablist" className="relative isolate grid grid-cols-5 items-stretch">
+            <GlassLens value={view} />
             {MOBILE_NAV.map((item) => {
               const active = view === item.id;
               return (
@@ -2349,14 +2364,23 @@ export default function AppShell({ user, onLogout }: Props) {
                   data-tour={navItemTourId(item.id)}
                   onClick={() => openView(item.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`pressable relative z-10 flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-pill px-0.5 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  role="tab"
+                  aria-selected={active}
+                  className={`relative flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-pill px-0.5 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     active
-                      ? "font-semibold text-blue-600 dark:text-blue-300"
+                      ? "font-semibold text-blue-600 dark:text-blue-300 [[data-glass-traveling]_&]:text-gray-600 dark:[[data-glass-traveling]_&]:text-gray-400"
                       : "font-medium text-gray-600 dark:text-gray-400"
                   }`}
                 >
-                  <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span className="max-w-full truncate whitespace-nowrap leading-4">
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      data-glass-highlight=""
+                      className="absolute inset-0 rounded-full bg-blue-50 dark:bg-blue-400/20 [[data-glass-moving]_&]:opacity-0"
+                    />
+                  )}
+                  <item.icon className="relative z-20 h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="relative z-20 max-w-full truncate whitespace-nowrap leading-4">
                     {tNav(item.mobileLabelKey ?? item.labelKey)}
                   </span>
                 </button>
