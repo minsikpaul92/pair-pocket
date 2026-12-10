@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Pair Pocket: mine, yours and ours, in any currency",
-    "description": "Photograph a receipt and the category, subcategory and items fill in. A household ledger and asset tracker for couples who share some money and keep some apart, in any currency, free to start, with no bank connection.",
+    "description": "Photograph a receipt and the category, subcategory and items fill in. A simple yet complete ledger and asset tracker, for one or for two, in any currency, free to start, with no bank connection.",
     "ogAlt": "Pair Pocket: mine, yours and ours, in any currency"
   },
   "skip": "Skip to content",
@@ -17,7 +17,7 @@
   },
   "hero": {
     "h1": "Photograph a receipt. The entry fills itself in.",
-    "sub": "One photo sets the category, the subcategory and every item. Pair Pocket is a ledger for couples who share some money and keep some apart, in any currency.",
+    "sub": "A simple yet complete money ledger, for one or for two. Record in the country and language you want.",
     "cta": "Get started",
     "star": "Star on GitHub",
     "mine": "Mine",
@@ -27,9 +27,8 @@
   },
   "story": {
     "h2": "I wanted all my money in one place.",
-    "p1": "I moved from Korea to Canada, so I have money in both countries. I wanted to see all of it in one place. Anyone who has immigrated probably has money on both sides too.",
-    "p2": "As a couple, we wanted one shared ledger and one private ledger each. I wanted receipts to write themselves, subscriptions to track themselves, and my stocks counted too. I could not find an app that did all of it, so I built it.",
-    "p3": "So Pair Pocket tracks more than spending. Your accounts, subscriptions and stocks sit in the same place."
+    "p1": "I moved from Korea to Canada and had money in both. I wanted to see it all in one place.",
+    "p2": "Shared and private ledgers, receipts that fill themselves in, subscriptions, stocks: no app did it all, so I built one."
   },
   "features": {
     "h2": "What it does"
@@ -83,35 +82,17 @@
   "free": {
     "h2": "Free to start, clear about the rest.",
     "rows": [
-      {
-        "fig": "0",
-        "text": "ads in the app."
-      },
-      {
-        "fig": "0",
-        "text": "bank connections, on purpose. Your entries come from what you type, scan or import, so nothing is pulled from your bank."
-      },
-      {
-        "fig": "0",
-        "text": "passwords stored. You sign in with Google."
-      },
-      {
-        "fig": "3",
-        "text": "months of AI features free. After that, AI features become a paid plan, and the price is announced first. Everything that is not AI stays free."
-      },
-      {
-        "fig": "Any",
-        "text": "currency. Keep the money you have, wherever it lives."
-      },
-      {
-        "fig": "2",
-        "text": "languages in full, English and Korean, and it installs on your phone like an app."
-      }
+      {"fig": "0", "title": "Ads", "text": "There are no ads in the app."},
+      {"fig": "0", "title": "Bank connections", "text": "On purpose. Only what you type, scan or import goes in."},
+      {"fig": "0", "title": "Passwords stored", "text": "You sign in with Google."},
+      {"fig": "3", "title": "Months of AI free", "text": "Then AI becomes a paid plan, with the price announced first. The rest stays free."},
+      {"fig": "Any", "title": "Currency", "text": "Keep your money wherever it lives."},
+      {"fig": "2", "title": "Full languages", "text": "English and Korean, installable like an app. More languages coming soon."}
     ]
   },
   "built": {
     "h2": "Made by one person.",
-    "p": "I designed, built and run Pair Pocket myself.",
+    "p": "I designed, built and run Pair Pocket myself.",
     "feedbackH": "Feedback is always welcome.",
     "feedbackP": "Feedback and feature requests are welcome any time. Tell me through Buy Me a Coffee."
   },
@@ -119,16 +100,16 @@
     "h2": "Start with yours.",
     "p": "Sign in with Google. Link your partner whenever you are ready.",
     "dialogTitle": "Pair Pocket",
-    "dialogTagline": "Shared expense tracker",
-    "dialogDesc": "Dual-currency (KRW/CAD) shared and personal ledgers. Sign in with your Google account.",
+    "dialogTagline": "Simple yet complete ledger",
+    "dialogDesc": "Shared and personal ledgers in any currency. Sign in with your Google account.",
     "button": "Get started"
   },
   "footer": {
     "starH": "Like what you see? Star it on GitHub.",
-    "starP": "The code is on GitHub, and a star helps other couples find it.",
+    "starP": "The code is on GitHub, and a star helps others find it.",
     "star": "Star on GitHub",
     "starCount": "{n}",
-    "tagline": "Pair Pocket, a ledger for two",
+    "tagline": "Pair Pocket, simple yet complete",
     "links": "Links",
     "github": "GitHub",
     "linkedin": "LinkedIn",
@@ -174,6 +155,7 @@
       "alt": "Entering a partner email and a shared ledger start date, then sending the invite."
     }
   },
+  "motion": { "pause": "Pause the clips", "play": "Play the clips" },
   "placeholder": "Recording placeholder",
   "statement": {
     "h": "Missed some? Scan the monthly statement.",
@@ -205,13 +187,8 @@
     ]
   },
   "demo": {
-    "scan": "Scan this receipt",
-    "again": "Scan again",
-    "scanning": "Reading…",
     "note": "A made-up sample receipt and a result recorded from the real app. No AI runs on this page.",
     "alt": "A sample receipt from Maple Cafe",
-    "before": "The app with the receipt attached, ready to analyze",
-    "filled": "The app after the scan: merchant, category and subcategory filled in",
-    "items": "The app after the scan: each line item filled in"
+    "filled": "The app after the scan: merchant, category and subcategory filled in"
   }
 }

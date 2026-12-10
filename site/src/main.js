@@ -50,8 +50,9 @@
   // (then the poster stays). They are pictures, not players: no controls.
   var videos = Array.prototype.slice.call(document.querySelectorAll("video.shot"));
   function visible(v) { return v.offsetParent !== null; }
+  var stopped = false; // the visitor pressed pause
   function play(v) {
-    if (reduced || !visible(v)) return;
+    if (reduced || stopped || !visible(v)) return;
     v.preload = "auto";
     var p = v.play();
     if (p && p.catch) p.catch(function () {});
@@ -62,14 +63,48 @@
     var vio = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.target.closest(".inline-clip")) return;
+        e.target.inView = e.isIntersecting;
         if (e.isIntersecting) play(e.target); else e.target.pause();
       });
     }, { threshold: 0.5 });
     videos.forEach(function (v) { vio.observe(v); });
   }
+  var demo = document.querySelector("[data-scan]");
+  var demoInView = true;
+  var syncDemo = function () { if (demo) demo.classList.toggle("is-paused", stopped || !demoInView); };
+  var resume = function () { videos.forEach(function (v) { if (v.inView) play(v); }); };
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) videos.forEach(function (v) { v.pause(); });
+    else resume();
   });
+
+  // Posters load only when their clip is near.
+  var showPoster = function (v) { var src = v.getAttribute("data-poster"); if (src) v.poster = src; };
+  if ("IntersectionObserver" in window) {
+    var pio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { showPoster(e.target); pio.unobserve(e.target); }
+      });
+    }, { rootMargin: "600px 0px" });
+    videos.forEach(function (v) { pio.observe(v); });
+  } else videos.forEach(showPoster);
+
+  var motion = document.querySelector("[data-motion]");
+  var setStopped = function (value) {
+    stopped = value;
+    if (!motion) return;
+    motion.classList.toggle("is-stopped", stopped);
+    motion.setAttribute("aria-label", motion.getAttribute(stopped ? "data-play" : "data-pause"));
+  };
+  if (motion && !reduced) {
+    motion.hidden = false;
+    motion.addEventListener("click", function () {
+      setStopped(!stopped);
+      syncDemo();
+      if (stopped) videos.forEach(function (v) { v.pause(); });
+      else resume();
+    });
+  }
 
   // Star count: progressive enhancement, silent on failure.
   var starEl = document.querySelector("[data-star-count]");
@@ -120,34 +155,14 @@
     draw();
   }
 
-  // Hero demo: play the clip recorded from the real app next to a sample receipt. No AI runs here.
-  var demo = document.querySelector("[data-scan]");
-  if (demo) {
-    var btn = demo.querySelector("[data-scan-btn]");
-    var vid = demo.querySelector("[data-scan-video]");
-    var timer = 0;
-    var play = function () {
-      clearTimeout(timer);
-      vid.currentTime = 0;
-      btn.disabled = true; btn.textContent = demo.getAttribute("data-scanning");
-      var p = vid.play(); if (p && p.catch) p.catch(function () {});
-      demo.classList.remove("is-scanning");
-      // The clip taps Start analysis at about 1s, then shows Analyzing for about 2s.
-      timer = setTimeout(function () {
-        demo.classList.add("is-scanning");
-        timer = setTimeout(function () { demo.classList.remove("is-scanning"); }, 2200);
-      }, 1100);
-    };
-    vid.addEventListener("ended", function () {
-      btn.disabled = false; btn.textContent = demo.getAttribute("data-again");
-    });
-    btn.hidden = false;
-    btn.addEventListener("click", play);
+  // Hero demo: a CSS loop. It starts when seen and holds while off screen or paused.
+  if (demo && !reduced) {
     if ("IntersectionObserver" in window) {
-      var seen = new IntersectionObserver(function (es) {
-        if (es[0].isIntersecting) { seen.disconnect(); setTimeout(play, 600); }
-      }, { threshold: 0.6 });
-      seen.observe(demo);
-    }
+      new IntersectionObserver(function (es) {
+        demoInView = es[0].isIntersecting;
+        if (demoInView) demo.classList.add("run");
+        syncDemo();
+      }, { threshold: 0.15 }).observe(demo);
+    } else demo.classList.add("run");
   }
 })();

@@ -46,7 +46,7 @@ function media(id, loc, t, base, ctx) {
   if (c.kind === "image") {
     return `<img class="shot" src="${base}media/${c.file}-poster.webp" width="${c.w}" height="${c.h}" alt="${esc(info.alt)}" loading="lazy" ${ar}>`;
   }
-  return `<video class="shot${c.h > c.w ? " tall" : ""}" muted loop playsinline preload="none" tabindex="-1" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" poster="${base}media/${c.file}-poster.webp" width="${c.w}" height="${c.h}" aria-label="${esc(info.alt)}" ${ar}><source src="${base}media/${c.file}.webm" type="video/webm"><source src="${base}media/${c.file}.mp4" type="video/mp4"></video>`;
+  return `<video class="shot${c.h > c.w ? " tall" : ""}" muted loop playsinline preload="none" tabindex="-1" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" data-poster="${base}media/${c.file}-poster.webp" width="${c.w}" height="${c.h}" aria-label="${esc(info.alt)}" ${ar}><source src="${base}media/${c.file}.webm" type="video/webm"><source src="${base}media/${c.file}.mp4" type="video/mp4"></video><noscript><img class="shot" src="${base}media/${c.file}-poster.webp" width="${c.w}" height="${c.h}" alt="${esc(info.alt)}" ${ar}></noscript>`;
 }
 
 function render(loc) {
@@ -69,8 +69,8 @@ function render(loc) {
       ? `<details class="langs"><summary aria-label="${esc(t.nav.language)}">${esc(loc.short)}</summary><div>${switcherLinks}</div></details>`
       : `<nav class="langs" aria-label="${esc(t.nav.language)}">${switcherLinks}</nav>`;
 
-  const dl = (rows, a, b) =>
-    rows.map((r) => `      <div><dt>${esc(r[a])}</dt><dd>${esc(r[b])}</dd></div>`).join("\n");
+  const dl = (rows) =>
+    rows.map((r) => `      <div><dt>${esc(r.fig)}</dt><dd><strong>${esc(r.title)}</strong><span>${esc(r.text)}</span></dd></div>`).join("\n");
 
   const demoButton = links.demo
     ? `<a class="btn btn-quiet" href="${esc(links.demo.replace(/\/$/, ""))}/${loc.appPath}">${esc(t.hero.demo)}</a>`
@@ -121,7 +121,7 @@ function render(loc) {
     demoButton,
     recentRows,
     year: new Date().getFullYear(),
-    freeRows: dl(t.free.rows, "fig", "text"),
+    freeRows: dl(t.free.rows),
   };
 
   const out = template.replace(/\{\{([^}]+)\}\}/g, (m, key) => {

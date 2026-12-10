@@ -60,18 +60,7 @@ REFRESH_COOKIE_PATH = "/api/auth"
 async def login(
     request: Request, db: AsyncIOMotorDatabase = Depends(get_database)
 ):
-    """Kick off Google OAuth, or local preview login when OAuth is unset.
-
-    `guest` is a one-time code from POST /guest/claim: a new Google account
-    then takes over that guest's data instead of starting empty.
-    """
-    request.session.pop("guest_id", None)
-    guest_code = request.query_params.get("guest")
-    if guest_code:
-        try:
-            request.session["guest_id"] = await redeem_login_code(db, guest_code)
-        except SessionError:
-            pass
+    """Kick off Google OAuth, or local preview login when OAuth is unset."""
     if settings.google_client_id:
         return await oauth.google.authorize_redirect(
             request, settings.oauth_redirect_uri
@@ -140,7 +129,6 @@ async def callback(request: Request, db: AsyncIOMotorDatabase = Depends(get_data
         userinfo = await oauth.google.userinfo(token=token)
 
     google_id = userinfo["sub"]
-    guest_id = request.session.pop("guest_id", None)
     google_tokens = {
         "access_token": token.get("access_token"),
         "refresh_token": token.get("refresh_token"),
@@ -159,8 +147,7 @@ async def callback(request: Request, db: AsyncIOMotorDatabase = Depends(get_data
     if existing is None:
         # First sign-in: keep the profile aside, not in `users`, until the user
         # agrees to the terms (see POST /signup).
-        held = {**profile, "guest_id": guest_id} if guest_id else profile
-        return _redirect_to_frontend(signup=await create_pending_signup(db, held))
+        return _redirect_to_frontend(signup=await create_pending_signup(db, profile))
 
     # Returning user: refresh the profile, keeping shared_group_id intact.
     user_id = str(existing["_id"])
@@ -209,12 +196,6 @@ async def signup(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc))
 
     now = datetime.now(timezone.utc)
-    guest_id = profile.pop("guest_id", None)
-    agreed = {"terms_version": CURRENT_TERMS_VERSION, "terms_agreed_at": now}
-    if guest_id and await guest_service.convert_guest(
-        db, guest_id, {**profile, **agreed}
-    ):
-        return {"code": await create_login_code(db, guest_id)}
     await db["users"].update_one(
         {"google_id": profile["google_id"]},
         {
@@ -259,17 +240,6 @@ async def start_guest(
     )
     user_id = await guest_service.create_guest(db, body.locale)
     return {"code": await create_login_code(db, user_id)}
-
-
-@router.post("/guest/claim")
-async def claim_guest(
-    current_user: UserOut = Depends(get_current_user),
-    db: AsyncIOMotorDatabase = Depends(get_database),
-) -> dict:
-    """One-time code for GET /login?guest=, so signing up keeps the guest's data."""
-    if not current_user.is_guest:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Not a guest.")
-    return {"code": await create_login_code(db, current_user.id)}
 
 
 def _client_ip(request: Request) -> str:
