@@ -1,8 +1,11 @@
+import base64
+import io
 from datetime import date
 
 import pytest
+from PIL import Image
 
-from app.services.receipt_nebius import merge_reads
+from app.services.receipt_nebius import _two_variants, merge_reads
 
 TODAY = date(2026, 12, 9)
 
@@ -40,3 +43,10 @@ def test_refund_leaves_the_money_fields_empty():
 def test_statement_or_two_receipts_are_not_merged():
     with pytest.raises(ValueError):
         merge_reads(read(), {"is_statement": True, "transactions": []}, TODAY)
+
+
+def test_heic_photo_is_turned_into_two_jpegs():
+    heic = io.BytesIO()
+    Image.new("RGB", (64, 64), "white").save(heic, "HEIF")
+    for url in _two_variants(heic.getvalue()):
+        assert Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1]))).format == "JPEG"

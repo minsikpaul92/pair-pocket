@@ -14,8 +14,11 @@ from typing import Any
 
 import httpx
 from PIL import Image, ImageEnhance, ImageOps
+from pillow_heif import register_heif_opener
 
 from app.config import get_settings
+
+register_heif_opener()  # lets Pillow open iPhone HEIC photos
 
 MODEL = "MiniMaxAI/MiniMax-M3.1-Flash"
 URL = "https://api.tokenfactory.nebius.com/v1/chat/completions"
