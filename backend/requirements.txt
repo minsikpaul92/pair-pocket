@@ -12,3 +12,5 @@ pyjwt
 yfinance
 python-multipart
 cryptography
+pillow
+pillow-heif

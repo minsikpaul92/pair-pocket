@@ -11,7 +11,9 @@ import httpx
 from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
+from app.config import get_settings
 from app.core.crypto import decrypt_secret, encrypt_secret, is_encrypted
+from app.services.receipt_nebius import MODEL as NEBIUS_MODEL, scan_receipt
 
 logger = logging.getLogger(__name__)
 
@@ -845,6 +847,53 @@ async def parse_receipt_or_statement_stream(
     chain = await resolve_gemini_api_key_chain(db, owner_id)
     api_key = chain[0]["api_key"] if chain else None
     log_id = ObjectId()
+
+    # Receipt photos go to Nebius (server key). PDFs, income slips, and a retry by someone
+    # with a Gemini key stay on Gemini, which is also the fallback when Nebius fails.
+    if (
+        get_settings().nebius_api_key.strip()
+        and mime_type.startswith("image/")
+        and flow_type == "expense"
+        and not force_model
+        and not (retry_count and api_key)
+    ):
+        # Sends the first progress event now, so the host does not cut off a slow answer.
+        yield {"event": "trying", "model": NEBIUS_MODEL}
+        try:
+            parsed_json = await scan_receipt(
+                file_bytes, _receipt_prompt(flow_type), _receipt_response_schema()
+            )
+        except Exception as e:
+            logger.warning("Nebius scan failed: %s", e)
+            if not api_key:
+                await db["ocr_logs"].insert_one(
+                    {
+                        "_id": log_id,
+                        "timestamp": datetime.utcnow(),
+                        "owner_id": owner_id,
+                        "file_name": file_name,
+                        "status": "failed",
+                        "error_message": str(e),
+                        "feedback": None,
+                    }
+                )
+                yield {"event": "error", "reason": "failed", "error": str(e), "log_id": str(log_id)}
+                return
+        else:
+            await db["ocr_logs"].insert_one(
+                {
+                    "_id": log_id,
+                    "timestamp": datetime.utcnow(),
+                    "owner_id": owner_id,
+                    "file_name": file_name,
+                    "status": "success",
+                    "model_used": NEBIUS_MODEL,
+                    "parsed_data": parsed_json,
+                    "feedback": None,
+                }
+            )
+            yield {"event": "success", "model": NEBIUS_MODEL, "result": parsed_json, "log_id": str(log_id)}
+            return
 
     if not api_key:
         err_msg = "Gemini API Key가 등록되어 있지 않습니다. 설정에서 키를 먼저 등록해 주세요."
