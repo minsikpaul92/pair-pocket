@@ -11,8 +11,6 @@ import {
 } from "@/lib/api";
 import { isApiError, translateError } from "@/lib/errors";
 
-export const ONBOARDING_SCAN_MAX_IMAGES = 30;
-const MAX_IMAGES = ONBOARDING_SCAN_MAX_IMAGES;
 const MAX_EDGE = 1600;
 const JPEG_QUALITY = 0.82;
 
@@ -122,16 +120,7 @@ export default function OnboardingScreenshotScan({
     }
 
     setQueue((prev) => {
-      const room = MAX_IMAGES - prev.length;
-      if (room <= 0) {
-        setError(t("aiMaxImages", { max: MAX_IMAGES }));
-        return prev;
-      }
-      const accepted = images.slice(0, room);
-      if (images.length > room) {
-        setError(t("aiMaxImages", { max: MAX_IMAGES }));
-      }
-      const next = accepted.map((file) => ({
+      const next = images.map((file) => ({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         file,
         previewUrl: URL.createObjectURL(file),
@@ -223,8 +212,7 @@ export default function OnboardingScreenshotScan({
     }
   }
 
-  const atMax = queue.length >= MAX_IMAGES;
-  const canPick = !busy && !disabled && !atMax;
+  const canPick = !busy && !disabled;
   const dragDepth = useRef(0);
 
   const pasteStateRef = useRef({ active: false, addFiles });
@@ -295,7 +283,7 @@ export default function OnboardingScreenshotScan({
           </p>
           <p className="text-xs text-gray-600 dark:text-gray-400">{t("aiHelp")}</p>
           <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-            {t("aiQueueCount", { count: queue.length, max: MAX_IMAGES })}
+            {t("aiQueueCount", { count: queue.length })}
           </p>
         </div>
       </div>
@@ -341,7 +329,7 @@ export default function OnboardingScreenshotScan({
           className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-60 px-3 py-2.5 text-sm font-medium text-gray-800 dark:text-gray-100"
         >
           <ImagePlus className="h-4 w-4" />
-          {atMax ? t("aiQueueFull") : t("aiPick")}
+          {t("aiPick")}
         </button>
         <button
           type="button"

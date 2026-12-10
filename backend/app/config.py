@@ -81,7 +81,6 @@ class Settings(BaseSettings):
     # Enforced via read_capped() so no single upload can exhaust memory.
     ai_upload_max_bytes: int = 10 * 1024 * 1024  # 10 MiB per file
     ai_parse_max_files: int = 15
-    ai_onboarding_max_files: int = 30
     bank_import_max_bytes: int = 1_000_000  # 1 MB per CSV
 
     # --- Per-user rate limits (fixed-window MongoDB counters with TTL) ---
