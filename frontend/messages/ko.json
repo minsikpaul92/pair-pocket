@@ -1601,6 +1601,10 @@
   },
   "whatsNew": {
     "items": {
+      "scanNoNote": {
+        "title": "스캔이 내용 칸을 채우지 않아요",
+        "description": "영수증을 스캔해도 내용 칸은 비어 있어요. 필요할 때 직접 적으면 돼요."
+      },
       "glassBarsFix": {
         "title": "상하단 메뉴 표시 개선",
         "description": "메뉴를 바꿀 때 은은한 유리 효과가 다시 보이고, 다크 모드에서도 글자가 또렷해요."
