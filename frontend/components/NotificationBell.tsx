@@ -30,7 +30,7 @@ export default function NotificationBell({
       onClick={onClick}
       aria-label={t("open")}
       aria-pressed={active}
-      className={`pressable relative flex shrink-0 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+      className={`pressable relative flex shrink-0 items-center justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
         pill
           ? "h-10 w-10 rounded-pill"
           : "h-11 w-11 md:h-9 md:w-9 rounded-control"

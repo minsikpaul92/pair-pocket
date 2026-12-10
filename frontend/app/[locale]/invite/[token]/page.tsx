@@ -73,7 +73,7 @@ export default function InviteAcceptPage() {
 
   return (
     <main className="min-h-dvh flex items-center justify-center bg-gray-50 dark:bg-black px-4">
-      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-gray-900 shadow-sm p-6 text-center space-y-3">
+      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-gray-900 shadow-xs p-6 text-center space-y-3">
         <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
           {t("acceptTitle")}
         </h1>

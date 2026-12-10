@@ -13,7 +13,7 @@ interface Props {
 export default function SubscriptionOffer({ count, onStart, onDismiss }: Props) {
   const t = useTranslations("subscriptionOffer");
   return (
-    <div className="fixed inset-x-4 bottom-[calc(var(--mobile-nav-clearance)+0.75rem)] z-[120] mx-auto max-w-md rounded-card border border-blue-100 bg-white p-4 shadow-xl dark:border-blue-900/50 dark:bg-gray-900 md:bottom-6">
+    <div className="fixed inset-x-4 bottom-[calc(var(--mobile-nav-clearance)+0.75rem)] z-120 mx-auto max-w-md rounded-card border border-blue-100 bg-white p-4 shadow-xl dark:border-blue-900/50 dark:bg-gray-900 md:bottom-6">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control-sm bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300">
           <Repeat className="h-4 w-4" />

@@ -110,7 +110,7 @@ export default function PullToRefresh({
   const heightClass = !visible
     ? "h-0"
     : refreshing || armed
-      ? "h-[4.5rem]"
+      ? "h-18"
       : pullDistance >= 48
         ? "h-14"
         : pullDistance >= 24

@@ -55,7 +55,7 @@ export default function AccountButtonPicker({
             aria-pressed={value === ACCOUNT_NONE}
             onClick={() => onChange(ACCOUNT_NONE)}
             className={cn(
-              "pressable btn-raised flex min-h-[44px] items-center justify-between gap-1.5 rounded-control border px-3 py-2 text-left text-xs sm:text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 disabled:opacity-50 dark:focus-visible:ring-offset-gray-900",
+              "pressable btn-raised flex min-h-[44px] items-center justify-between gap-1.5 rounded-control border px-3 py-2 text-left text-xs sm:text-[13px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 disabled:opacity-50 dark:focus-visible:ring-offset-gray-900",
               value === ACCOUNT_NONE
                 ? "border-blue-600 bg-blue-600 text-white dark:border-blue-400/40 dark:bg-blue-500"
                 : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
@@ -94,7 +94,7 @@ export default function AccountButtonPicker({
                 if (!isItemDisabled) onChange(acc.id);
               }}
               className={cn(
-                "pressable btn-raised flex min-h-[44px] items-center justify-between gap-1.5 rounded-control border px-3 py-2 text-left text-xs sm:text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 disabled:opacity-45 disabled:cursor-not-allowed dark:focus-visible:ring-offset-gray-900",
+                "pressable btn-raised flex min-h-[44px] items-center justify-between gap-1.5 rounded-control border px-3 py-2 text-left text-xs sm:text-[13px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 disabled:opacity-45 disabled:cursor-not-allowed dark:focus-visible:ring-offset-gray-900",
                 isSelected
                   ? "border-blue-600 bg-blue-600 text-white dark:border-blue-400/40 dark:bg-blue-500"
                   : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
@@ -129,7 +129,7 @@ export default function AccountButtonPicker({
             type="button"
             disabled={disabled}
             onClick={onRegister}
-            className="pressable flex min-h-[44px] items-center justify-center gap-1.5 rounded-control border border-dashed border-gray-300 bg-gray-50/70 px-3 py-2 text-xs sm:text-[13px] font-semibold whitespace-nowrap text-blue-600 transition-colors hover:bg-blue-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 disabled:opacity-50 dark:border-white/20 dark:bg-gray-800/50 dark:text-blue-400 dark:hover:bg-blue-950/30 dark:focus-visible:ring-offset-gray-900"
+            className="pressable flex min-h-[44px] items-center justify-center gap-1.5 rounded-control border border-dashed border-gray-300 bg-gray-50/70 px-3 py-2 text-xs sm:text-[13px] font-semibold whitespace-nowrap text-blue-600 transition-colors hover:bg-blue-50/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 disabled:opacity-50 dark:border-white/20 dark:bg-gray-800/50 dark:text-blue-400 dark:hover:bg-blue-950/30 dark:focus-visible:ring-offset-gray-900"
           >
             <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{tCommon("add")}</span>

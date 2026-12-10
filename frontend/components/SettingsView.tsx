@@ -619,7 +619,7 @@ export default function SettingsView({
           onClick={() => onTabChange(k)}
           className={`flex-1 shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold sm:px-3 sm:text-sm transition-colors ${
             tab === k
-              ? "bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white"
+              ? "bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white"
               : "text-gray-500 dark:text-gray-400"
           }`}
         >
@@ -773,7 +773,7 @@ export default function SettingsView({
                               ? "••••••••••••••••••••••••••••"
                               : t("apiKeyPlaceholder")
                           }
-                          className="w-full rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-2.5 pl-10 pr-3.5 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:border-blue-500 focus:outline-none dark:text-white"
+                          className="w-full rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-2.5 pl-10 pr-3.5 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:border-blue-500 focus:outline-hidden dark:text-white"
                           required
                         />
                       </div>
@@ -781,7 +781,7 @@ export default function SettingsView({
                     <button
                       type="submit"
                       disabled={savingKey || !apiKey.trim()}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 active:bg-blue-700 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 font-semibold text-white py-2.5 text-sm transition duration-200 shadow-sm"
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 active:bg-blue-700 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 font-semibold text-white py-2.5 text-sm transition duration-200 shadow-xs"
                     >
                       {savingKey ? (
                         <>
@@ -812,14 +812,14 @@ export default function SettingsView({
                           aria-label={t("shareKey")}
                           onClick={handleToggleShare}
                           disabled={sharingKey}
-                          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${
+                          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${
                             settings.share_gemini_api_key
                               ? "bg-blue-500"
                               : "bg-gray-200 dark:bg-gray-700"
                           }`}
                         >
                           <span
-                            className={`absolute top-0.5 left-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-sm transition-transform ${
+                            className={`absolute top-0.5 left-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-xs transition-transform ${
                               settings.share_gemini_api_key
                                 ? "translate-x-5"
                                 : "translate-x-0"
@@ -1040,12 +1040,12 @@ export default function SettingsView({
                             aria-label={t(`countryList.${code}.name`)}
                             onClick={() => void toggleCountry(code)}
                             disabled={isHome || !settings || savingCountries}
-                            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${
+                            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${
                               on ? "bg-blue-500" : "bg-gray-200 dark:bg-gray-700"
                             }`}
                           >
                             <span
-                              className={`absolute top-0.5 left-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-sm transition-transform ${
+                              className={`absolute top-0.5 left-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-xs transition-transform ${
                                 on ? "translate-x-5" : "translate-x-0"
                               }`}
                             >
@@ -1284,7 +1284,7 @@ export default function SettingsView({
 
       {showResetModal && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4"
           onClick={closeResetModal}
         >
           <div
@@ -1326,7 +1326,7 @@ export default function SettingsView({
                           onClick={() => setResetAccountType(type)}
                           className={`flex-1 rounded-lg px-2 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
                             resetAccountType === type
-                              ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
+                              ? "bg-white dark:bg-gray-700 shadow-xs text-gray-900 dark:text-white"
                               : "text-gray-500 dark:text-gray-400"
                           }`}
                         >
@@ -1353,7 +1353,7 @@ export default function SettingsView({
                             : "border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50"
                         }`}
                       >
-                        <span className="text-sm text-gray-800 dark:text-gray-200 leading-snug break-words">
+                        <span className="text-sm text-gray-800 dark:text-gray-200 leading-snug wrap-break-word">
                           {scopeLabel(scope)}
                         </span>
                       </button>
@@ -1418,7 +1418,7 @@ export default function SettingsView({
                     value={resetConfirmText}
                     onChange={(e) => setResetConfirmText(e.target.value)}
                     placeholder={resetPhrase}
-                    className="w-full min-h-12 rounded-xl border border-transparent dark:border-transparent bg-gray-50 dark:bg-gray-800 px-4 py-2.5 text-base sm:text-sm text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="w-full min-h-12 rounded-xl border border-transparent dark:border-transparent bg-gray-50 dark:bg-gray-800 px-4 py-2.5 text-base sm:text-sm text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:outline-hidden focus:ring-2 focus:ring-red-500"
                   />
                 </div>
 
@@ -1458,7 +1458,7 @@ export default function SettingsView({
 
       {showDeleteAccountModal && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4"
           onClick={closeDeleteAccountModal}
         >
           <div
@@ -1524,7 +1524,7 @@ export default function SettingsView({
                 value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)}
                 placeholder={deleteAccountPhrase}
-                className="w-full min-h-12 rounded-xl border border-transparent dark:border-transparent bg-gray-50 dark:bg-gray-800 px-4 py-2.5 text-base sm:text-sm text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="w-full min-h-12 rounded-xl border border-transparent dark:border-transparent bg-gray-50 dark:bg-gray-800 px-4 py-2.5 text-base sm:text-sm text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:outline-hidden focus:ring-2 focus:ring-red-500"
               />
             </div>
 

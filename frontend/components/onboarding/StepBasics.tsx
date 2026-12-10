@@ -86,7 +86,7 @@ export default function StepBasics({
         <p className="text-sm text-gray-600 dark:text-gray-400">
           {t("countriesHelp")}
         </p>
-        <div className="divide-y divide-gray-100 dark:divide-white/[0.08]">
+        <div className="divide-y divide-gray-100 dark:divide-white/8">
           {COUNTRIES.map(({ code }) => {
             const isHome = code === HOME_COUNTRY;
             const on = isHome || selectedCountries.includes(code);
@@ -112,7 +112,7 @@ export default function StepBasics({
                   aria-label={tSettings(`countryList.${code}.name`)}
                   onClick={() => onToggleCountry(code)}
                   disabled={isHome}
-                  className="inline-flex min-h-11 min-w-12 shrink-0 items-center justify-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-full disabled:opacity-60"
+                  className="inline-flex min-h-11 min-w-12 shrink-0 items-center justify-end focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 rounded-full disabled:opacity-60"
                 >
                   <span
                     className={`relative block h-7 w-12 rounded-full transition-colors ${
@@ -120,7 +120,7 @@ export default function StepBasics({
                     }`}
                   >
                     <span
-                      className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${
+                      className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow-xs transition-transform ${
                         on ? "translate-x-5" : "translate-x-0"
                       }`}
                     />
@@ -131,7 +131,7 @@ export default function StepBasics({
           })}
         </div>
         {selectedCountries.length >= 2 && (
-          <div className="space-y-2 border-t border-gray-100 pt-3 dark:border-white/[0.08]">
+          <div className="space-y-2 border-t border-gray-100 pt-3 dark:border-white/8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0 space-y-0.5">
                 <p className="text-sm font-medium text-gray-800 dark:text-gray-100">

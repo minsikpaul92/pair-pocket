@@ -373,7 +373,7 @@ export default function StepAccounts({
                         })
                       )
                     }
-                    className="h-4 w-4 rounded accent-blue-500"
+                    className="h-4 w-4 rounded-sm accent-blue-500"
                   />
                   {t("defaultSpend")}
                 </label>
@@ -396,7 +396,7 @@ export default function StepAccounts({
                         }))
                       )
                     }
-                    className="h-4 w-4 rounded accent-blue-500"
+                    className="h-4 w-4 rounded-sm accent-blue-500"
                   />
                   {t("defaultCard")}
                 </label>
@@ -424,7 +424,7 @@ export default function StepAccounts({
                         })
                       )
                     }
-                    className="h-4 w-4 rounded accent-blue-500"
+                    className="h-4 w-4 rounded-sm accent-blue-500"
                   />
                   {t("defaultBroker")}
                 </label>

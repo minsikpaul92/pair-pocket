@@ -46,7 +46,7 @@ function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={`flex-1 rounded-md px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
             value === o.value
-              ? "bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white"
+              ? "bg-white dark:bg-gray-700 shadow-xs text-gray-900 dark:text-white"
               : "text-gray-500 dark:text-gray-400"
           }`}
         >

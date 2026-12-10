@@ -432,11 +432,11 @@ export default function ImportView({
         <div className="min-w-0 flex-1">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-white flex items-center gap-2 min-w-0">
             <Sparkles className="h-6 w-6 shrink-0 text-blue-500 animate-pulse" />
-            <span className="break-words min-w-0" title={t("title")}>
+            <span className="wrap-break-word min-w-0" title={t("title")}>
               {t("title")}
             </span>
           </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 break-words whitespace-normal">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 wrap-break-word whitespace-normal">
             {t("subtitle")}
           </p>
         </div>
@@ -446,7 +446,7 @@ export default function ImportView({
             onClick={() => setActiveSubTab("bank")}
             className={`rounded-lg px-3 sm:px-4 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               activeSubTab === "bank"
-                ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm"
+                ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs"
                 : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
             }`}
           >
@@ -456,7 +456,7 @@ export default function ImportView({
             onClick={() => setActiveSubTab("csv")}
             className={`rounded-lg px-3 sm:px-4 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               activeSubTab === "csv"
-                ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm"
+                ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs"
                 : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
             }`}
           >
@@ -466,7 +466,7 @@ export default function ImportView({
             onClick={() => setActiveSubTab("logs")}
             className={`rounded-lg px-3 sm:px-4 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               activeSubTab === "logs"
-                ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm"
+                ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs"
                 : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
             }`}
           >
@@ -565,7 +565,7 @@ export default function ImportView({
                                 newPrev[idx].selected = e.target.checked;
                                 setCsvPreview(newPrev);
                               }}
-                              className="rounded text-blue-600"
+                              className="rounded-sm text-blue-600"
                             />
                           </td>
                           <td className="p-2 tabular-nums">{tx.date}</td>
@@ -630,7 +630,7 @@ export default function ImportView({
                 {exportFormat === "csv" ? t("csvExportSummary") : t("jsonExportSummary")}
               </p>
               {exportFormat === "csv" && (
-                <p className="inline-block max-w-full rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200 break-words">
+                <p className="inline-block max-w-full rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200 wrap-break-word">
                   {t("exportTarget", {
                     ledger: tAccountType(accountType),
                     scope: scope === "ALL" ? t("exportAll") : scope,
@@ -674,7 +674,7 @@ export default function ImportView({
                           type="checkbox"
                           checked={exportAllTime}
                           onChange={(e) => setExportAllTime(e.target.checked)}
-                          className="rounded text-blue-600"
+                          className="rounded-sm text-blue-600"
                         />
                         <span className="whitespace-nowrap">{t("exportAllTime")}</span>
                       </label>
@@ -724,7 +724,7 @@ export default function ImportView({
                 <button
                   type="button"
                   onClick={exportToCSV}
-                  className="mt-auto w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-3 transition flex items-center justify-center gap-1.5 shadow-sm"
+                  className="mt-auto w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-3 transition flex items-center justify-center gap-1.5 shadow-xs"
                   disabled={loading}
                 >
                   {loading ? (
@@ -740,7 +740,7 @@ export default function ImportView({
                 type="button"
                 onClick={handleJsonBackupExport}
                 disabled={exportingJson}
-                className="mt-auto w-full rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold py-3 transition flex items-center justify-center gap-1.5 shadow-sm"
+                className="mt-auto w-full rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold py-3 transition flex items-center justify-center gap-1.5 shadow-xs"
               >
                 {exportingJson ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -808,7 +808,7 @@ export default function ImportView({
                         {log.file_name}
                       </td>
                       <td className="p-3 tabular-nums text-xs">
-                        <span className="rounded bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 px-2 py-0.5 border border-blue-100 dark:border-blue-900/40">
+                        <span className="rounded-sm bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 px-2 py-0.5 border border-blue-100 dark:border-blue-900/40">
                           {log.model_used || t("unknownModel")}
                         </span>
                       </td>
