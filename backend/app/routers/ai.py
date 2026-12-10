@@ -179,13 +179,9 @@ async def parse_onboarding_step_screenshots(
             detail="At least one image is required",
         )
     settings = get_settings()
-    if len(files) > settings.ai_onboarding_max_files:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="errors.tooManyFiles",
-        )
 
-    await enforce_ai_upload_limits(db, current_user.id, file_count=len(files))
+    # Setup screenshots run on the user's own key: no photo or hourly cap.
+    await enforce_ai_upload_limits(db, current_user.id, count_uploads=False)
 
     prepared: list[tuple[bytes, str, str]] = []
     for file in files:
@@ -232,13 +228,9 @@ async def parse_onboarding_step_screenshots_stream(
             detail="At least one image is required",
         )
     settings = get_settings()
-    if len(files) > settings.ai_onboarding_max_files:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="errors.tooManyFiles",
-        )
 
-    await enforce_ai_upload_limits(db, current_user.id, file_count=len(files))
+    # Setup screenshots run on the user's own key: no photo or hourly cap.
+    await enforce_ai_upload_limits(db, current_user.id, count_uploads=False)
 
     prepared: list[tuple[bytes, str, str]] = []
     for file in files:

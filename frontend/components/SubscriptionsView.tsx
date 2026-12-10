@@ -7,7 +7,6 @@ import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 import SubscriptionRegisterModal from "@/components/SubscriptionRegisterModal";
 import FloatingActionStack from "@/components/FloatingActionStack";
 import {
-  ONBOARDING_SCAN_MAX_IMAGES,
   resizeImageFile,
 } from "@/components/OnboardingScreenshotScan";
 import {
@@ -394,8 +393,7 @@ export default function SubscriptionsView({
   async function scanSubscriptionFiles(rawFiles: File[]) {
     if (scanning) return;
     const images = rawFiles
-      .filter((f) => f.type.startsWith("image/"))
-      .slice(0, ONBOARDING_SCAN_MAX_IMAGES);
+      .filter((f) => f.type.startsWith("image/"));
     if (images.length === 0) return;
 
     setScanning(true);

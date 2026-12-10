@@ -50,3 +50,9 @@ def test_heic_photo_is_turned_into_two_jpegs():
     Image.new("RGB", (64, 64), "white").save(heic, "HEIF")
     for url in _two_variants(heic.getvalue()):
         assert Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1]))).format == "JPEG"
+
+
+def test_subtotal_that_does_not_add_up_to_the_total_is_blanked():
+    wrong = read(amount=99.90, subtotal=275.52, tax_amount=0)
+    tx = merged(wrong, wrong)
+    assert tx["amount"] == 99.90 and tx["subtotal"] is None and tx["tax_amount"] is None

@@ -20,7 +20,7 @@ from app.config import get_settings
 
 register_heif_opener()  # lets Pillow open iPhone HEIC photos
 
-MODEL = "MiniMaxAI/MiniMax-M3.1-Flash"
+MODEL = "zai-org/GLM-5.3-Flash"
 URL = "https://api.tokenfactory.nebius.com/v1/chat/completions"
 MAX_RECEIPT_AGE_DAYS = 90
 
@@ -63,6 +63,8 @@ def _two_variants(file_bytes: bytes) -> list[str]:
 async def _read(client: httpx.AsyncClient, image_url: str, prompt: str, schema: dict) -> dict:
     body = {
         "model": MODEL,
+        # Longer thinking made a read take 10 to 80 seconds with no better result.
+        "reasoning_effort": "low",
         "temperature": 0.2,
         "max_tokens": 8000,
         "response_format": {"type": "json_schema", "json_schema": {"name": "receipt", "schema": schema}},
@@ -116,6 +118,10 @@ def merge_reads(first: dict, second: dict, today: date) -> dict:
     # -1 day: the receipt's local date can be ahead of the server's UTC date.
     if one.get("date") != two.get("date") or age is None or not -1 <= age <= MAX_RECEIPT_AGE_DAYS:
         blank.append("date")
+    # Both reads can agree on the wrong line (a drug's list price as the subtotal).
+    sub, tax, tip, total = (_money(one.get(k)) for k in ("subtotal", "tax_amount", "tip_amount", "amount"))
+    if sub is not None and total is not None and abs(sub + (tax or 0) + (tip or 0) - total) > 0.02:
+        blank = sorted({*blank, "subtotal", "tax_amount"})
     if refund:
         # Refunds are registered by hand against the original expense.
         blank = sorted({*blank, "amount", "subtotal", "tax_amount"})
@@ -135,7 +141,7 @@ async def scan_receipt(file_bytes: bytes, prompt: str, gemini_schema: dict) -> d
     item["properties"]["is_refund"] = {"type": "boolean"}
     item["required"] += ["is_refund", "subtotal", "tax_amount", "items"]
     urls = await asyncio.to_thread(_two_variants, file_bytes)
-    async with httpx.AsyncClient(timeout=90) as client:
+    async with httpx.AsyncClient(timeout=25) as client:
         first, second = await asyncio.gather(
             *(_read(client, url, prompt + EXTRA_RULES, schema) for url in urls)
         )

@@ -149,6 +149,7 @@ async def enforce_ai_upload_limits(
     user_id: str,
     *,
     file_count: int = 1,
+    count_uploads: bool = True,
 ) -> None:
     """Enforce AI per-minute request cap and per-hour upload cap."""
     settings = get_settings()
@@ -162,13 +163,15 @@ async def enforce_ai_upload_limits(
                 window_seconds=WINDOW_MINUTE,
                 cost=1,
             ),
+        ]
+        + ([
             RateLimitRule(
                 bucket=BUCKET_UPLOADS_PER_HOUR,
                 limit=settings.rate_limit_uploads_per_hour,
                 window_seconds=WINDOW_HOUR,
                 cost=max(1, file_count),
-            ),
-        ],
+            )
+        ] if count_uploads else []),
     )
 
 

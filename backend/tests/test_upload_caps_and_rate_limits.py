@@ -126,11 +126,10 @@ def env(monkeypatch):
 def test_default_upload_caps_and_rate_limits():
     defaults = Settings(_env_file=None)
     assert defaults.ai_upload_max_bytes == 10 * 1024 * 1024
-    assert defaults.ai_parse_max_files == 30
-    assert defaults.ai_onboarding_max_files == 30
+    assert defaults.ai_parse_max_files == 15
     assert defaults.bank_import_max_bytes == 1_000_000
     assert defaults.rate_limit_ai_per_minute == 30
-    assert defaults.rate_limit_uploads_per_hour == 200
+    assert defaults.rate_limit_uploads_per_hour == 30
     assert defaults.rate_limit_invites_per_day == 10
 
 
@@ -206,16 +205,9 @@ def test_bank_import_preview_rejects_oversize_csv_with_413(env, monkeypatch):
 # --- File count caps on multi-file AI routes -------------------------------
 
 
-@pytest.mark.parametrize(
-    "path,env_var",
-    [
-        ("/api/ai/parse", "AI_PARSE_MAX_FILES"),
-        ("/api/ai/onboarding-parse?step=assets", "AI_ONBOARDING_MAX_FILES"),
-        ("/api/ai/onboarding-parse-stream?step=assets", "AI_ONBOARDING_MAX_FILES"),
-    ],
-)
-def test_multi_file_ai_routes_reject_too_many_files(env, monkeypatch, path, env_var):
-    monkeypatch.setenv(env_var, "2")
+def test_multi_file_scan_rejects_too_many_files(env, monkeypatch):
+    monkeypatch.setenv("AI_PARSE_MAX_FILES", "2")
+    path = "/api/ai/parse"
     client = env.as_user("alice")
 
     three_files = [
@@ -230,6 +222,16 @@ def test_multi_file_ai_routes_reject_too_many_files(env, monkeypatch, path, env_
     ]
     ok = client.post(path, files=two_files)
     assert ok.status_code == 200, ok.text
+
+
+@pytest.mark.parametrize("path", ["/api/ai/onboarding-parse", "/api/ai/onboarding-parse-stream"])
+def test_setup_screenshots_have_no_photo_or_hourly_cap(env, monkeypatch, path):
+    monkeypatch.setenv("RATE_LIMIT_UPLOADS_PER_HOUR", "1")
+    client = env.as_user("alice")
+    many = [("files", (f"img{i}.jpg", b"img", "image/jpeg")) for i in range(40)]
+    for _ in range(2):
+        res = client.post(f"{path}?step=assets", files=many)
+        assert res.status_code == 200, res.text
 
 
 # --- Per-user rate limits (429 + Retry-After) ------------------------------
