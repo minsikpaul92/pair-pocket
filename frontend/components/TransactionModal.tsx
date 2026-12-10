@@ -380,6 +380,7 @@ export default function TransactionModal({
   const [submitting, setSubmitting] = useState(false);
   // The date text the scan read when it looked wrong ("" if none); saving waits until it is checked.
   const [dateCheck, setDateCheck] = useState<string | null>(null);
+  const [scanNotice, setScanNotice] = useState<"scanRefund" | "scanBlank" | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1317,6 +1318,7 @@ export default function TransactionModal({
         setTipAmount("");
         totalDerivedRef.current = false;
         setError(null);
+        setScanNotice(null);
         setHydratedEditId(null);
       }
       return;
@@ -1405,7 +1407,23 @@ export default function TransactionModal({
       const parsedTipAmt = parsed.tip_amount;
       const parsedTipPct = parsed.tip_percent;
 
-      if (parsedSub != null && parsedSub > 0) {
+      // A cross-checked scan shows only what was read: no tax worked out from a rate.
+      const checked = parsed.blank_fields;
+      setScanNotice(
+        parsed.is_refund
+          ? "scanRefund"
+          : checked?.some((f) => f !== "date")
+            ? "scanBlank"
+            : null
+      );
+
+      if (checked) {
+        setShowBreakdown(true);
+        setSubtotal(parsedSub != null && parsedSub > 0 ? amountToInput(parsedSub, txCurr) : "");
+        setTaxAmount(parsedTax != null ? amountToInput(parsedTax, txCurr) : "");
+        setTipAmount(parsedTipAmt != null && parsedTipAmt > 0 ? amountToInput(parsedTipAmt, txCurr) : "");
+        setTipPercent(parsedTipPct != null && parsedTipPct > 0 ? String(parsedTipPct) : "");
+      } else if (parsedSub != null && parsedSub > 0) {
         setShowBreakdown(true);
         setSubtotal(amountToInput(parsedSub, txCurr));
         setTaxAmount(
@@ -3346,6 +3364,15 @@ export default function TransactionModal({
             </div>
           )}
         </div>
+
+        {scanNotice && !isEditing && (
+          <p
+            role="alert"
+            className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            {tTx(scanNotice)}
+          </p>
+        )}
 
         {dateCheck !== null && (
           <div

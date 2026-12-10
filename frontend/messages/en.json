@@ -347,7 +347,7 @@
     "scanExpense": "Scan expense receipt / statement",
     "scanIncome": "Scan income slip / deposit",
     "scanning": "Analyzing…",
-    "scanningRetry": "Running a precise scan with the high-accuracy AI model (gemini-3.8-flash)...",
+    "scanningRetry": "Scanning again with a more accurate AI model...",
     "scanFilled": "Fields filled from scan. Review and save.",
     "scanEmpty": "No transaction found in the scan result.",
     "savedOtherMonth": "Not in the current month. Look for it in that month.",
@@ -357,6 +357,8 @@
     "toastFailed": "Could not save",
     "toastDeleteFailed": "Could not delete",
     "toastRetry": "Try again",
+    "scanRefund": "This looks like a refund. Add it as a refund on the original expense.",
+    "scanBlank": "Fields that could not be read reliably were left empty. Please fill them in.",
     "dateCheckRead": "The receipt date was read as {read}. Please check the date.",
     "dateCheckMissing": "No date found on the receipt. Please check the date.",
     "dateCheckOk": "Looks right",
@@ -1186,7 +1188,7 @@
     "geminiTitle": "Gemini AI settings",
     "connected": "Connected",
     "notConnected": "Not connected",
-    "geminiDescription": "Link your Google Gemini API key to use receipt OCR and PDF statement parsing.",
+    "geminiDescription": "Link your Google Gemini API key to parse PDF statements and income records with AI, and to read photos when the built-in scan fails.",
     "apiKeyLabel": "Gemini API Key",
     "apiKeyPlaceholder": "Enter your Gemini API key",
     "saving": "Saving…",
@@ -1603,6 +1605,10 @@
   },
   "whatsNew": {
     "items": {
+      "receiptScanNoKey": {
+        "title": "Scan receipts without a key",
+        "description": "You can now scan photos of expense receipts without an API key. Anything that cannot be read reliably is left empty instead of guessed."
+      },
       "liquidGlassControls": {
         "title": "A liquid glass touch",
         "description": "A glass lens now glides between tabs, and buttons on the list screen line up. The category picker setting moved to the App tab in Settings."
@@ -1865,7 +1871,7 @@
   },
   "legal": {
     "back": "Back to PairPocket",
-    "updated": "Last updated: December 2, 2026",
+    "updated": "Last updated: December 9, 2026",
     "privacy": {
       "title": "Privacy Policy",
       "intro": "PairPocket is a household budgeting app for individuals and couples. This policy explains what information we handle and why.",
@@ -1880,7 +1886,7 @@
         },
         "share": {
           "title": "Sharing",
-          "body": "A shared ledger is visible to the partner you invite. If you use receipt scanning or AI features, the content you submit is sent to Google Gemini with your own API key. Apart from the hosting and database services that run the app, we share nothing else with third parties."
+          "body": "A shared ledger is visible to the partner you invite. When you scan a photo of an expense receipt, the photo is sent to Nebius, an AI processing service, and depending on its settings the input and result may be stored in the EU (Finland). PDF statements, income scans and other AI features send the content you submit to Google Gemini with your own API key, as does a photo scan that fails on Nebius. Apart from the hosting and database services that run the app, we share nothing else with third parties."
         },
         "storage": {
           "title": "Storage, backups and security",

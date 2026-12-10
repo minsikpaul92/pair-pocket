@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     smtp_use_tls: bool = True
 
+    # --- Nebius Token Factory (https://tokenfactory.nebius.com) ---
+    nebius_api_key: str = ""
+
     # --- Cron (subscription reminder jobs via GitHub Actions / external scheduler) ---
     cron_secret: str = ""
 

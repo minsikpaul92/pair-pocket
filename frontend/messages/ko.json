@@ -347,7 +347,7 @@
     "scanExpense": "지출 영수증 / 명세서 스캔",
     "scanIncome": "수입 전표 / 입금 스캔",
     "scanning": "분석 중…",
-    "scanningRetry": "고성능 AI 모델(gemini-3.8-flash)로 정밀 스캔 중...",
+    "scanningRetry": "더 정확한 AI 모델로 다시 읽는 중이에요...",
     "scanFilled": "스캔 결과로 항목을 채웠어요. 확인 후 저장하세요.",
     "scanEmpty": "스캔 결과에서 거래를 찾지 못했어요.",
     "savedOtherMonth": "이번 달이 아니에요. 해당 월에서 확인하세요.",
@@ -357,6 +357,8 @@
     "toastFailed": "저장하지 못했어요",
     "toastDeleteFailed": "삭제하지 못했어요",
     "toastRetry": "다시 시도",
+    "scanRefund": "환불 영수증이에요. 원래 지출에서 환불로 등록해 주세요.",
+    "scanBlank": "정확히 읽지 못한 칸은 비워 두었어요. 직접 입력해 주세요.",
     "dateCheckRead": "영수증에서 날짜를 {read}로 읽었어요. 날짜를 확인해 주세요.",
     "dateCheckMissing": "영수증에서 날짜를 찾지 못했어요. 날짜를 확인해 주세요.",
     "dateCheckOk": "맞아요",
@@ -1186,7 +1188,7 @@
     "geminiTitle": "Gemini AI 설정",
     "connected": "연동됨",
     "notConnected": "미연동",
-    "geminiDescription": "개인 Google Gemini API Key를 연동하면 영수증 OCR과 PDF 명세서 분석을 사용할 수 있습니다.",
+    "geminiDescription": "개인 Google Gemini API Key를 연동하면 PDF 명세서와 수입 내역을 AI로 분석하고, 사진 스캔이 실패할 때 대신 읽어요.",
     "apiKeyLabel": "Gemini API Key",
     "apiKeyPlaceholder": "AI API Key 입력",
     "saving": "저장 중...",
@@ -1603,6 +1605,10 @@
   },
   "whatsNew": {
     "items": {
+      "receiptScanNoKey": {
+        "title": "API 키 없이 영수증 스캔",
+        "description": "이제 API 키 없이도 지출 영수증 사진을 스캔할 수 있어요. 정확히 읽지 못한 칸은 지어내지 않고 비워 둬요."
+      },
       "liquidGlassControls": {
         "title": "리퀴드 글라스 새 단장",
         "description": "탭을 바꾸면 유리가 미끄러지듯 따라가고, 목록 화면의 버튼 높이가 가지런해졌어요. 분류 선택 방식은 이제 설정의 앱 탭에서 바꿔요."
@@ -1865,7 +1871,7 @@
   },
   "legal": {
     "back": "PairPocket으로 돌아가기",
-    "updated": "최종 수정일: 2026년 12월 2일",
+    "updated": "최종 수정일: 2026년 12월 9일",
     "privacy": {
       "title": "개인정보 처리방침",
       "intro": "PairPocket은 개인과 부부를 위한 가계부 앱입니다. 이 방침은 어떤 정보를 다루고 왜 다루는지 설명합니다.",
@@ -1880,7 +1886,7 @@
         },
         "share": {
           "title": "제3자 제공",
-          "body": "공용 가계부는 초대한 파트너에게 보입니다. 영수증 스캔이나 AI 기능을 쓰면 제출한 내용이 사용자 본인의 API 키로 Google Gemini에 전송됩니다. 앱을 운영하는 호스팅·데이터베이스 서비스를 제외하면 제3자에게 제공하지 않습니다."
+          "body": "공용 가계부는 초대한 파트너에게 보입니다. 지출 영수증 사진을 스캔하면 사진이 AI 처리 서비스인 Nebius에 전송되며, Nebius의 설정에 따라 입력과 결과가 EU(핀란드)에 보관될 수 있습니다. PDF 명세서, 수입 스캔과 그 밖의 AI 기능은 제출한 내용이 사용자 본인의 API 키로 Google Gemini에 전송되며, 사진 스캔이 실패한 경우에도 마찬가지입니다. 앱을 운영하는 호스팅·데이터베이스 서비스를 제외하면 제3자에게 제공하지 않습니다."
         },
         "storage": {
           "title": "보관, 백업과 보안",

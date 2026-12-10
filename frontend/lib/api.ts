@@ -2415,6 +2415,9 @@ export interface ParsedTransaction {
   tip_amount?: number | null;
   tip_percent?: number | null;
   note?: string | null;
+  /** Fields two reads of the photo disagreed on; left empty, never computed. */
+  blank_fields?: string[];
+  is_refund?: boolean;
 }
 
 /** Error codes (in `errors`) for a failed scan, keyed by the server's reason. */

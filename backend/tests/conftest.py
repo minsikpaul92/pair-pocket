@@ -12,6 +12,12 @@ import pytest
 from app.services import db_transactions
 
 
+@pytest.fixture(autouse=True)
+def no_nebius_key(monkeypatch):
+    """A real key in .env must never make a test call Nebius."""
+    monkeypatch.setenv("NEBIUS_API_KEY", "")
+
+
 async def _rollback_transaction(db, callback):
     """In-memory stand-in for a MongoDB transaction (mongomock has none).
 
