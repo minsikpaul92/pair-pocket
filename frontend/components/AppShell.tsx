@@ -1632,7 +1632,7 @@ export default function AppShell({ user, onLogout }: Props) {
         <header
           className={`sticky top-0 z-40 ${
             isGlassNav
-              ? "glass-header-shell pt-[max(0.5rem,calc(env(safe-area-inset-top)+0.5rem))] md:pt-3"
+              ? "glass-header-shell pt-[max(0.5rem,calc(env(safe-area-inset-top)+2px))] md:pt-3"
               : "glass-bar border-b pt-[env(safe-area-inset-top)]"
           }`}
         >
