@@ -126,11 +126,11 @@ def env(monkeypatch):
 def test_default_upload_caps_and_rate_limits():
     defaults = Settings(_env_file=None)
     assert defaults.ai_upload_max_bytes == 10 * 1024 * 1024
-    assert defaults.ai_parse_max_files == 30
+    assert defaults.ai_parse_max_files == 15
     assert defaults.ai_onboarding_max_files == 30
     assert defaults.bank_import_max_bytes == 1_000_000
     assert defaults.rate_limit_ai_per_minute == 30
-    assert defaults.rate_limit_uploads_per_hour == 200
+    assert defaults.rate_limit_uploads_per_hour == 30
     assert defaults.rate_limit_invites_per_day == 10
 
 

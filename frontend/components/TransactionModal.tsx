@@ -395,7 +395,7 @@ export default function TransactionModal({
     previewUrl: string;
   };
 
-  const MAX_IMAGES = 30;
+  const MAX_IMAGES = 15;
   const [scanQueue, setScanQueue] = useState<QueuedScanImage[]>([]);
   const [scannedFile, setScannedFile] = useState<File | null>(null);
   const [dragOverModal, setDragOverModal] = useState(false);
@@ -709,6 +709,10 @@ export default function TransactionModal({
       setQueueIndex(0);
       setQueueStatus([]);
       applyParsedTransaction(flat[0]);
+      // Files that failed (for example over the hourly limit) are dropped from the results.
+      if (results.length < files.length) {
+        setScanError(tTx("scanSomeFailed", { failed: files.length - results.length }));
+      }
       setScanHint(
         flat.length > 1
           ? tTx("scanQueueFound", { count: flat.length })

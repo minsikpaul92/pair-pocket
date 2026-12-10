@@ -471,7 +471,7 @@ export default function AppShell({ user, onLogout }: Props) {
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const scanMoreInputRef = useRef<HTMLInputElement>(null);
-  const MAX_SCAN_FILES = 30;
+  const MAX_SCAN_FILES = 15;
 
   function enqueueScanFiles(fileList: FileList | File[] | null) {
     if (!fileList) return;
