@@ -35,7 +35,6 @@
 <body data-api="{{l.repoApi}}">
 <a class="skip" href="#main">{{t.skip}}</a>
 
-<main id="main">
 <header class="bar">
   <a class="wordmark" href="#top" aria-label="{{t.brand}}"><img src="{{base}}logo.svg" width="26" height="26" alt=""><span>{{t.brand}}</span></a>
   <nav class="links" aria-label="{{t.nav.label}}">
@@ -48,6 +47,7 @@
   <a class="btn btn-sm" href="{{appUrl}}">{{t.nav.getStarted}}</a>
 </header>
 
+<main id="main">
 <section class="hero" id="top" aria-labelledby="h1">
   <div class="wrap hero-body">
     <h1 id="h1">{{t.hero.h1}}</h1>
@@ -59,15 +59,16 @@
     </p>
   </div>
   <div class="hero-visual">
-    <div class="scan-demo" data-scan data-scanning="{{t.demo.scanning}}" data-again="{{t.demo.again}}" data-start="{{t.demo.scan}}">
+    <div class="scan-demo" data-scan>
       <figure class="receipt">
         <img src="{{base}}media/scan-receipt.webp" width="600" height="900" alt="{{t.demo.alt}}">
         <span class="scanline" aria-hidden="true"></span>
+        <span class="flash" aria-hidden="true"></span>
       </figure>
       <div class="phone">
-        <video data-scan-video muted playsinline preload="auto" tabindex="-1" disablepictureinpicture disableremoteplayback poster="{{base}}media/ai-scan-poster.webp" width="780" height="1688" aria-label="{{t.demo.before}}"><source src="{{base}}media/ai-scan.webm" type="video/webm"><source src="{{base}}media/ai-scan.mp4" type="video/mp4"></video>
+        <img class="filled" src="{{base}}media/scan-filled.webp" width="780" height="2926" alt="{{t.demo.filled}}">
+        <img class="empty" src="{{base}}media/scan-empty.webp" width="780" height="1552" alt="" aria-hidden="true">
       </div>
-      <button type="button" class="btn scan-btn" data-scan-btn hidden>{{t.demo.scan}}</button>
       <p class="scan-note">{{t.demo.note}}</p>
     </div>
   </div>
@@ -79,7 +80,6 @@
     <div class="story-text">
       <p>{{t.story.p1}}</p>
       <p>{{t.story.p2}}</p>
-      <p>{{t.story.p3}}</p>
     </div>
   </div>
 </section>
@@ -241,6 +241,11 @@
     <p class="line-c">&copy; {{year}} {{l.ownerFull}} · <a href="{{l.repo}}/blob/main/LICENSE" rel="noopener">{{t.footer.license}}</a></p>
   </div>
 </footer>
+
+<button type="button" class="motion-btn" data-motion data-pause="{{t.motion.pause}}" data-play="{{t.motion.play}}" aria-label="{{t.motion.pause}}" hidden>
+  <svg class="i-pause" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+  <svg class="i-play" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5l11 7-11 7z"/></svg>
+</button>
 
 <script src="{{base}}main.js" defer></script>
 </body>

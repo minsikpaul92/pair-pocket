@@ -24,6 +24,10 @@ The landing page plays short silent clips of the real app. Eight clip slots exis
 
 Only show features that are shipped (see the README). Do not show planned items from `docs/ROADMAP.md`.
 
+## Hero stills
+
+`scan-empty.webp` (780 wide, the form before the scan) and `scan-filled.webp` (780 wide, the whole filled form as one tall image) are cut and joined from frames of the `ai-scan` recording with `node record/stitch-scan.mjs <frame-dir>`. If their height changes, update the `--end` values and the `width`/`height` attributes that use them.
+
 ## Convert
 
 Put the recording at `site/media/raw/<id>.mov` (the `raw` folder is not committed) and run, from the repo root:
