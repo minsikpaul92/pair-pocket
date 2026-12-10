@@ -1602,6 +1602,10 @@
   },
   "whatsNew": {
     "items": {
+      "glassBarsFix": {
+        "title": "Clearer top and bottom bars",
+        "description": "A subtle glass effect is back when you switch tabs, and labels stay sharp in dark mode."
+      },
       "calmerGlass": {
         "title": "Calmer glass and simpler cards",
         "description": "The glass effect on the top and bottom bars is softer, and on a computer they grow slightly on hover. Change your budget from the pencil next to it. Dashboard cards now have a fixed size."

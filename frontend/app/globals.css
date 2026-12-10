@@ -89,6 +89,15 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* iOS 26 home screen app: a page shorter than the screen gets a layout viewport short by the
+   status bar (WebKit 301108), so the fixed tab bar floats up. Keep the page screen-tall there.
+   shortcut: community workaround, not confirmed on a device; drop it once WebKit fixes the bug. */
+@media (display-mode: standalone) {
+  html {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
+  }
+}
+
 /* Subtle dark-mode scrollbars so horizontal tables/strips do not render bright white tracks */
 .dark * {
   scrollbar-color: rgba(156, 163, 175, 0.35) transparent;
@@ -353,27 +362,6 @@ body {
       0 0 0 1px rgba(255, 255, 255, 0.07),
       0 10px 26px -6px rgba(0, 0, 0, 0.3),
       0 2px 6px -2px rgba(0, 0, 0, 0.2);
-  }
-  /* Selection in the glass bars: a short slide (tab bar) or fade (header), not the travelling lens. */
-  .nav-slide {
-    transition: transform 260ms var(--spring-press);
-  }
-  .seg-pop {
-    animation: seg-pop 180ms ease-out;
-  }
-  @keyframes seg-pop {
-    from {
-      opacity: 0;
-      transform: scale(0.94);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .nav-slide {
-      transition: none;
-    }
-    .seg-pop {
-      animation: none;
-    }
   }
   /* Desktop: header capsules and sidebar items swell a little under the pointer, like the FABs. */
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
