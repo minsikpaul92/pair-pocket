@@ -175,7 +175,6 @@ def test_ai_receipt_prompt_matches_new_presets_and_discount_rules():
         "'기타'",
         "INSTANT SAVINGS",
         "DISCOUNT / COUPON / POINTS RULE",
-        "쿠폰 -$45 적용",
     ):
         assert expected in expense_prompt
     for removed in ("'투자/저축'", "'금융/수수료'", "'통신비'", "'비행기'"):
@@ -189,4 +188,4 @@ def test_ai_receipt_prompt_matches_new_presets_and_discount_rules():
 
     schema = _receipt_response_schema()
     tx_props = schema["properties"]["transactions"]["items"]["properties"]
-    assert "note" in tx_props
+    assert "note" not in tx_props  # scans leave the note field to the user

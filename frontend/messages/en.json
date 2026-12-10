@@ -1601,6 +1601,10 @@
   },
   "whatsNew": {
     "items": {
+      "scanNoNote": {
+        "title": "Scans leave the note empty",
+        "description": "Scanning a receipt no longer fills in the note. You can write your own when you need one."
+      },
       "glassBarsFix": {
         "title": "Clearer top and bottom bars",
         "description": "A subtle glass effect is back when you switch tabs, and labels stay sharp in dark mode."

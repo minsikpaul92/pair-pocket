@@ -363,8 +363,7 @@ def _receipt_prompt(flow_type: str = "expense") -> str:
             "otherwise use the printed line total divided by quantity.\n"
             "DISCOUNT / COUPON / POINTS RULE: When a receipt shows instant savings, coupons, promo discounts, or redeemed points "
             "(e.g. Costco 'INSTANT SAVINGS', a '-45.00' coupon applied to a '$180.00' subtotal resulting in '$135.00' total paid), "
-            "'amount' MUST be the actual net total paid after all discounts, coupons, and redeemed points (NEVER the pre-discount subtotal). "
-            "Include a brief summary of the discount in 'note' (e.g. '쿠폰 -$45 적용' or 'Coupon -$45').\n"
+            "'amount' MUST be the actual net total paid after all discounts, coupons, and redeemed points (NEVER the pre-discount subtotal).\n"
             "Line item parsing rules: each row must align to columns name | standardized_name | quantity | unit | unit_price | total_price. "
             "standardized_name is a normalized product label for cross-store price comparison (same meat cut at different stores).\n"
             "VISIBLE-ONLY FALLBACK RULE: If the receipt or card slip does NOT explicitly list subtotal, tax, or tip line items (e.g. only a single total amount is printed), "
@@ -454,10 +453,6 @@ def _receipt_response_schema() -> dict[str, Any]:
                         "sub_category": {
                             "type": "STRING",
                             "description": "Suggested subcategory name.",
-                        },
-                        "note": {
-                            "type": "STRING",
-                            "description": "Optional brief note summarizing applied discounts, coupons, or redeemed points (e.g. '쿠폰 -$45 적용' or 'Coupon -$45').",
                         },
                         "items": {
                             "type": "ARRAY",
