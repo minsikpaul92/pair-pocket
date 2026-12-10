@@ -80,7 +80,7 @@ export default function LanguageSelect({
       <PopoverContent
         align="start"
         sideOffset={6}
-        className="z-[110] w-[var(--radix-popover-trigger-width)] p-1.5"
+        className="z-110 w-(--radix-popover-trigger-width) p-1.5"
       >
         <div
           ref={listRef}
@@ -102,7 +102,7 @@ export default function LanguageSelect({
                   if (!active) onChange(option.code);
                 }}
                 className={cn(
-                  "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+                  "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500",
                   active
                     ? "bg-blue-50 font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-200"
                     : "text-gray-800 hover:bg-gray-50 dark:text-gray-100 dark:hover:bg-gray-800"

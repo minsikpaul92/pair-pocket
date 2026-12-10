@@ -216,7 +216,6 @@
     "balanceNoDefault": "Set a default spending account",
     "budget": "Budget",
     "budgetSet": "Set a budget",
-    "budgetEdit": "Edit",
     "budgetEditAria": "Edit monthly budget",
     "budgetModalTitle": "Monthly budget",
     "budgetSaveError": "Could not save the budget.",
@@ -233,8 +232,6 @@
     "emptyFixed": "No fixed expenses this month",
     "emptyExpenses": "No spending this month",
     "dragHandle": "Move card",
-    "expandCard": "Expand card",
-    "shrinkCard": "Shrink card",
     "cardNames": {
       "balance": "Balance",
       "budget": "Budget",
@@ -1605,6 +1602,10 @@
   },
   "whatsNew": {
     "items": {
+      "calmerGlass": {
+        "title": "Calmer glass and simpler cards",
+        "description": "The glass effect on the top and bottom bars is softer, and on a computer they grow slightly on hover. Change your budget from the pencil next to it. Dashboard cards now have a fixed size."
+      },
       "receiptScanNoKey": {
         "title": "Scan receipts without a key",
         "description": "You can now scan photos of expense receipts without an API key. Anything that cannot be read reliably is left empty instead of guessed."
@@ -2261,7 +2262,7 @@
       "dashboard": {
         "budget": {
           "title": "Monthly budget & editing",
-          "body": "Set a monthly budget here, or tap the Edit badge on this card anytime to update it. You can also choose whether last month's overspend carries over."
+          "body": "Set a monthly budget here, or tap the pencil next to Budget anytime to update it. You can also choose whether last month's overspend carries over."
         },
         "balance": {
           "title": "Account balances",

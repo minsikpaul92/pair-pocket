@@ -33,13 +33,13 @@ interface Props {
 }
 
 const BUTTON =
-  "pressable inline-flex min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-control px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
+  "pressable inline-flex min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-control px-3.5 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500";
 const SECONDARY =
-  "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 active:bg-gray-100 dark:border-white/[0.14] dark:bg-white/[0.06] dark:text-gray-200 dark:hover:bg-white/[0.1]";
+  "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 active:bg-gray-100 dark:border-white/[0.14] dark:bg-white/6 dark:text-gray-200 dark:hover:bg-white/10";
 const QUIET =
-  "text-gray-600 hover:bg-gray-100 active:bg-gray-200 dark:text-gray-300 dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12]";
+  "text-gray-600 hover:bg-gray-100 active:bg-gray-200 dark:text-gray-300 dark:hover:bg-white/8 dark:active:bg-white/12";
 const PRIMARY =
-  "bg-blue-600 text-white shadow-sm hover:bg-blue-700 active:bg-blue-800";
+  "bg-blue-600 text-white shadow-xs hover:bg-blue-700 active:bg-blue-800";
 
 /** The note shown next to the highlighted control. */
 export default function TourCard({
@@ -74,7 +74,7 @@ export default function TourCard({
       tabIndex={-1}
       style={style}
       className={cn(
-        "pointer-events-auto fixed border border-gray-200/90 bg-white text-left shadow-2xl outline-none dark:border-white/[0.14] dark:bg-gray-900",
+        "pointer-events-auto fixed border border-gray-200/90 bg-white text-left shadow-2xl outline-hidden dark:border-white/[0.14] dark:bg-gray-900",
         layout === "float" && "w-[348px] max-w-[calc(100vw-24px)] rounded-card p-4",
         layout === "sheet-bottom" &&
           "inset-x-0 bottom-0 rounded-t-sheet border-b-0 px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]",
@@ -88,7 +88,7 @@ export default function TourCard({
             onClick={onExit}
             aria-label={t("exit")}
             title={t("exit")}
-            className="pressable -ml-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+            className="pressable -ml-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-white/8 dark:hover:text-white"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden />
           </button>
@@ -100,7 +100,7 @@ export default function TourCard({
             </p>
             <div
               aria-hidden="true"
-              className="h-1 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-white/[0.1]"
+              className="h-1 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10"
             >
               <div
                 className="h-full rounded-full bg-blue-600 transition-[width] duration-200 dark:bg-blue-400"
@@ -128,7 +128,7 @@ export default function TourCard({
           onClick={onExit}
           aria-label={t("exit")}
           title={t("exit")}
-          className="pressable -mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+          className="pressable -mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-white/8 dark:hover:text-white"
         >
           <X className="h-5 w-5" aria-hidden />
         </button>

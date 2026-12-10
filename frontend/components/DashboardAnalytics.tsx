@@ -144,7 +144,7 @@ function ChartTooltipBox({
 }) {
   if (!active || rows.length === 0) return null;
   return (
-    <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 shadow-lg min-w-[9rem]">
+    <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 shadow-lg min-w-36">
       {label ? (
         <p className="mb-1.5 text-xs font-semibold text-gray-900 dark:text-white">
           {label}
@@ -235,7 +235,7 @@ function PieExpenseTooltip({
   })();
 
   return (
-    <div className="rounded-2xl border border-gray-200 dark:border-gray-700/80 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md p-3.5 shadow-2xl min-w-[13.5rem] transition">
+    <div className="rounded-2xl border border-gray-200 dark:border-gray-700/80 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md p-3.5 shadow-2xl min-w-54 transition">
       <div className="flex items-center justify-between gap-3 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
           <span
@@ -262,7 +262,7 @@ function PieExpenseTooltip({
                 key={item.name}
                 className="flex items-center justify-between text-xs gap-2"
               >
-                <span className="truncate font-medium text-gray-700 dark:text-gray-300 max-w-[9rem]">
+                <span className="truncate font-medium text-gray-700 dark:text-gray-300 max-w-36">
                   {item.name}
                 </span>
                 <span className="font-bold tabular-nums text-gray-900 dark:text-white text-xs">
@@ -282,7 +282,7 @@ function PieExpenseTooltip({
         <span className="font-semibold text-gray-500 dark:text-gray-400 tabular-nums">
           {formatAmount(slice.amount, displayCurrency)}
         </span>
-        <span className="text-xs font-semibold text-blue-500 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/80 px-1.5 py-0.5 rounded whitespace-nowrap">
+        <span className="text-xs font-semibold text-blue-500 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/80 px-1.5 py-0.5 rounded-sm whitespace-nowrap">
           {t("clickHint")}
         </span>
       </div>
@@ -1025,7 +1025,7 @@ export default function DashboardAnalytics({
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="min-w-[9rem] text-center text-xs font-semibold tabular-nums text-gray-700 dark:text-gray-200 whitespace-nowrap">
+            <span className="min-w-36 text-center text-xs font-semibold tabular-nums text-gray-700 dark:text-gray-200 whitespace-nowrap">
               {weekRangeLabel}
               {isCurrentWeek ? ` · ${t("thisWeek")}` : ""}
             </span>
@@ -1158,7 +1158,7 @@ export default function DashboardAnalytics({
               />
               {pieHover && pieData[pieHover.index] && (
                 <div
-                  className="pointer-events-none absolute z-[100] w-max max-w-[16rem]"
+                  className="pointer-events-none absolute z-100 w-max max-w-[16rem]"
                   style={{
                     left: Math.min(pieHover.x + 12, Math.max(0, (pieBoxRef.current?.clientWidth ?? 0) - 220)),
                     top: pieHover.y + 12,
@@ -1204,7 +1204,7 @@ export default function DashboardAnalytics({
                         title={t("pickColor")}
                       >
                         <Icon
-                          className={`h-3 w-3 drop-shadow ${
+                          className={`h-3 w-3 drop-shadow-sm ${
                             isLightColor(row.color) ? "text-gray-950" : "text-white"
                           }`}
                         />
@@ -1214,7 +1214,7 @@ export default function DashboardAnalytics({
                         <>
                           {/* Fullscreen transparent click-outside handler */}
                           <div
-                            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm cursor-default"
+                            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs cursor-default"
                             onClick={(e) => {
                               e.stopPropagation();
                               setActiveColorPicker(null);
@@ -1389,7 +1389,7 @@ export default function DashboardAnalytics({
                   <p className="text-sm font-semibold text-gray-900 dark:text-white">
                     {point.fullLabel}
                   </p>
-                  <p className="text-sm font-semibold tabular-nums text-[color:var(--flow-expense)]">
+                  <p className="text-sm font-semibold tabular-nums text-(--flow-expense)">
                     {formatAmount(point.expense, displayCurrency)}
                   </p>
                 </div>
@@ -1545,7 +1545,7 @@ export default function DashboardAnalytics({
 
       {showExpense && popoverCategory && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-120 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4"
           onClick={() => setPopoverCategory(null)}
         >
           <div

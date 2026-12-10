@@ -689,7 +689,7 @@ export default function ListView({
                 }
               }, 100);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 px-3.5 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 transition-colors shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 px-3.5 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 transition-colors shadow-xs cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>{tList("backToDashboard")}</span>
@@ -717,13 +717,13 @@ export default function ListView({
           ))}
         </div>
 
-        <div className="grid grid-cols-3 gap-2 [&>*]:min-w-0 sm:contents">
+        <div className="grid grid-cols-3 gap-2 *:min-w-0 sm:contents">
         <Dropdown
           value={accountFilter}
           onChange={setAccountFilter}
           ariaLabel={tList("account")}
           size="sm"
-          className="px-2 sm:px-3 sm:w-auto sm:min-w-[8rem] sm:max-w-[14rem]"
+          className="px-2 sm:px-3 sm:w-auto sm:min-w-32 sm:max-w-56"
           options={[
             { value: "all", label: tList("allAccounts") },
             ...accounts.map((a) => ({ value: a.id, label: accountPickerLabel(a) })),
@@ -738,7 +738,7 @@ export default function ListView({
           }}
           ariaLabel={tList("category")}
           size="sm"
-          className="px-2 sm:px-3 sm:w-auto sm:min-w-[8rem]"
+          className="px-2 sm:px-3 sm:w-auto sm:min-w-32"
           options={[
             { value: "all", label: tList("allCategories") },
             ...allCategories.map((c) => ({
@@ -753,7 +753,7 @@ export default function ListView({
           onChange={setSubCategoryFilter}
           ariaLabel={tList("subCategory")}
           size="sm"
-          className="px-2 sm:px-3 sm:w-auto sm:min-w-[8rem]"
+          className="px-2 sm:px-3 sm:w-auto sm:min-w-32"
           disabled={categoryFilter === "all" && subCategoryOptions.length === 0}
           options={[
             { value: "all", label: tList("allSubCategories") },
@@ -769,9 +769,9 @@ export default function ListView({
         <div className="flex items-center gap-2 sm:contents">
         <div
           data-tour="list-search"
-          className="flex flex-1 min-w-0 items-center gap-2 sm:min-w-[14rem]"
+          className="flex flex-1 min-w-0 items-center gap-2 sm:min-w-56"
         >
-        <div ref={searchContainerRef} className="relative flex-1 min-w-0 sm:min-w-[10rem]">
+        <div ref={searchContainerRef} className="relative flex-1 min-w-0 sm:min-w-40">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 dark:text-gray-400" />
           <input
             value={merchantQuery}
@@ -813,10 +813,10 @@ export default function ListView({
               aria-label={tList("period")}
               aria-haspopup="listbox"
               aria-expanded={periodMenuOpen}
-              className={`pressable btn-raised inline-flex h-9 items-center gap-1.5 rounded-control-sm border px-2.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              className={`pressable btn-raised inline-flex h-9 items-center gap-1.5 rounded-control-sm border px-2.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
                 isRemotePeriod
                   ? "border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100/80 dark:border-blue-500/40 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950/70"
-                  : "border-gray-200 bg-white text-gray-700 hover:border-gray-300 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-200 dark:hover:border-white/[0.2]"
+                  : "border-gray-200 bg-white text-gray-700 hover:border-gray-300 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-200 dark:hover:border-white/20"
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -836,7 +836,7 @@ export default function ListView({
           <PopoverContent
             align="end"
             sideOffset={6}
-            className="z-[130] w-40 p-1.5"
+            className="z-130 w-40 p-1.5"
           >
             <div role="listbox" aria-label={tList("period")} className="flex flex-col gap-0.5">
               {PERIOD_OPTIONS.map((p) => {
@@ -907,7 +907,7 @@ export default function ListView({
         </div>
       )}
 
-      <div className="mt-4 card-inset overflow-hidden flex flex-col max-h-[32rem]">
+      <div className="mt-4 card-inset overflow-hidden flex flex-col max-h-128">
         <ul className="divide-y divide-gray-100 dark:divide-gray-700 flex-1 overflow-y-auto min-h-0">
           {isRemotePeriod && remoteLoading ? (
             <li className="px-4 py-12 text-center text-gray-500 dark:text-gray-400 text-sm">
@@ -993,7 +993,7 @@ export default function ListView({
                                   ? "shrink-0 whitespace-nowrap rounded-md border border-teal-500/35 bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold leading-none text-teal-700 dark:border-teal-400/35 dark:bg-teal-950/50 dark:text-teal-300"
                                   : stamp === "mixed_full" || stamp === "mixed_partial"
                                     ? "shrink-0 whitespace-nowrap rounded-md border border-amber-500/35 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold leading-none text-amber-700 dark:border-amber-400/35 dark:bg-amber-950/50 dark:text-amber-300"
-                                    : "shrink-0 -rotate-6 whitespace-nowrap rounded border-2 border-red-500/70 px-1 py-px text-[10px] font-extrabold leading-none text-red-500/80"
+                                    : "shrink-0 -rotate-6 whitespace-nowrap rounded-sm border-2 border-red-500/70 px-1 py-px text-[10px] font-extrabold leading-none text-red-500/80"
                               }
                             >
                               {tList(

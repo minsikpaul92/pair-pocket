@@ -1,10 +1,9 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@plugin "tailwindcss-animate";
 
-:root {
-  color-scheme: light;
+@custom-variant dark (&:is(.dark *));
 
+@theme {
   /* Corner radius tokens with concentric nesting (design.md §4-D) */
   --radius-control-sm: 0.5rem;   /* 8px: dense controls & nested segmented thumbs */
   --radius-track-sm: 0.625rem;   /* 10px: compact segmented tracks (p-0.5 -> 8px thumb) */
@@ -12,6 +11,31 @@
   --radius-card: 1rem;           /* 16px: inset cards, popovers, toasts */
   --radius-sheet: 1.5rem;        /* 24px: modal sheets and dialogs */
   --radius-pill: 9999px;         /* full capsule: Liquid Glass bars, active lens, FABs */
+}
+
+@theme inline {
+  /* Pretendard, loaded with next/font in app/[locale]/layout.tsx. */
+  --font-sans: var(--font-pretendard), -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+}
+
+/* v4 made the default border color currentColor; keep the v3 gray. */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  /* v4 preflight lets controls inherit the body's tabular-nums and drops the pointer
+     cursor; v3 did neither (wider digits truncate calendar amounts). */
+  button, input, select, optgroup, textarea {
+    font-variant-numeric: normal;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+:root {
+  color-scheme: light;
 
   /* Spring easing curves with graceful fallback where linear() is unsupported */
   --spring-press: linear(
@@ -87,48 +111,48 @@ body {
 @layer components {
   /* design.md §4-A inset grouped card */
   .card-inset {
-    @apply bg-white dark:bg-gray-800 rounded-card shadow-sm;
+    @apply bg-white dark:bg-gray-800 rounded-card shadow-xs;
   }
 
   /* design.md §4-E shared tactile press feedback (Button, Segmented, Dropdown trigger, nav items) */
-  .pressable {
+  .pressable, .btn-primary {
     transition-property: transform, background-color, border-color, color, box-shadow, opacity;
     transition-duration: 180ms;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .pressable {
+    .pressable, .btn-primary {
       transition-duration: 220ms;
       transition-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
       transition-timing-function: var(--spring-press);
     }
-    .pressable:active:not(:disabled):not([aria-disabled="true"]) {
+    .pressable:active:not(:disabled):not([aria-disabled="true"]), .btn-primary:active:not(:disabled):not([aria-disabled="true"]) {
       transform: scale(0.96);
       transition-duration: 90ms;
       transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .pressable:active:not(:disabled):not([aria-disabled="true"]) {
+    .pressable:active:not(:disabled):not([aria-disabled="true"]), .btn-primary:active:not(:disabled):not([aria-disabled="true"]) {
       transform: none;
     }
   }
 
   /* design.md §4-E tactile raised button elevation (subtle lift in light & dark, depresses on press) */
-  .btn-raised {
+  .btn-raised, .btn-primary {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.5),
       0 1px 2px rgba(15, 23, 42, 0.08);
   }
-  .dark .btn-raised {
+  .dark .btn-raised, .dark .btn-primary {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.14),
       0 1px 3px rgba(0, 0, 0, 0.45);
   }
-  .btn-raised:active:not(:disabled):not([aria-disabled="true"]) {
+  .btn-raised:active:not(:disabled):not([aria-disabled="true"]), .btn-primary:active:not(:disabled):not([aria-disabled="true"]) {
     box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.16);
   }
-  .dark .btn-raised:active:not(:disabled):not([aria-disabled="true"]) {
+  .dark .btn-raised:active:not(:disabled):not([aria-disabled="true"]), .dark .btn-primary:active:not(:disabled):not([aria-disabled="true"]) {
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
   }
 
@@ -278,14 +302,14 @@ body {
       rgba(255, 255, 255, 0.8) 0%,
       rgba(246, 249, 255, 0.72) 100%
     );
-    -webkit-backdrop-filter: blur(24px) saturate(1.4);
-    backdrop-filter: blur(24px) saturate(1.4);
+    -webkit-backdrop-filter: blur(24px) saturate(1.15);
+    backdrop-filter: blur(24px) saturate(1.15);
     box-shadow:
-      inset 0 1px 0.5px rgba(255, 255, 255, 0.94),
-      inset 0 -1px 1px rgba(15, 23, 42, 0.05),
-      0 0 0 1px rgba(15, 23, 42, 0.08),
-      0 10px 28px -8px rgba(15, 23, 42, 0.16),
-      0 2px 8px -2px rgba(15, 23, 42, 0.08);
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.517),
+      inset 0 -1px 1px rgba(15, 23, 42, 0.028),
+      0 0 0 1px rgba(15, 23, 42, 0.044),
+      0 10px 28px -8px rgba(15, 23, 42, 0.088),
+      0 2px 8px -2px rgba(15, 23, 42, 0.044);
   }
   .dark .glass-nav-pill {
     background: linear-gradient(
@@ -294,11 +318,11 @@ body {
       rgba(17, 24, 39, 0.72) 100%
     );
     box-shadow:
-      inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
-      inset 0 -1px 1px rgba(0, 0, 0, 0.35),
-      0 0 0 1px rgba(255, 255, 255, 0.14),
-      0 12px 32px -6px rgba(0, 0, 0, 0.65),
-      0 2px 8px -2px rgba(0, 0, 0, 0.45);
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.11),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.175),
+      0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 12px 32px -6px rgba(0, 0, 0, 0.325),
+      0 2px 8px -2px rgba(0, 0, 0, 0.225);
   }
 
   /* Floating Liquid-Glass header toolbar capsules (mobile & desktop glass mode) */
@@ -308,14 +332,14 @@ body {
       rgba(255, 255, 255, 0.8) 0%,
       rgba(246, 249, 255, 0.72) 100%
     );
-    -webkit-backdrop-filter: blur(24px) saturate(1.4);
-    backdrop-filter: blur(24px) saturate(1.4);
+    -webkit-backdrop-filter: blur(24px) saturate(1.15);
+    backdrop-filter: blur(24px) saturate(1.15);
     box-shadow:
-      inset 0 1px 0.5px rgba(255, 255, 255, 0.94),
-      inset 0 -1px 1px rgba(15, 23, 42, 0.05),
-      0 0 0 1px rgba(15, 23, 42, 0.08),
-      0 8px 22px -6px rgba(15, 23, 42, 0.14),
-      0 2px 6px -2px rgba(15, 23, 42, 0.07);
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.517),
+      inset 0 -1px 1px rgba(15, 23, 42, 0.028),
+      0 0 0 1px rgba(15, 23, 42, 0.044),
+      0 8px 22px -6px rgba(15, 23, 42, 0.077),
+      0 2px 6px -2px rgba(15, 23, 42, 0.039);
   }
   .dark .glass-chrome-pill {
     background: linear-gradient(
@@ -324,11 +348,43 @@ body {
       rgba(17, 24, 39, 0.72) 100%
     );
     box-shadow:
-      inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
-      inset 0 -1px 1px rgba(0, 0, 0, 0.35),
-      0 0 0 1px rgba(255, 255, 255, 0.14),
-      0 10px 26px -6px rgba(0, 0, 0, 0.6),
-      0 2px 6px -2px rgba(0, 0, 0, 0.4);
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.11),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.175),
+      0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 10px 26px -6px rgba(0, 0, 0, 0.3),
+      0 2px 6px -2px rgba(0, 0, 0, 0.2);
+  }
+  /* Selection in the glass bars: a short slide (tab bar) or fade (header), not the travelling lens. */
+  .nav-slide {
+    transition: transform 260ms var(--spring-press);
+  }
+  .seg-pop {
+    animation: seg-pop 180ms ease-out;
+  }
+  @keyframes seg-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-slide {
+      transition: none;
+    }
+    .seg-pop {
+      animation: none;
+    }
+  }
+  /* Desktop: header capsules and sidebar items swell a little under the pointer, like the FABs. */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .glass-chrome-pill:not(.pressable),
+    .glass-hover:not(.pressable) {
+      transition: transform 220ms var(--spring-press);
+    }
+    .glass-chrome-pill:hover,
+    .glass-hover:hover {
+      transform: scale(1.05);
+    }
   }
   @media (prefers-reduced-transparency: reduce) {
     .glass-nav-pill,
@@ -376,7 +432,7 @@ body {
 
   /* design.md §4-C inputs; at least 16px on phones so iOS does not zoom on focus */
   .input-field {
-    @apply w-full min-h-12 bg-gray-50 dark:bg-gray-900 border border-transparent dark:border-gray-600 rounded-control px-4 py-2.5 max-sm:text-base focus:ring-2 focus:ring-blue-500 outline-none;
+    @apply w-full min-h-12 bg-gray-50 dark:bg-gray-900 border border-transparent dark:border-gray-600 rounded-control px-4 py-2.5 max-sm:text-base focus:ring-2 focus:ring-blue-500 outline-hidden;
   }
 
   /* design.md §6 placeholders use the secondary text color */
@@ -391,7 +447,7 @@ body {
 
   /* design.md §4-C primary button */
   .btn-primary {
-    @apply pressable btn-raised border border-blue-600/20 dark:border-blue-400/25 bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white font-semibold rounded-control px-4 py-2.5 min-h-12;
+    @apply border border-blue-600/20 dark:border-blue-400/25 bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white font-semibold rounded-control px-4 py-2.5 min-h-12;
   }
 }
 

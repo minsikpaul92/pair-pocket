@@ -71,10 +71,9 @@ export interface ResolvedLayout {
   balance_hidden_kinds: BalanceHiddenKind[];
 }
 
-/** Whether a card is shown at half width, honoring the user's override. */
-export function isHalfWidth(layout: ResolvedLayout, id: DashboardCardId): boolean {
-  const size = layout.sizes[id];
-  return size ? size === "half" : HALF_WIDTH_CARDS.has(id);
+/** Card width is fixed; sizes saved by older versions are ignored. */
+export function isHalfWidth(id: DashboardCardId): boolean {
+  return HALF_WIDTH_CARDS.has(id);
 }
 
 const isCardId = (id: string): id is DashboardCardId =>

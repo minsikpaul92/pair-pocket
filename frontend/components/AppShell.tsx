@@ -58,7 +58,6 @@ import SettingsView, {
 import ImportView from "@/components/ImportView";
 import MonthPicker from "@/components/MonthPicker";
 import FloatingActionStack from "@/components/FloatingActionStack";
-import { GlassLens } from "@/components/liquid-glass/glass-lens";
 import TourProvider, {
   type TourApi,
   type TourReturnTo,
@@ -1468,8 +1467,8 @@ export default function AppShell({ user, onLogout }: Props) {
   const sidebarWidth = navCollapsed ? "md:w-16" : "md:w-60";
   const mainPad = isGlassNav
     ? navCollapsed
-      ? "md:pl-[5.5rem]"
-      : "md:pl-[16.5rem]"
+      ? "md:pl-22"
+      : "md:pl-66"
     : navCollapsed
       ? "md:pl-16"
       : "md:pl-60";
@@ -1490,7 +1489,7 @@ export default function AppShell({ user, onLogout }: Props) {
             type="button"
             onClick={() => openView("dashboard")}
             aria-label={tCommon("appName")}
-            className={`pressable flex items-center gap-2 rounded-control-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+            className={`pressable flex items-center gap-2 rounded-control-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
               navCollapsed ? "justify-center p-1" : "min-w-0 flex-1 text-left"
             }`}
           >
@@ -1509,7 +1508,7 @@ export default function AppShell({ user, onLogout }: Props) {
             }
             className={`pressable rounded-control-sm p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white shrink-0 ${
               isGlassNav
-                ? "hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                ? "hover:bg-black/5 dark:hover:bg-white/8"
                 : "hover:bg-gray-100 dark:hover:bg-gray-800"
             }`}
           >
@@ -1532,13 +1531,13 @@ export default function AppShell({ user, onLogout }: Props) {
                 onClick={() => openView(item.id)}
                 aria-current={view === item.id ? "page" : undefined}
                 title={navCollapsed ? label : undefined}
-                className={`pressable w-full flex items-center gap-3 rounded-control py-2.5 text-sm font-medium ${
+                className={`pressable ${isGlassNav ? "glass-hover" : ""} w-full flex items-center gap-3 rounded-control py-2.5 text-sm font-medium ${
                   navCollapsed ? "justify-center px-2" : "px-3"
                 } ${
                   view === item.id
-                    ? "bg-blue-500 text-white shadow-sm"
+                    ? "bg-blue-500 text-white shadow-xs"
                     : isGlassNav
-                      ? "text-gray-700 dark:text-gray-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                      ? "text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/8"
                       : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                 }`}
               >
@@ -1558,7 +1557,7 @@ export default function AppShell({ user, onLogout }: Props) {
               title={navCollapsed ? partner.name : undefined}
               className={`pressable w-full flex items-center gap-2 rounded-control py-2 text-sm font-medium text-gray-600 dark:text-gray-300 ${
                 isGlassNav
-                  ? "hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                  ? "hover:bg-black/5 dark:hover:bg-white/8"
                   : "hover:bg-gray-100 dark:hover:bg-gray-800"
               } ${
                 navCollapsed ? "justify-center px-2" : "px-3"
@@ -1590,7 +1589,7 @@ export default function AppShell({ user, onLogout }: Props) {
               title={navCollapsed ? tNav("invite") : undefined}
               className={`pressable w-full flex items-center gap-3 rounded-control py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 ${
                 isGlassNav
-                  ? "hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
+                  ? "hover:bg-black/5 dark:hover:bg-white/8"
                   : "hover:bg-gray-100 dark:hover:bg-gray-800"
               } ${
                 navCollapsed ? "justify-center px-2" : "px-3"
@@ -1633,7 +1632,7 @@ export default function AppShell({ user, onLogout }: Props) {
         <header
           className={`sticky top-0 z-40 ${
             isGlassNav
-              ? "glass-header-shell pt-[max(0.5rem,env(safe-area-inset-top))] md:pt-3"
+              ? "glass-header-shell pt-[max(0.5rem,calc(env(safe-area-inset-top)+2px))] md:pt-3"
               : "glass-bar border-b pt-[env(safe-area-inset-top)]"
           }`}
         >
@@ -1650,8 +1649,8 @@ export default function AppShell({ user, onLogout }: Props) {
                   aria-label={tCommon("appName")}
                   className={
                     isGlassNav
-                      ? "pressable glass-chrome-pill flex h-11 items-center gap-2 rounded-pill px-3.5 md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                      : "pressable flex items-center gap-2 rounded-control-sm md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      ? "pressable glass-chrome-pill flex h-11 items-center gap-2 rounded-pill px-3.5 md:hidden focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
+                      : "pressable flex items-center gap-2 rounded-control-sm md:hidden focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
                   }
                 >
                   <Wallet className="h-5 w-5 text-blue-500 shrink-0" aria-hidden />
@@ -1664,7 +1663,7 @@ export default function AppShell({ user, onLogout }: Props) {
                   type="button"
                   onClick={() => openView("dashboard")}
                   aria-label={tCommon("appName")}
-                  className="pressable glass-chrome-pill hidden min-[420px]:inline-flex md:hidden h-11 w-11 shrink-0 items-center justify-center rounded-pill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="pressable glass-chrome-pill hidden min-[420px]:inline-flex md:hidden h-11 w-11 shrink-0 items-center justify-center rounded-pill focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   <Wallet className="h-5 w-5 text-blue-500" aria-hidden />
                 </button>
@@ -1673,7 +1672,7 @@ export default function AppShell({ user, onLogout }: Props) {
                   type="button"
                   onClick={() => openView("dashboard")}
                   aria-label={tCommon("appName")}
-                  className="pressable hidden min-[420px]:inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-control-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="pressable hidden min-[420px]:inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-control-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   <Wallet className="h-6 w-6 text-blue-500 shrink-0" aria-hidden />
                 </button>
@@ -1685,7 +1684,7 @@ export default function AppShell({ user, onLogout }: Props) {
                       ? `flex flex-1 min-w-0 items-center gap-1.5 min-[420px]:gap-2 ${
                           headerLedgers.length > 1 ? "md:flex-1" : "md:flex-none"
                         }`
-                      : `flex min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible ${
+                      : `flex min-w-0 items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden md:overflow-visible ${
                           headerLedgers.length > 1 ? "flex-1" : "flex-none"
                         }`
                   }
@@ -1693,7 +1692,6 @@ export default function AppShell({ user, onLogout }: Props) {
                   {showPartnerToggle && (
                     <div
                       data-tour="ledger-type"
-                      data-glass-host=""
                       role="radiogroup"
                       className={`flex items-stretch min-w-0 ${
                         isGlassNav
@@ -1707,7 +1705,6 @@ export default function AppShell({ user, onLogout }: Props) {
                             }`
                       }`}
                     >
-                      {isGlassNav && <GlassLens value={accountType} />}
                       {(["personal", "shared"] as AccountType[]).map((type) => (
                         <button
                           key={type}
@@ -1722,7 +1719,7 @@ export default function AppShell({ user, onLogout }: Props) {
                             isGlassNav
                               ? `relative h-full rounded-pill ${
                                   accountType === type
-                                    ? "text-gray-900 dark:text-white [[data-glass-traveling]_&]:text-gray-600 dark:[[data-glass-traveling]_&]:text-gray-300"
+                                    ? "text-gray-900 dark:text-white"
                                     : "text-gray-600 dark:text-gray-300"
                                 }`
                               : `pressable py-1.5 ${
@@ -1733,8 +1730,7 @@ export default function AppShell({ user, onLogout }: Props) {
                           {isGlassNav && accountType === type && (
                             <span
                               aria-hidden="true"
-                              data-glass-highlight=""
-                              className="absolute inset-0 rounded-full bg-white shadow-sm dark:bg-gray-600 [[data-glass-moving]_&]:opacity-0"
+                              className="seg-pop absolute inset-0 rounded-full bg-white shadow-xs dark:bg-gray-600"
                             />
                           )}
                           <span className="relative z-20">{tAccountType(type)}</span>
@@ -1745,7 +1741,6 @@ export default function AppShell({ user, onLogout }: Props) {
                   {headerLedgers.length > 1 && (
                     <div
                       data-tour="ledger-scope"
-                      data-glass-host=""
                       role="radiogroup"
                       className={`flex items-stretch min-w-0 ${
                         isGlassNav
@@ -1761,7 +1756,6 @@ export default function AppShell({ user, onLogout }: Props) {
                             }`
                       }`}
                     >
-                      {isGlassNav && <GlassLens value={scope} />}
                       {headerLedgers.map((l) => (
                         <button
                           key={l.scope}
@@ -1777,7 +1771,7 @@ export default function AppShell({ user, onLogout }: Props) {
                             isGlassNav
                               ? `relative h-full rounded-pill ${
                                   scope === l.scope
-                                    ? "text-gray-900 dark:text-white [[data-glass-traveling]_&]:text-gray-600 dark:[[data-glass-traveling]_&]:text-gray-300"
+                                    ? "text-gray-900 dark:text-white"
                                     : "text-gray-600 dark:text-gray-300"
                                 }`
                               : `pressable py-1.5 ${
@@ -1788,8 +1782,7 @@ export default function AppShell({ user, onLogout }: Props) {
                           {isGlassNav && scope === l.scope && (
                             <span
                               aria-hidden="true"
-                              data-glass-highlight=""
-                              className="absolute inset-0 rounded-full bg-white shadow-sm dark:bg-gray-600 [[data-glass-moving]_&]:opacity-0"
+                              className="seg-pop absolute inset-0 rounded-full bg-white shadow-xs dark:bg-gray-600"
                             />
                           )}
                           <span className="relative z-20">{ledgerTabLabel(l.labelKey, tLedger, tCommon)}</span>
@@ -1814,7 +1807,7 @@ export default function AppShell({ user, onLogout }: Props) {
                     onClick={handleInvite}
                     aria-label={tNav("invite")}
                     title={tNav("invite")}
-                    className={`pressable md:hidden shrink-0 inline-flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    className={`pressable md:hidden shrink-0 inline-flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
                       isGlassNav ? "h-10 w-10 rounded-pill" : "h-11 w-11 rounded-control"
                     }`}
                   >
@@ -1834,7 +1827,7 @@ export default function AppShell({ user, onLogout }: Props) {
                   onClick={toggleSettings}
                   aria-label={tNav("settings")}
                   aria-pressed={view === "settings"}
-                  className={`pressable md:hidden shrink-0 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  className={`pressable md:hidden shrink-0 inline-flex items-center justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     isGlassNav ? "h-10 w-10 rounded-pill" : "h-11 w-11 rounded-control"
                   } ${
                     view === "settings"
@@ -2171,7 +2164,7 @@ export default function AppShell({ user, onLogout }: Props) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="scan-queue-title"
-          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-120 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4"
           onClick={() => {
             if (!aiParsing) {
               setScanQueueOpen(false);
@@ -2330,7 +2323,7 @@ export default function AppShell({ user, onLogout }: Props) {
         />
       )}
       {aiParsing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs">
           <div className="bg-white dark:bg-gray-800 rounded-card p-6 shadow-2xl flex flex-col items-center space-y-4 max-w-xs text-center border border-gray-100 dark:border-gray-700">
             <Loader2 className="h-10 w-10 animate-spin text-blue-500" />
             <div>
@@ -2353,8 +2346,14 @@ export default function AppShell({ user, onLogout }: Props) {
           data-tour="nav"
           className="glass-nav-pill md:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-pill p-1"
         >
-          <div data-glass-host="" role="tablist" className="relative isolate grid grid-cols-5 items-stretch">
-            <GlassLens value={view} />
+          <div role="tablist" className="relative isolate grid grid-cols-5 items-stretch">
+            {MOBILE_NAV.some((item) => item.id === view) && (
+              <span
+                aria-hidden="true"
+                className="nav-slide absolute inset-y-0 left-0 w-1/5 rounded-full bg-blue-50 dark:bg-blue-400/20"
+                style={{ transform: `translateX(${MOBILE_NAV.findIndex((item) => item.id === view) * 100}%)` }}
+              />
+            )}
             {MOBILE_NAV.map((item) => {
               const active = view === item.id;
               return (
@@ -2366,19 +2365,12 @@ export default function AppShell({ user, onLogout }: Props) {
                   aria-current={active ? "page" : undefined}
                   role="tab"
                   aria-selected={active}
-                  className={`relative flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-pill px-0.5 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  className={`relative flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-pill px-0.5 py-1.5 text-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     active
-                      ? "font-semibold text-blue-600 dark:text-blue-300 [[data-glass-traveling]_&]:text-gray-600 dark:[[data-glass-traveling]_&]:text-gray-400"
+                      ? "font-semibold text-blue-600 dark:text-blue-300"
                       : "font-medium text-gray-600 dark:text-gray-400"
                   }`}
                 >
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      data-glass-highlight=""
-                      className="absolute inset-0 rounded-full bg-blue-50 dark:bg-blue-400/20 [[data-glass-moving]_&]:opacity-0"
-                    />
-                  )}
                   <item.icon className="relative z-20 h-5 w-5 shrink-0" aria-hidden="true" />
                   <span className="relative z-20 max-w-full truncate whitespace-nowrap leading-4">
                     {tNav(item.mobileLabelKey ?? item.labelKey)}
@@ -2403,7 +2395,7 @@ export default function AppShell({ user, onLogout }: Props) {
                   data-tour={navItemTourId(item.id)}
                   onClick={() => openView(item.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`pressable flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  className={`pressable flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     active
                       ? "font-semibold text-blue-600 dark:text-blue-300"
                       : "font-medium text-gray-600 dark:text-gray-400"

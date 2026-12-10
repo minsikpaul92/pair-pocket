@@ -709,7 +709,7 @@ export default function StepBills({
                       )
                     )
                   }
-                  className="h-4 w-4 rounded accent-blue-500"
+                  className="h-4 w-4 rounded-sm accent-blue-500"
                 />
                 {t("promoEnabled")}
               </label>

@@ -137,7 +137,7 @@ export default function AddableSelect({
                     placeholder={t("nameInput")}
                     className={`flex-1 bg-gray-50 dark:bg-gray-900 rounded-lg px-2 py-1 ${
                       compact ? "text-base sm:text-xs" : "text-base sm:text-sm"
-                    } focus:ring-2 focus:ring-blue-500 outline-none min-w-0`}
+                    } focus:ring-2 focus:ring-blue-500 outline-hidden min-w-0`}
                   />
                   <button
                     type="button"

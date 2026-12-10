@@ -119,7 +119,7 @@ export default function MonthPicker({
                 size="sm"
                 className={cn(
                   "h-10 w-full font-medium",
-                  selected && "shadow-sm"
+                  selected && "shadow-xs"
                 )}
                 onClick={() => selectMonth(index)}
               >

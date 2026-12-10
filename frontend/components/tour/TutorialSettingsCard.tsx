@@ -283,7 +283,7 @@ export default function TutorialSettingsCard({
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
-        className="w-full text-left space-y-1.5 rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="w-full text-left space-y-1.5 rounded-control transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
       >
         <div className="flex flex-wrap items-center gap-2">
           <Compass className="h-5 w-5 shrink-0 text-blue-500" aria-hidden="true" />
@@ -299,7 +299,7 @@ export default function TutorialSettingsCard({
             className={`ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
               allCompleted
                 ? "border border-emerald-200/80 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
-                : "border border-gray-200/80 bg-gray-100 text-gray-600 dark:border-white/[0.12] dark:bg-white/[0.06] dark:text-gray-300"
+                : "border border-gray-200/80 bg-gray-100 text-gray-600 dark:border-white/12 dark:bg-white/6 dark:text-gray-300"
             }`}
           >
             {allCompleted && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
@@ -318,7 +318,7 @@ export default function TutorialSettingsCard({
       </button>
 
       {expanded && (
-      <div className="mt-3 space-y-4 border-t border-gray-100 pt-4 dark:border-white/[0.08]">
+      <div className="mt-3 space-y-4 border-t border-gray-100 pt-4 dark:border-white/8">
       {/* Search field */}
       <div className="relative">
         <Search
@@ -331,7 +331,7 @@ export default function TutorialSettingsCard({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={tSettings("tutorialSearchPlaceholder")}
           aria-label={tSettings("tutorialSearchPlaceholder")}
-          className="w-full min-h-11 rounded-control border border-gray-200 bg-gray-50/80 py-2 pl-10 pr-10 text-base text-gray-900 placeholder:text-gray-500 transition-colors focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-white/[0.14] dark:bg-gray-900/70 dark:text-white dark:placeholder:text-gray-400 dark:focus:bg-gray-900 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+          className="w-full min-h-11 rounded-control border border-gray-200 bg-gray-50/80 py-2 pl-10 pr-10 text-base text-gray-900 placeholder:text-gray-500 transition-colors focus:border-blue-500 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 dark:border-white/[0.14] dark:bg-gray-900/70 dark:text-white dark:placeholder:text-gray-400 dark:focus:bg-gray-900 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
         />
         {query.length > 0 && (
           <button
@@ -339,7 +339,7 @@ export default function TutorialSettingsCard({
             onClick={() => setQuery("")}
             aria-label={tSettings("tutorialSearchClear")}
             title={tSettings("tutorialSearchClear")}
-            className="pressable absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-control text-gray-500 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:text-white"
+            className="pressable absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-control text-gray-500 hover:text-gray-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -354,7 +354,7 @@ export default function TutorialSettingsCard({
         onMouseDown={handleTabsMouseDown}
         onClickCapture={handleTabsClickCapture}
         onWheel={handleTabsWheel}
-        className={`seg-track flex items-center gap-1 overflow-x-auto select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+        className={`seg-track flex items-center gap-1 overflow-x-auto select-none scrollbar-none [&::-webkit-scrollbar]:hidden ${
           draggingTabs ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
@@ -363,7 +363,7 @@ export default function TutorialSettingsCard({
           role="tab"
           aria-selected={activeTab === "all"}
           onClick={() => setActiveTab("all")}
-          className={`pressable inline-flex min-h-9 flex-1 min-w-fit items-center justify-center whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
+          className={`pressable inline-flex min-h-9 flex-1 min-w-fit items-center justify-center whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
             activeTab === "all" ? "seg-thumb" : "seg-item"
           }`}
         >
@@ -379,7 +379,7 @@ export default function TutorialSettingsCard({
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveTab(entry.mod.id)}
-              className={`pressable inline-flex min-h-9 flex-1 min-w-fit items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
+              className={`pressable inline-flex min-h-9 flex-1 min-w-fit items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm ${
                 isSelected ? "seg-thumb" : "seg-item"
               }`}
             >
@@ -472,7 +472,7 @@ export default function TutorialSettingsCard({
                         type="button"
                         aria-expanded={isTopicsExpanded}
                         onClick={() => toggleModuleTopics(entry.mod.id)}
-                        className="pressable -ml-2 -mb-1.5 inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-control-sm px-2 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
+                        className="pressable -ml-2 -mb-1.5 inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-control-sm px-2 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-300 dark:hover:bg-white/8 dark:hover:text-white"
                       >
                         <span>
                           {tSettings("tutorialTopicCount", {
@@ -491,10 +491,10 @@ export default function TutorialSettingsCard({
                   <button
                     type="button"
                     onClick={() => onStartTour(entry.mod.id)}
-                    className={`pressable inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    className={`pressable inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-4 text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
                       isDone
                         ? "btn-raised border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-white/[0.14] dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700/80"
-                        : "bg-blue-600 text-white shadow-sm hover:bg-blue-700 active:bg-blue-800"
+                        : "bg-blue-600 text-white shadow-xs hover:bg-blue-700 active:bg-blue-800"
                     }`}
                   >
                     {isDone ? (
@@ -509,7 +509,7 @@ export default function TutorialSettingsCard({
                 </div>
 
                 {topics.length > 0 && isTopicsExpanded && (
-                  <ul className="divide-y divide-gray-100 border-t border-gray-200/70 bg-white dark:divide-white/[0.08] dark:border-white/[0.08] dark:bg-gray-800/70">
+                  <ul className="divide-y divide-gray-100 border-t border-gray-200/70 bg-white dark:divide-white/8 dark:border-white/8 dark:bg-gray-800/70">
                     {topics.map((item) => (
                       <li key={item.topic.id}>
                         <button
@@ -517,7 +517,7 @@ export default function TutorialSettingsCard({
                           onClick={() =>
                             onStartTour(entry.mod.id, { stepId: item.topic.stepId })
                           }
-                          className="group flex min-h-11 w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-gray-50/90 active:bg-gray-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:hover:bg-white/[0.04] dark:active:bg-white/[0.07] sm:px-4"
+                          className="group flex min-h-11 w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-gray-50/90 active:bg-gray-100/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:hover:bg-white/4 dark:active:bg-white/[0.07] sm:px-4"
                         >
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-semibold text-gray-900 dark:text-white">
@@ -540,7 +540,7 @@ export default function TutorialSettingsCard({
                                       className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${
                                         highlighted
                                           ? "border border-blue-200/80 bg-blue-50 text-blue-700 dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300"
-                                          : "bg-gray-100 text-gray-600 dark:bg-white/[0.08] dark:text-gray-300"
+                                          : "bg-gray-100 text-gray-600 dark:bg-white/8 dark:text-gray-300"
                                       }`}
                                     >
                                       {tag}
@@ -571,7 +571,7 @@ export default function TutorialSettingsCard({
       )}
 
       {/* Footer: Reset progress */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2.5 dark:border-white/[0.08]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2.5 dark:border-white/8">
         {resetNotice === "done" ? (
           <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
             {tSettings("tutorialResetDone")}
@@ -587,7 +587,7 @@ export default function TutorialSettingsCard({
           type="button"
           onClick={() => void handleReset()}
           disabled={resetting || progress.completed.length === 0}
-          className="pressable inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:pointer-events-none disabled:opacity-45 dark:text-gray-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
+          className="pressable inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 disabled:pointer-events-none disabled:opacity-45 dark:text-gray-300 dark:hover:bg-white/8 dark:hover:text-white"
         >
           {resetting ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />

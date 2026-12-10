@@ -115,7 +115,7 @@ function StepCards({ apiKey = "", onApiKeyChange, onSaveKey }: KeyInputProps) {
       >
         {/* One frame size for every card, sized to the tallest screenshot and capped so the
             card fits a phone screen; shorter screenshots sit centered with blank space. */}
-        <div className="relative aspect-[750/1120] max-h-[50svh] w-full overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 bg-white">
+        <div className="relative aspect-750/1120 max-h-[50svh] w-full overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`/gemini-guide/step${index + 1}.webp`}
@@ -146,7 +146,7 @@ function StepCards({ apiKey = "", onApiKeyChange, onSaveKey }: KeyInputProps) {
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
-        <p className="min-h-[4.5rem] text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
+        <p className="min-h-18 text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
           <span className="mr-1.5 font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
             {index + 1}.
           </span>
@@ -173,7 +173,7 @@ function StepCards({ apiKey = "", onApiKeyChange, onSaveKey }: KeyInputProps) {
                 placeholder={t("keyPlaceholder")}
                 aria-label={t("keyPlaceholder")}
                 autoComplete="off"
-                className="min-w-0 flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:border-blue-500 focus:outline-none dark:text-white"
+                className="min-w-0 flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:border-blue-500 focus:outline-hidden dark:text-white"
               />
               <button
                 type="button"

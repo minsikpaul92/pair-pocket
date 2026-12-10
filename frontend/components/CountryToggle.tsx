@@ -35,7 +35,7 @@ export default function CountryToggle({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(c)}
-            className={`pressable flex-1 min-h-10 px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+            className={`pressable flex-1 min-h-10 px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
               active ? "seg-thumb" : "seg-item"
             }`}
           >

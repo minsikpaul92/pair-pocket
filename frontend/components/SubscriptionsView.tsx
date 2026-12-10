@@ -678,7 +678,7 @@ export default function SubscriptionsView({
       <div className="flex items-start justify-between gap-3">
         <div data-tour="subs-header" className="min-w-0 flex-1">
           <h2 className="text-lg font-bold tracking-tight">{t("title")}</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400 break-words">
+          <p className="text-sm text-gray-500 dark:text-gray-400 wrap-break-word">
             {t("subtitle")}
           </p>
         </div>
@@ -777,7 +777,7 @@ export default function SubscriptionsView({
       />
 
       {scanning && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs">
           <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-2xl flex flex-col items-center space-y-4 max-w-xs text-center border border-gray-100 dark:border-gray-700">
             <Loader2 className="h-10 w-10 animate-spin text-blue-500" />
             <div>

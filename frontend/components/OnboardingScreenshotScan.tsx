@@ -282,7 +282,7 @@ export default function OnboardingScreenshotScan({
     >
       {dragging && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-blue-500/10 dark:bg-blue-400/10">
-          <span className="rounded-full bg-blue-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm">
+          <span className="rounded-full bg-blue-500 px-3 py-1.5 text-xs font-semibold text-white shadow-xs">
             {t("aiDropActive")}
           </span>
         </div>

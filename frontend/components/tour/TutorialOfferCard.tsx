@@ -16,7 +16,7 @@ export default function TutorialOfferCard({ onStart, onDismiss }: Props) {
     <div
       role="region"
       aria-label={t("title")}
-      className="fixed inset-x-4 bottom-[calc(var(--mobile-nav-clearance)+0.75rem)] z-[115] mx-auto max-w-md rounded-card border border-gray-200/90 bg-white p-4 shadow-xl dark:border-white/[0.14] dark:bg-gray-900 md:bottom-6"
+      className="fixed inset-x-4 bottom-[calc(var(--mobile-nav-clearance)+0.75rem)] z-115 mx-auto max-w-md rounded-card border border-gray-200/90 bg-white p-4 shadow-xl dark:border-white/[0.14] dark:bg-gray-900 md:bottom-6"
     >
       <div className="flex items-start gap-3">
         <span
@@ -36,14 +36,14 @@ export default function TutorialOfferCard({ onStart, onDismiss }: Props) {
             <button
               type="button"
               onClick={onStart}
-              className="pressable inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-control bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 active:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="pressable inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-control bg-blue-600 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 active:bg-blue-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               {t("start")}
             </button>
             <button
               type="button"
               onClick={onDismiss}
-              className="pressable inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-control bg-gray-100 px-4 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200 active:bg-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-white/[0.08] dark:text-gray-200 dark:hover:bg-white/[0.14]"
+              className="pressable inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-control bg-gray-100 px-4 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-200 active:bg-gray-300 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-white/8 dark:text-gray-200 dark:hover:bg-white/[0.14]"
             >
               {t("notNow")}
             </button>
@@ -54,7 +54,7 @@ export default function TutorialOfferCard({ onStart, onDismiss }: Props) {
           onClick={onDismiss}
           aria-label={t("notNow")}
           title={t("notNow")}
-          className="pressable -mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+          className="pressable -mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-white/8 dark:hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

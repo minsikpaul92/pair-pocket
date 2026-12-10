@@ -248,7 +248,7 @@ export default function AccountRegisterModal({
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-110 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -338,7 +338,7 @@ export default function AccountRegisterModal({
               <select
                 value={selectedCurrency}
                 onChange={(e) => setSelectedCurrency(e.target.value as Currency)}
-                className="input-field bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-xl px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-none dark:text-white"
+                className="input-field bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-xl px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-hidden dark:text-white"
               >
                 <option value="KRW">KRW (₩)</option>
                 <option value="CAD">CAD (C$)</option>
@@ -473,7 +473,7 @@ export default function AccountRegisterModal({
                     type="checkbox"
                     checked={defaultRoles.has(role)}
                     onChange={(e) => toggleRole(role, e.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-blue-500 focus:ring-blue-500"
+                    className="h-4 w-4 rounded-sm border-gray-300 text-blue-500 focus:ring-blue-500"
                   />
                   <span className="text-sm">{t(`defaultRole.${role}`)}</span>
                 </label>
@@ -492,7 +492,7 @@ export default function AccountRegisterModal({
                 type="checkbox"
                 checked={!isActive}
                 onChange={(e) => setIsActive(!e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 text-blue-500 focus:ring-blue-500"
+                className="h-4 w-4 rounded-sm border-gray-300 text-blue-500 focus:ring-blue-500"
               />
               <span className="text-sm">{t("deactivate")}</span>
             </label>

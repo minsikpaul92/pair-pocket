@@ -63,7 +63,7 @@ export default function FeedbackModal({ onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-[115] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-115 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -88,7 +88,7 @@ export default function FeedbackModal({ onClose }: Props) {
             type="button"
             onClick={onClose}
             aria-label={tCommon("close")}
-            className="pressable inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+            className="pressable inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/8 dark:hover:text-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -148,7 +148,7 @@ export default function FeedbackModal({ onClose }: Props) {
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={t("titlePlaceholder")}
                 required
-                className="w-full min-h-11 rounded-control border border-gray-200 dark:border-white/[0.14] bg-gray-50/80 dark:bg-gray-800/80 px-3 py-2 text-base sm:text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                className="w-full min-h-11 rounded-control border border-gray-200 dark:border-white/[0.14] bg-gray-50/80 dark:bg-gray-800/80 px-3 py-2 text-base sm:text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
 
@@ -167,7 +167,7 @@ export default function FeedbackModal({ onClose }: Props) {
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={t("messagePlaceholder")}
                 required
-                className="w-full rounded-control border border-gray-200 dark:border-white/[0.14] bg-gray-50/80 dark:bg-gray-800/80 px-3 py-2.5 text-base sm:text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none"
+                className="w-full rounded-control border border-gray-200 dark:border-white/[0.14] bg-gray-50/80 dark:bg-gray-800/80 px-3 py-2.5 text-base sm:text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:border-blue-500 focus:bg-white dark:focus:bg-gray-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 resize-none"
               />
             </div>
 
@@ -182,7 +182,7 @@ export default function FeedbackModal({ onClose }: Props) {
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="pressable min-h-11 rounded-control border border-gray-200 dark:border-white/[0.14] px-4 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.06] whitespace-nowrap"
+                className="pressable min-h-11 rounded-control border border-gray-200 dark:border-white/[0.14] px-4 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/6 whitespace-nowrap"
               >
                 {t("cancel")}
               </button>

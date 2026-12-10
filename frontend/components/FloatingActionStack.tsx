@@ -267,7 +267,7 @@ export default function FloatingActionStack({
         disabled={cameraBusy}
         aria-label={cameraLabel}
         data-tour="fab-camera"
-        className={`w-12 !px-0 !text-blue-600 dark:!text-blue-300 ${expanded ? appear : "max-md:!hidden"}`}
+        className={`w-12 px-0! text-blue-600! dark:text-blue-300! ${expanded ? appear : "max-md:hidden!"}`}
       >
         {cameraBusy && cameraBusyIcon ? (
           cameraBusyIcon
@@ -282,7 +282,7 @@ export default function FloatingActionStack({
         onClick={onAdd}
         aria-label={addLabel}
         data-tour="fab-add"
-        className={`w-12 !px-0 !text-blue-600 dark:!text-blue-300 ${expanded ? `${appear} [animation-delay:50ms]` : "max-md:!hidden"}`}
+        className={`w-12 px-0! text-blue-600! dark:text-blue-300! ${expanded ? `${appear} [animation-delay:50ms]` : "max-md:hidden!"}`}
       >
         <AddIcon className="h-6 w-6" />
       </GlassButton>
@@ -293,7 +293,7 @@ export default function FloatingActionStack({
         onClick={() => setExpandedPersist(!expanded)}
         aria-label={expanded ? t("collapseActions") : t("expandActions")}
         aria-expanded={expanded}
-        className={`w-12 !px-0 !text-gray-700 dark:!text-white md:!hidden ${isTop ? "order-first" : ""}`}
+        className={`w-12 px-0! text-gray-700! dark:text-white! md:hidden! ${isTop ? "order-first" : ""}`}
       >
         {/* The arrow points where the buttons will open (or close). */}
         {expanded === isTop ? (

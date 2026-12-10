@@ -216,7 +216,6 @@
     "balanceNoDefault": "기본 지출 통장을 설정해 주세요",
     "budget": "예산",
     "budgetSet": "예산 설정하기",
-    "budgetEdit": "수정",
     "budgetEditAria": "월 예산 수정",
     "budgetModalTitle": "월 예산",
     "budgetSaveError": "예산을 저장하지 못했어요.",
@@ -233,8 +232,6 @@
     "emptyFixed": "이번 달 고정지출이 없습니다",
     "emptyExpenses": "이번 달 지출이 없습니다",
     "dragHandle": "카드 이동",
-    "expandCard": "카드 확대",
-    "shrinkCard": "카드 축소",
     "cardNames": {
       "balance": "잔액",
       "budget": "예산",
@@ -1605,6 +1602,10 @@
   },
   "whatsNew": {
     "items": {
+      "calmerGlass": {
+        "title": "더 은은해진 화면과 간단해진 카드",
+        "description": "상단과 하단 메뉴의 유리 효과가 은은해지고, 컴퓨터에서는 마우스를 올리면 살짝 커져요. 예산은 옆의 연필로 바꾸고, 대시보드 카드는 정해진 크기로 보여요."
+      },
       "receiptScanNoKey": {
         "title": "API 키 없이 영수증 스캔",
         "description": "이제 API 키 없이도 지출 영수증 사진을 스캔할 수 있어요. 정확히 읽지 못한 칸은 지어내지 않고 비워 둬요."
@@ -2054,7 +2055,7 @@
       "dashboard": {
         "budget": {
           "title": "월 예산 설정과 수정",
-          "summary": "예산 카드의 수정 버튼으로 예산을 바꾸고 지난달 초과 이월 관리",
+          "summary": "예산 카드의 연필로 예산을 바꾸고 지난달 초과 이월 관리",
           "tags": "예산, 예산 설정, 예산 수정, 이월, 초과"
         },
         "balance": {
@@ -2261,7 +2262,7 @@
       "dashboard": {
         "budget": {
           "title": "월 예산 설정과 수정",
-          "body": "여기서 월 예산을 설정하거나, 카드 오른쪽 위 수정 버튼을 눌러 언제든 바꿀 수 있어요. 지난달 초과분을 이번 달에서 뺄지도 선택할 수 있어요."
+          "body": "여기서 월 예산을 설정하거나, 예산 옆 연필을 눌러 언제든 바꿀 수 있어요. 지난달 초과분을 이번 달에서 뺄지도 선택할 수 있어요."
         },
         "balance": {
           "title": "계좌 잔액 한눈에 보기",

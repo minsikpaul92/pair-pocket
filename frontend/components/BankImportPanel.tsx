@@ -525,7 +525,7 @@ export default function BankImportPanel({
               checked={r.include}
               onChange={(e) => patch(r.key, { include: e.target.checked })}
               aria-label={t("includeRow")}
-              className="mt-0.5 rounded text-blue-600"
+              className="mt-0.5 rounded-sm text-blue-600"
             />
           )}
           <span className="min-w-0 flex-1">
@@ -655,7 +655,7 @@ export default function BankImportPanel({
                   onChange={(e) => patch(r.key, { merchant: e.target.value })}
                   placeholder={t("merchant")}
                   aria-label={t("merchant")}
-                  className="min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-xs font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                  className="min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-xs font-semibold text-gray-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                 />
               )}
               <input
@@ -664,7 +664,7 @@ export default function BankImportPanel({
                 placeholder={t("note")}
                 aria-label={t("note")}
                 maxLength={200}
-                className="min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                className="min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-xs text-gray-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               />
             </div>
           </div>

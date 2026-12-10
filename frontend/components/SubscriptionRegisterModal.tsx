@@ -686,7 +686,7 @@ export default function SubscriptionRegisterModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-100 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -837,7 +837,7 @@ export default function SubscriptionRegisterModal({
                     }}
                     className={`flex-1 rounded-lg px-2 py-2 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                       selected
-                        ? "bg-white dark:bg-gray-700 shadow-sm text-blue-600 dark:text-blue-400 font-bold"
+                        ? "bg-white dark:bg-gray-700 shadow-xs text-blue-600 dark:text-blue-400 font-bold"
                         : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
                     }`}
                   >
@@ -881,7 +881,7 @@ export default function SubscriptionRegisterModal({
                       }}
                       className={`rounded-xl py-2 px-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition border ${
                         active
-                          ? "bg-blue-50 dark:bg-blue-500/20 border-blue-500 text-blue-600 dark:text-blue-400 shadow-xs"
+                          ? "bg-blue-50 dark:bg-blue-500/20 border-blue-500 text-blue-600 dark:text-blue-400 shadow-2xs"
                           : "bg-gray-50 dark:bg-gray-800 border-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
                       }`}
                     >
@@ -1355,7 +1355,7 @@ export default function SubscriptionRegisterModal({
                   type="checkbox"
                   checked={endReminderEnabled}
                   onChange={(e) => setEndReminderEnabled(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-blue-500 focus:ring-blue-500"
+                  className="h-4 w-4 rounded-sm border-gray-300 text-blue-500 focus:ring-blue-500"
                 />
               </label>
             </div>
@@ -1480,7 +1480,7 @@ export default function SubscriptionRegisterModal({
                   checked={promoReminderEnabled && Boolean(promoEndDate)}
                   disabled={!promoEndDate}
                   onChange={(e) => setPromoReminderEnabled(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 disabled:opacity-40"
+                  className="h-4 w-4 rounded-sm border-gray-300 text-emerald-600 focus:ring-emerald-500 disabled:opacity-40"
                 />
               </label>
             </>

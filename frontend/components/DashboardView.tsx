@@ -2,7 +2,6 @@
 
 import InfoTip from "@/components/InfoTip";
 import {
-  ChevronRight,
   CreditCard,
   GripVertical,
   Landmark,
@@ -924,16 +923,12 @@ export default function DashboardView({
         data-tour="dashboard-budget"
         onClick={() => setShowBudgetModal(true)}
         aria-label={tDashboard("budgetEditAria")}
-        className="card-inset group pressable flex h-full w-full flex-col items-stretch justify-start border border-transparent p-4 text-left transition-colors hover:border-blue-400/50 hover:bg-blue-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:border-blue-400/40 dark:hover:bg-blue-950/20"
+        className="card-inset group pressable flex h-full w-full flex-col items-stretch justify-start border border-transparent p-4 text-left transition-colors hover:border-blue-400/50 hover:bg-blue-50/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:border-blue-400/40 dark:hover:bg-blue-950/20"
       >
         <div className="flex items-center justify-between gap-1.5">
-          <span className="min-w-0 truncate text-xs font-medium text-gray-500 dark:text-gray-400">
-            {tDashboard("budget")}
-          </span>
-          <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 transition-colors group-hover:bg-blue-100 dark:bg-blue-500/15 dark:text-blue-300 dark:group-hover:bg-blue-500/25">
-            <Pencil className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span>{tDashboard("budgetEdit")}</span>
-            <ChevronRight className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
+          <span className="flex min-w-0 items-center gap-1 text-xs font-medium text-gray-500 dark:text-gray-400">
+            <span className="truncate">{tDashboard("budget")}</span>
+            <Pencil className="h-3 w-3 shrink-0 text-blue-600 dark:text-blue-300" aria-hidden="true" />
           </span>
         </div>
         <p className="mt-1 text-xl font-bold tracking-tight tabular-nums text-gray-900 dark:text-white">
@@ -1166,7 +1161,7 @@ export default function DashboardView({
     ),
     monthlyFlow: (
       <div className="space-y-4">
-      <section className="rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 p-6 text-white shadow-sm">
+      <section className="rounded-2xl bg-linear-to-br from-blue-500 to-blue-600 p-6 text-white shadow-xs">
         <div className="flex items-center justify-between">
           <p className="text-sm font-medium text-blue-100">
             {tDashboard("monthlyFlow", {
@@ -1418,7 +1413,7 @@ export default function DashboardView({
                         }
                         openAccountEdit(account.account_id);
                       }}
-                      className="w-full rounded-xl bg-gray-50 dark:bg-gray-900/50 p-3 text-left hover:shadow-sm hover:bg-gray-100 dark:hover:bg-gray-800/70 transition border border-gray-100 dark:border-gray-800/80"
+                      className="w-full rounded-xl bg-gray-50 dark:bg-gray-900/50 p-3 text-left hover:shadow-xs hover:bg-gray-100 dark:hover:bg-gray-800/70 transition border border-gray-100 dark:border-gray-800/80"
                     >
                       <div className="flex items-center justify-between gap-2 min-w-0">
                         <span className="flex items-center gap-1 min-w-0 text-xs font-bold text-gray-700 dark:text-gray-300">
@@ -1428,7 +1423,7 @@ export default function DashboardView({
                             {label}
                           </span>
                         </span>
-                        <span className="shrink-0 text-xs bg-gray-200 dark:bg-gray-850 text-gray-500 dark:text-gray-400 px-1.5 py-0.5 rounded font-black uppercase tracking-wider">
+                        <span className="shrink-0 text-xs bg-gray-200 dark:bg-gray-850 text-gray-500 dark:text-gray-400 px-1.5 py-0.5 rounded-sm font-black uppercase tracking-wider">
                           {account.currency}
                         </span>
                       </div>
@@ -1494,7 +1489,7 @@ export default function DashboardView({
   const renderable = new Set<string>(renderableIds);
   const visibleItems = renderableIds.map((id) => ({
     id,
-    half: isHalfWidth(layout, id),
+    half: isHalfWidth(id),
     node: cardNodes[id],
   }));
 
@@ -1504,12 +1499,6 @@ export default function DashboardView({
       renderable.has(id) ? (visibleIds[i++] as DashboardCardId) : id
     );
     commitLayout({ ...layout, order });
-  }
-
-  function handleToggleSize(id: string) {
-    const cardId = id as DashboardCardId;
-    const size = isHalfWidth(layout, cardId) ? "full" : "half";
-    commitLayout({ ...layout, sizes: { ...layout.sizes, [cardId]: size } });
   }
 
   function commitLayout(next: ResolvedLayout) {
@@ -1526,10 +1515,7 @@ export default function DashboardView({
       <SortableCardGrid
         items={visibleItems}
         handleLabel={tDashboard("dragHandle")}
-        expandLabel={tDashboard("expandCard")}
-        shrinkLabel={tDashboard("shrinkCard")}
         onReorder={handleReorder}
-        onToggleSize={handleToggleSize}
       />
       {showBudgetModal && (
         <BudgetQuickModal
