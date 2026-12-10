@@ -389,17 +389,6 @@ export async function startGuest(locale: string): Promise<void> {
   if (!ok) throw new ApiError("generic");
 }
 
-/** Google sign-in that turns the current guest into a real account. */
-export async function guestSignUpUrl(): Promise<string> {
-  const res = await apiFetch(`${SESSION_BASE}/guest/claim`, {
-    method: "POST",
-    headers: authHeaders(),
-  });
-  if (!res.ok) await readApiError(res, "generic");
-  const { code } = (await res.json()) as { code: string };
-  return `${loginUrl}?guest=${encodeURIComponent(code)}`;
-}
-
 /** Built-in test account; only the staging API offers these. */
 export interface TestAccount {
   id: string;

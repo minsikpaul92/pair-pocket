@@ -2,10 +2,10 @@
 
 A guest starts alone with the demo month of partner "a" (app/services/
 staging_demo.py). Choosing to link a partner adds a demo partner, its data and
-a shared ledger. Signing up with a new Google account turns the guest into a
-real account in place: its own data stays, the demo partners and every shared
-ledger they had with the guest are deleted. The daily cron deletes guests whose
-time ran out, with everything they own (delete_user_account).
+a shared ledger. Nothing carries over to a real account: signing up is an
+ordinary new Google sign-up that starts empty at onboarding. The daily cron
+deletes guests whose time ran out, with everything they own
+(delete_user_account).
 """
 
 from __future__ import annotations
@@ -19,8 +19,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.models.user import CURRENT_TERMS_VERSION, UserOut
 from app.services import staging_demo
-from app.services.partnerships import archive_partnership
-from app.services.user_data import delete_shared_group_data, delete_user_account
+from app.services.user_data import delete_user_account
 
 GUEST_DAYS = 7
 LOCALES = ("ko", "en")
@@ -99,47 +98,6 @@ async def add_demo_partner(db: AsyncIOMotorDatabase, guest: UserOut) -> None:
     linked = _user_out(await db["users"].find_one({"_id": ObjectId(guest.id)}))
     partner = _user_out(await db["users"].find_one({"_id": ObjectId(partner.id)}))
     await staging_demo.seed_couple(db, [linked, partner], locale, owners=("b", "shared"))
-
-
-async def convert_guest(db: AsyncIOMotorDatabase, guest_id: str, profile: dict) -> bool:
-    """Turn a guest into a real account in place; False if it is no guest (any more).
-
-    `profile` holds the Google fields and terms agreement to store. The guest's
-    own data stays; the demo partners, their data and every shared ledger the
-    guest had with them are deleted.
-    """
-    if not ObjectId.is_valid(guest_id):
-        return False
-    doc = await db["users"].find_one({"_id": ObjectId(guest_id), "is_guest": True})
-    if doc is None:
-        return False
-    if doc.get("shared_group_id"):
-        await archive_partnership(db, _user_out(doc))
-
-    group_ids = [
-        g["_id"]
-        async for g in db["shared_groups"].find({"members": guest_id}, {"_id": 1})
-    ]
-    shared_accounts = [
-        str(a["_id"])
-        async for a in db["accounts"].find(
-            {"shared_group_id": {"$in": group_ids}, "account_type": "shared"},
-            {"_id": 1},
-        )
-    ]
-    # Moves from the guest's own accounts into the demo shared ledger go too.
-    await db["transactions"].delete_many(
-        {"owner_id": guest_id, "counter_account_id": {"$in": shared_accounts}}
-    )
-    async for partner in db["users"].find({"guest_of": guest_id, "is_guest": True}):
-        await delete_user_account(db, _user_out(partner))
-    await delete_shared_group_data(db, group_ids)
-
-    await db["users"].update_one(
-        {"_id": doc["_id"]},
-        {"$set": profile, "$unset": {"is_guest": "", "guest_expires_at": ""}},
-    )
-    return True
 
 
 async def delete_expired_guests(db: AsyncIOMotorDatabase) -> int:

@@ -2,7 +2,6 @@
 
 import asyncio
 from datetime import datetime, timedelta
-from urllib.parse import parse_qs, urlparse
 from types import SimpleNamespace
 
 import pytest
@@ -101,95 +100,33 @@ def test_demo_partner_adds_partner_and_shared_ledger(env):
     assert again.status_code == 400
 
 
-def test_signing_up_keeps_own_data_and_drops_demo_partner_and_shared_ledger(env):
-    user_id, headers = start_guest(env)
-    env.client.post("/api/invitations/demo-partner", headers=headers)
-    partner_id = run(env.db.users.find_one({"guest_of": user_id}))["_id"]
-    own_accounts = count(env, "accounts", {"owner_id": user_id, "account_type": "personal"})
-    claim = env.client.post("/api/auth/guest/claim", headers=headers)
-    assert claim.status_code == 200
-    guest_code = claim.json()["code"]
-    assert run(sessions.redeem_login_code(env.db, guest_code)) == user_id
-
-    # What GET /login?guest= and the Google callback hold for a new account.
+def test_signing_up_from_a_demo_starts_an_empty_account_at_onboarding(env):
+    guest_id, _ = start_guest(env)
     profile = {
         "google_id": "google-123",
         "email": "real@gmail.com",
         "name": "Real Person",
         "picture": None,
         "google_tokens": {},
-        "guest_id": user_id,
     }
     token = run(sessions.create_pending_signup(env.db, profile))
     res = env.client.post("/api/auth/signup", json={"token": token, "agree": True})
     assert res.status_code == 200
-    session = env.client.post("/api/auth/session", json={"code": res.json()["code"]})
-    new_headers = {"Authorization": f"Bearer {session.json()['access_token']}"}
-
-    me = env.client.get("/api/auth/me", headers=new_headers).json()
-    assert me["id"] == user_id
-    assert me["is_guest"] is False
-    assert me["email"] == "real@gmail.com"
-    assert me["shared_group_id"] is None
-    user = run(env.db.users.find_one({"_id": ObjectId(user_id)}))
-    assert "guest_expires_at" not in user
-    assert count(env, "users", {}) == 1
-    assert count(env, "users", {"_id": partner_id}) == 0
-    assert count(env, "accounts", {"owner_id": user_id, "account_type": "personal"}) == own_accounts
+    user = run(env.db.users.find_one({"google_id": "google-123"}))
+    user_id = str(user["_id"])
+    assert user_id != guest_id and "is_guest" not in user
+    settings_doc = run(env.db.user_settings.find_one({"owner_id": user_id}))
+    assert settings_doc["onboarding_personal_completed"] is False
     for collection in ("accounts", "transactions", "subscriptions", "holdings"):
-        assert count(env, collection, {"account_type": "shared"}) == 0
-        assert count(env, collection, {"owner_id": str(partner_id)}) == 0
-    assert count(env, "shared_groups", {}) == 0
-    # No move points into the deleted shared ledger.
-    account_ids = {
-        str(a["_id"]) for a in run(env.db.accounts.find({}).to_list(None))
-    }
-    for tx in run(env.db.transactions.find({}).to_list(None)):
-        assert tx.get("counter_account_id") in (None, *account_ids)
+        assert count(env, collection, {"owner_id": user_id}) == 0
 
 
-def google_sign_in_from_guest(env, monkeypatch, headers, sub):
-    """Banner button: claim code, GET /login?guest=, then Google's callback."""
-    monkeypatch.setattr(auth.settings, "google_client_id", "")
-    monkeypatch.setattr(auth.settings, "allow_dev_login", False)
-    code = env.client.post("/api/auth/guest/claim", headers=headers).json()["code"]
-    env.client.get(f"/api/auth/login?guest={code}", follow_redirects=False)
-
-    async def fake_token(request):
-        return {"userinfo": {"sub": sub, "email": f"{sub}@gmail.com", "name": "Real"}}
-
-    monkeypatch.setattr(auth.oauth.google, "authorize_access_token", fake_token)
-    res = env.client.get("/api/auth/callback", follow_redirects=False)
-    return parse_qs(urlparse(res.headers["location"]).query)
-
-
-def test_google_sign_up_from_the_banner_carries_the_guest(env, monkeypatch):
-    user_id, headers = start_guest(env)
-    query = google_sign_in_from_guest(env, monkeypatch, headers, "g-new")
-    res = env.client.post(
-        "/api/auth/signup", json={"token": query["signup"][0], "agree": True}
-    )
-    assert res.status_code == 200
-    user = run(env.db.users.find_one({"google_id": "g-new"}))
-    assert str(user["_id"]) == user_id and "is_guest" not in user
-
-
-def test_existing_google_account_signs_in_and_leaves_the_guest(env, monkeypatch):
-    run(env.db.users.insert_one({"google_id": "g-old", "email": "o@b.com", "name": "O"}))
-    user_id, headers = start_guest(env)
-    query = google_sign_in_from_guest(env, monkeypatch, headers, "g-old")
-    assert "code" in query
-    guest = run(env.db.users.find_one({"_id": ObjectId(user_id)}))
-    assert guest["is_guest"] is True
-
-
-def test_claim_is_for_guests_only(env):
+def test_demo_partner_is_for_guests_only(env):
     run(env.db.users.insert_one({"google_id": "g", "email": "a@b.com", "name": "A"}))
     user = run(env.db.users.find_one({"google_id": "g"}))
     code = run(sessions.create_login_code(env.db, str(user["_id"])))
     session = env.client.post("/api/auth/session", json={"code": code})
     headers = {"Authorization": f"Bearer {session.json()['access_token']}"}
-    assert env.client.post("/api/auth/guest/claim", headers=headers).status_code == 400
     assert env.client.post("/api/invitations/demo-partner", headers=headers).status_code == 403
 
 
