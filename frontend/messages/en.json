@@ -1611,6 +1611,10 @@
         "title": "Setup after the demo",
         "description": "Starting your own account after the demo now takes you through setup for your bank accounts, subscriptions and stocks. The sample data stays behind."
       },
+      "iosStatusBarLayout": {
+        "title": "Better layout on iPhone",
+        "description": "Fixed top buttons looking blurry and the bottom menu floating too high on iPhone. If you still see it, remove the app from your Home Screen and add it again."
+      },
       "guestDemo": {
         "title": "Try it without signing in",
         "description": "Tap Try demo on the sign-in screen to use the app with sample data right away. If you like it, start your own empty account."
