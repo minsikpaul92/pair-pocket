@@ -40,8 +40,9 @@ import { SPRINGS, clamp, getGlassEngine, lerp, stepSpring, surfaceColorOf, type 
 const OPTION_UNITS = 80
 const OPTICS = (OPTION_UNITS * 1.35) / 120
 /** The lens swells while it travels: width +12 %, height +35 %. */
-const TRAVEL_W = 0.12
-const TRAVEL_H = 0.35
+// PairPocket: softened from upstream (TRAVEL_W 0.12, TRAVEL_H 0.35). Re-apply after a kit update.
+const TRAVEL_W = 0.04
+const TRAVEL_H = 0.12
 /** A press on another option is held this long (ms) before glass appears under it; a quicker click sends the lens travelling. */
 const HOLD = 100
 /** The click that chooses comes right after the press is let go: this long (ms) without one, and the glass that appeared goes out. */
@@ -399,9 +400,10 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
                 engine.wake()
               })
             },
-            refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
-            magnify: 0.12 * pc,
-            dispersion: 0.12 * pc,
+            // PairPocket: halved from upstream (refract lerp(6, 37), magnify 0.12, dispersion 0.12).
+            refract: lerp(3, 18, pc) * OPTICS * lerp(0.06, 1, pc),
+            magnify: 0.06 * pc,
+            dispersion: 0.06 * pc,
             blurCenter: lerp(0.35, 4, frost),
             blurEdge: lerp(2.2, 4, frost),
             frost,
