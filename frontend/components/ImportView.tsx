@@ -830,7 +830,7 @@ export default function ImportView({
                         {log.file_name}
                       </td>
                       <td className="p-3 whitespace-nowrap">
-                        {log.ai_used ? t("aiUsed") : t("aiNotUsed")}
+                        {log.status === "failed" ? t("failed") : log.ai_used ? t("aiUsed") : t("aiNotUsed")}
                       </td>
                       <td className="p-3">
                         {log.transaction_id ? (
