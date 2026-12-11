@@ -104,7 +104,6 @@ export default function AccountRegisterModal({
   const [isActive, setIsActive] = useState(account?.is_active ?? true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [hasGeminiKey, setHasGeminiKey] = useState(false);
   const [aiHint, setAiHint] = useState<string | null>(null);
 
   const isCreditCard = kind === "credit_card";
@@ -128,11 +127,9 @@ export default function AccountRegisterModal({
     fetchUserSettings()
       .then((s) => {
         setCustomInstitutions(s.institutions || []);
-        setHasGeminiKey(Boolean(s.has_effective_gemini_key ?? s.has_gemini_key));
       })
       .catch(() => {
         setCustomInstitutions([]);
-        setHasGeminiKey(false);
       });
   }, []);
 
@@ -288,7 +285,6 @@ export default function AccountRegisterModal({
             <div className="space-y-2">
               <OnboardingScreenshotScan
                 step={scanStep}
-                hasApiKey={hasGeminiKey}
                 disabled={submitting}
                 onParsed={applyAiParse}
               />

@@ -103,12 +103,20 @@ def test_order_is_fixed(env):
     assert res.json()["enabled_countries"] == ["CA", "KR"]
 
 
-@pytest.mark.parametrize("body", [["KR"], [], ["CA", "US"]])
-def test_canada_is_required_and_unknown_codes_are_rejected(env, body):
+@pytest.mark.parametrize("body", [[], ["CA", "US"]])
+def test_one_country_is_required_and_unknown_codes_are_rejected(env, body):
     set_countries(env, ["CA", "KR"])
 
     assert set_countries(env, body).status_code in (400, 422)
     assert countries(env) == ["CA", "KR"]
+
+
+def test_korea_alone_is_allowed(env):
+    res = set_countries(env, ["KR"])
+
+    assert res.status_code == 200
+    assert res.json()["enabled_countries"] == ["KR"]
+    assert res.json()["default_country"] == "KR"
 
 
 def test_turning_korea_off_keeps_korean_data(env):

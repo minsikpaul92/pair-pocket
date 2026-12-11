@@ -49,7 +49,7 @@ import {
   type Step,
 } from "@/components/onboarding/types";
 import type { AppLocale } from "@/i18n/locales";
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import {
   TRANSFER_CATEGORY,
   amountToInput,
@@ -68,7 +68,6 @@ import {
   maskAccountNumber,
   normalizeLastFour,
   parseAmountInput,
-  saveGeminiApiKey,
   saveOnboardingBasics,
   saveOnboardingStep,
   updateAccount,
@@ -85,6 +84,7 @@ import {
   type UserSettings,
 } from "@/lib/api";
 import type { BankCountry } from "@/lib/banks";
+import { rememberUserLocale } from "@/lib/user-locale";
 import {
   COUNTRIES,
   HOME_COUNTRY,
@@ -93,10 +93,17 @@ import {
   enabledCountriesFromSettings,
 } from "@/lib/locale-countries";
 
+/** Korean browsers start in Korean; everything else starts in English. */
+function detectBrowserLocale(): AppLocale {
+  const first = typeof navigator === "undefined" ? "" : navigator.languages?.[0] ?? navigator.language;
+  return first?.toLowerCase().startsWith("ko") ? "ko" : "en";
+}
+
 export default function OnboardingWizard() {
   const t = useTranslations("onboarding");
   const locale = useLocale() as AppLocale;
   const router = useRouter();
+  const pathname = usePathname();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -107,11 +114,10 @@ export default function OnboardingWizard() {
 
   const [startDate, setStartDate] = useState(todayISO());
   const [sharedStartDate, setSharedStartDate] = useState<string | null>(null);
-  const [apiKey, setApiKey] = useState("");
   const [selectedLocales, setSelectedLocales] = useState<AppLocale[]>([]);
-  const [selectedCountries, setSelectedCountries] = useState<BankCountry[]>([
-    HOME_COUNTRY,
-  ]);
+  const [selectedCountries, setSelectedCountries] = useState<BankCountry[]>(
+    []
+  );
   const [selectedDefaultCountry, setSelectedDefaultCountry] =
     useState<BankCountry>(HOME_COUNTRY);
 
@@ -143,12 +149,11 @@ export default function OnboardingWizard() {
   const enabledCountries = selectedCountries;
 
   function toggleOnboardingCountry(code: BankCountry) {
-    if (code === HOME_COUNTRY) return;
     const nextSet = selectedCountries.includes(code)
       ? selectedCountries.filter((c) => c !== code)
       : [...selectedCountries, code];
-    const next = COUNTRIES.map((c) => c.code).filter(
-      (c) => c === HOME_COUNTRY || nextSet.includes(c)
+    const next = COUNTRIES.map((c) => c.code).filter((c) =>
+      nextSet.includes(c)
     );
     const nextDefault = defaultCountry(next, selectedDefaultCountry);
     setSelectedCountries(next);
@@ -223,12 +228,23 @@ export default function OnboardingWizard() {
           : s.preferred_locale
             ? [s.preferred_locale]
             : []) as AppLocale[];
-        const initialLocales =
+        let initialLocales: AppLocale[] =
           storedLocales && storedLocales.length
             ? storedLocales
             : fromSettings.length
-              ? fromSettings.slice(0, 2)
+              ? fromSettings.slice(0, 1)
               : [];
+        if (!initialLocales.length) {
+          // First visit: start from the browser language (Korean or English).
+          const detected = detectBrowserLocale();
+          initialLocales = [detected];
+          writeStoredLocales(initialLocales);
+          if (detected !== locale) {
+            rememberUserLocale(detected);
+            router.replace(pathname, { locale: detected });
+            return;
+          }
+        }
         setSelectedLocales(initialLocales);
         if (initialLocales.length) writeStoredLocales(initialLocales);
 
@@ -237,12 +253,12 @@ export default function OnboardingWizard() {
           : readJsonSession<BankCountry[]>(COUNTRIES_STORAGE_KEY);
         const initialCountries: BankCountry[] =
           storedCountries && storedCountries.length
-            ? COUNTRIES.map((c) => c.code).filter(
-                (c) => c === HOME_COUNTRY || storedCountries.includes(c)
+            ? COUNTRIES.map((c) => c.code).filter((c) =>
+                storedCountries.includes(c)
               )
-            : s.enabled_countries?.length
+            : basicsDone && s.enabled_countries?.length
               ? enabledCountriesFromSettings(s)
-              : [HOME_COUNTRY];
+              : [];
         const storedDefaultCountry = freshStart
           ? null
           : readJsonSession<BankCountry>(DEFAULT_COUNTRY_STORAGE_KEY);
@@ -539,12 +555,10 @@ export default function OnboardingWizard() {
       const updated = await saveOnboardingBasics({
         preferred_locales: selectedLocales,
         ledger_start_date: startDate,
-        api_key: apiKey.trim() || undefined,
         enabled_countries: selectedCountries,
         default_country: selectedDefaultCountry,
       });
       setSettings(updated);
-      setApiKey("");
       writeStoredLocales(selectedLocales);
       writeJsonSession(COUNTRIES_STORAGE_KEY, selectedCountries);
       writeJsonSession(DEFAULT_COUNTRY_STORAGE_KEY, selectedDefaultCountry);
@@ -984,9 +998,6 @@ export default function OnboardingWizard() {
     }
   }
 
-  const hasApiKey = Boolean(
-    settings?.has_effective_gemini_key ?? settings?.has_gemini_key
-  );
 
   if (loading) {
     return (
@@ -1064,12 +1075,6 @@ export default function OnboardingWizard() {
             startDate={startDate}
             onStartDateChange={setStartDate}
             sharedStartDate={sharedStartDate}
-            apiKey={apiKey}
-            onApiKeyChange={setApiKey}
-            onSaveApiKey={async (key) => {
-              setSettings(await saveGeminiApiKey(key));
-              setApiKey("");
-            }}
             onSubmit={handleFinishBasics}
           />
         )}
@@ -1077,7 +1082,6 @@ export default function OnboardingWizard() {
         {step === 1 && (
           <StepAccounts
             saving={saving}
-            hasApiKey={hasApiKey}
             enabledCountries={enabledCountries}
             assetCountry={assetCountry}
             onAssetCountryChange={setAssetCountry}
@@ -1095,7 +1099,6 @@ export default function OnboardingWizard() {
           <StepBills
             locale={locale}
             saving={saving}
-            hasApiKey={hasApiKey}
             startDate={startDate}
             enabledCountries={enabledCountries}
             subsCountry={subsCountry}
@@ -1118,7 +1121,6 @@ export default function OnboardingWizard() {
         {step === 3 && (
           <StepStocks
             saving={saving}
-            hasApiKey={hasApiKey}
             enabledCountries={enabledCountries}
             brokerCountry={brokerCountry}
             onBrokerCountryChange={setBrokerCountry}

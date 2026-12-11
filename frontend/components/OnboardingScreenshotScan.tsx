@@ -53,7 +53,6 @@ type QueuedImage = {
 
 interface Props {
   step: OnboardingParseStep;
-  hasApiKey: boolean;
   disabled?: boolean;
   enablePaste?: boolean;
   onParsed: (result: OnboardingParseResult) => void;
@@ -61,7 +60,6 @@ interface Props {
 
 export default function OnboardingScreenshotScan({
   step,
-  hasApiKey,
   disabled,
   enablePaste = false,
   onParsed,
@@ -143,11 +141,6 @@ export default function OnboardingScreenshotScan({
   async function startAnalysis() {
     if (busy || disabled || queue.length === 0) return;
     setError(null);
-
-    if (!hasApiKey) {
-      setError(t("aiNeedKey"));
-      return;
-    }
 
     const files = queue.map((q) => q.file);
     setBusy(true);

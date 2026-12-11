@@ -149,7 +149,6 @@ export default function SubscriptionRegisterModal({
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [hasGeminiKey, setHasGeminiKey] = useState(false);
   const [aiHint, setAiHint] = useState<string | null>(null);
 
   const isTransfer = category === TRANSFER_CATEGORY;
@@ -314,19 +313,6 @@ export default function SubscriptionRegisterModal({
         ACCOUNT_NONE
     );
   }, [accountDefaults, accounts, currency, editing, scopeChanged, accountContextKey]);
-
-  useEffect(() => {
-    if (editing && hasCachedCategoryPickerMode()) return;
-    fetchUserSettings()
-      .then((s) => {
-        if (!editing) {
-          setHasGeminiKey(Boolean(s.has_effective_gemini_key ?? s.has_gemini_key));
-        }
-      })
-      .catch(() => {
-        if (!editing) setHasGeminiKey(false);
-      });
-  }, [editing]);
 
   useEffect(() => {
     if (!draft || editing) return;
@@ -767,7 +753,6 @@ export default function SubscriptionRegisterModal({
             <div className="space-y-2">
               <OnboardingScreenshotScan
                 step="subscriptions"
-                hasApiKey={hasGeminiKey}
                 disabled={submitting}
                 enablePaste={!showAccountRegister}
                 onParsed={applyAiParse}
