@@ -407,6 +407,7 @@ export default function TransactionModal({
   const [tipAmount, setTipAmount] = useState("");
   const [scanning, setScanning] = useState(false);
   const [scanPercent, setScanPercent] = useState(0);
+  const [duplicatesDismissed, setDuplicatesDismissed] = useState(false);
   const [scanHint, setScanHint] = useState<string | null>(null);
   // Scan failures are shown in the scan card, not in the form's error line.
   const [scanError, setScanError] = useState<string | null>(null);
@@ -1508,7 +1509,6 @@ export default function TransactionModal({
   const queueSavedCount = queueStatus.filter((s) => s === "saved").length;
   const queueOpenCount = parsedQueue.length - queueStatus.filter(Boolean).length;
   const currentTabSaved = inQueue && queueStatus[queueIndex] === "saved";
-  const [duplicatesDismissed, setDuplicatesDismissed] = useState(false);
   const openDuplicates = inQueue
     ? parsedQueue.flatMap((d, i) => (d.possible_duplicate && !queueStatus[i] ? [i] : []))
     : [];
