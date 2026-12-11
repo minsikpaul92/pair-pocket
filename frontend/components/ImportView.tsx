@@ -30,6 +30,7 @@ import {
   fetchTransactions,
   fetchTransaction,
   fetchOCRLogs,
+  fetchAIUsage,
   updateOCRLogFeedback,
   OCRLog,
   SubscriptionDraft,
@@ -152,6 +153,7 @@ export default function ImportView({
   // OCR Logs Tab State
   const [logs, setLogs] = useState<OCRLog[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
+  const [aiUsage, setAiUsage] = useState<{ used: number; limit: number } | null>(null);
 
   useEffect(() => {
     if (activeSubTab === "logs") {
@@ -187,8 +189,9 @@ export default function ImportView({
   async function loadLogs() {
     try {
       setLoadingLogs(true);
-      const l = await fetchOCRLogs();
+      const [l, usage] = await Promise.all([fetchOCRLogs(), fetchAIUsage()]);
       setLogs(l);
+      setAiUsage(usage);
     } catch (err: any) {
       console.error(err);
       setErrorMsg(t("errLoadLogs"));
@@ -768,7 +771,14 @@ export default function ImportView({
       {activeSubTab === "logs" && (
         <div className="rounded-2xl border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 space-y-4">
           <div className="flex justify-between items-center border-b border-gray-100 dark:border-gray-800 pb-3">
-            <h2 className="text-base font-bold text-gray-800 dark:text-white">{t("logsTitle")}</h2>
+            <div className="flex items-baseline gap-3">
+              <h2 className="text-base font-bold text-gray-800 dark:text-white">{t("logsTitle")}</h2>
+              {aiUsage && (
+                <span className="text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                  {t("aiUsage", { used: aiUsage.used, limit: aiUsage.limit })}
+                </span>
+              )}
+            </div>
             <button
               onClick={loadLogs}
               className="rounded-lg border border-gray-250 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 px-3 py-1.5 text-xs text-gray-700 dark:text-gray-300 font-semibold"
@@ -793,49 +803,64 @@ export default function ImportView({
                   <tr>
                     <th className="p-3">{t("colUploadedAt")}</th>
                     <th className="p-3">{t("colFileName")}</th>
-                    <th className="p-3">{t("colModel")}</th>
+                    <th className="p-3">{t("colAi")}</th>
                     <th className="p-3">{t("colResult")}</th>
                     <th className="p-3">{t("colRating")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-150 dark:divide-gray-800/80">
-                  {logs.map((log) => (
-                    <tr key={log.id} className="hover:bg-gray-50/50">
+                  {logs.map((log) => {
+                    const openEntry = log.transaction_id
+                      ? () => {
+                          fetchTransaction(log.transaction_id!)
+                            .then((tx) => onOpenTransaction?.(tx))
+                            .catch(() => loadLogs());
+                        }
+                      : undefined;
+                    return (
+                    <tr
+                      key={log.id}
+                      onClick={openEntry}
+                      className={`hover:bg-gray-50/50 ${openEntry ? "cursor-pointer" : ""}`}
+                    >
                       <td className="p-3 tabular-nums text-gray-500 dark:text-gray-400">
-                        {new Date(log.timestamp).toLocaleString()}
+                        {new Date(log.timestamp).toLocaleString(undefined, { timeZone: "America/Toronto" })}
                       </td>
                       <td className="p-3 font-semibold text-gray-800 dark:text-white">
                         {log.file_name}
                       </td>
-                      <td className="p-3 tabular-nums text-xs">
-                        <span className="rounded-sm bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 px-2 py-0.5 border border-blue-100 dark:border-blue-900/40">
-                          {log.model_used || t("unknownModel")}
-                        </span>
+                      <td className="p-3 whitespace-nowrap">
+                        {log.status === "failed" ? t("failed") : log.ai_used ? t("aiUsed") : t("aiNotUsed")}
                       </td>
                       <td className="p-3">
                         {log.transaction_id ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              fetchTransaction(log.transaction_id!)
-                                .then((tx) => onOpenTransaction?.(tx))
-                                .catch(() => loadLogs());
-                            }}
-                            className="text-green-600 dark:text-green-400 font-semibold flex items-center gap-0.5 whitespace-nowrap underline underline-offset-2 hover:text-green-700 dark:hover:text-green-300"
-                          >
+                          <span className="text-green-600 dark:text-green-400 font-semibold flex items-center gap-0.5 whitespace-nowrap underline underline-offset-2">
                             <CheckCircle2 className="h-3.5 w-3.5" /> {t("saved")}
-                          </button>
+                          </span>
+                        ) : log.deleted ? (
+                          <span className="text-gray-500 dark:text-gray-400 font-semibold flex items-center gap-0.5 whitespace-nowrap">
+                            <Trash2 className="h-3.5 w-3.5" /> {t("deleted")}
+                          </span>
                         ) : log.status === "success" ? (
                           <span className="text-gray-500 dark:text-gray-400 font-semibold flex items-center gap-0.5 whitespace-nowrap">
                             <AlertCircle className="h-3.5 w-3.5" /> {t("notSaved")}
                           </span>
                         ) : (
-                          <span className="text-red-500 font-semibold flex items-center gap-0.5" title={log.error_message || ""}>
-                            <AlertCircle className="h-3.5 w-3.5" /> {t("failed")}
+                          <span className="text-red-500 font-semibold flex items-center gap-0.5 whitespace-nowrap" title={log.error_message || ""}>
+                            <AlertCircle className="h-3.5 w-3.5" />{" "}
+                            {t("failedReason", {
+                              reason: t(
+                                ({
+                                  network: "reasonNetwork",
+                                  hourLimit: "reasonHourLimit",
+                                  dayLimit: "reasonDayLimit",
+                                } as const)[log.error_code as "network" | "hourLimit" | "dayLimit"] ?? "reasonOther"
+                              ),
+                            })}
                           </span>
                         )}
                       </td>
-                      <td className="p-3">
+                      <td className="p-3" onClick={(e) => e.stopPropagation()}>
                         <div className="flex gap-2">
                           <button
                             onClick={async () => {
@@ -866,7 +891,8 @@ export default function ImportView({
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
