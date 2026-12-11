@@ -4,32 +4,19 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-type Theme = "light" | "dark" | "system";
+import {
+  applyTheme,
+  readStoredTheme,
+  THEME_STORAGE_KEY,
+  type Theme,
+} from "@/lib/theme";
 
-const STORAGE_KEY = "pairpocket_theme";
 // Each tap moves to the next mode: light, dark, then follow the system.
 const NEXT_THEME: Record<Theme, Theme> = {
   light: "dark",
   dark: "system",
   system: "light",
 };
-
-function readStoredTheme(): Theme {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === "light" || stored === "dark" ? stored : "system";
-  } catch {
-    return "system";
-  }
-}
-
-function applyTheme(theme: Theme) {
-  const dark =
-    theme === "dark" ||
-    (theme === "system" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.classList.toggle("dark", dark);
-}
 
 interface ThemeToggleProps {
   /** Use capsule pill styling inside the Liquid Glass header utility pill. */
@@ -60,7 +47,7 @@ export default function ThemeToggle({ pill = false, round = false }: ThemeToggle
     const next = NEXT_THEME[theme];
     setTheme(next);
     try {
-      localStorage.setItem(STORAGE_KEY, next);
+      localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       /* storage unavailable: the choice lasts until the page reloads */
     }
