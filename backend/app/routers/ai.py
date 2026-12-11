@@ -28,8 +28,6 @@ router = APIRouter(prefix="/api/ai", tags=["ai"])
 async def parse_receipts_or_statements(
     files: list[UploadFile] = File(...),
     flow_type: str = Query("expense", description="expense | income"),
-    retry_count: int = Query(0, description="Retry count for model escalation"),
-    force_model: str | None = Query(None, description="Force specific Gemini model"),
     current_user: UserOut = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ):
@@ -70,8 +68,6 @@ async def parse_receipts_or_statements(
         current_user.id,
         prepared,
         flow_type=normalized_flow,
-        retry_count=retry_count,
-        force_model=force_model,
     )
     results = []
     for item in outcomes:
@@ -121,8 +117,6 @@ async def parse_items_endpoint(
 async def parse_receipts_or_statements_stream(
     file: UploadFile = File(...),
     flow_type: str = Query("expense", description="expense | income"),
-    retry_count: int = Query(0, description="Retry count for model escalation"),
-    force_model: str | None = Query(None, description="Force specific Gemini model"),
     current_user: UserOut = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_database),
 ):
@@ -151,8 +145,6 @@ async def parse_receipts_or_statements_stream(
                 content_type,
                 file.filename,
                 flow_type=normalized_flow,
-                retry_count=retry_count,
-                force_model=force_model,
             ):
                 yield f"data: {json.dumps(update)}\n\n"
         except Exception as e:
@@ -180,7 +172,7 @@ async def parse_onboarding_step_screenshots(
         )
     settings = get_settings()
 
-    # Setup screenshots run on the user's own key: no photo or hourly cap.
+    # Setup screenshots run on the server's Nebius key: no photo or hourly cap.
     await enforce_ai_upload_limits(db, current_user.id, count_uploads=False)
 
     prepared: list[tuple[bytes, str, str]] = []
@@ -229,7 +221,7 @@ async def parse_onboarding_step_screenshots_stream(
         )
     settings = get_settings()
 
-    # Setup screenshots run on the user's own key: no photo or hourly cap.
+    # Setup screenshots run on the server's Nebius key: no photo or hourly cap.
     await enforce_ai_upload_limits(db, current_user.id, count_uploads=False)
 
     prepared: list[tuple[bytes, str, str]] = []

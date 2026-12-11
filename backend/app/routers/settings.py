@@ -2,7 +2,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from pydantic import BaseModel
 
-from app.core.crypto import encrypt_secret, is_encrypted
 from app.core.locales import LOCALE_OPTIONS, SUPPORTED_LOCALE_CODES
 from app.core.security import get_current_user, reject_guest
 from app.data.canada_subscriptions import (
@@ -42,19 +41,13 @@ from app.models.user_settings import (
     PreferredLocalesBody,
     SalesTaxProvinceBody,
     SetCategoryColorBody,
-    ShareGeminiKeyBody,
     UserSettingsOut,
     UserSettingsPatchBody,
 )
 from app.services.access import get_partner_owner_id, resolve_owner_ids, shared_scope
-from app.services.ai import get_user_gemini_api_key, has_effective_gemini_key
 from app.services.audit import write_audit_log
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
-
-
-class SaveAiKeyBody(BaseModel):
-    api_key: str
 
 
 COLLECTION = "user_settings"
@@ -175,9 +168,6 @@ async def _settings_out(db: AsyncIOMotorDatabase, doc: dict) -> dict:
     colors = doc.get("category_colors") or {}
     if not isinstance(colors, dict):
         colors = {}
-    api_key = doc.get("gemini_api_key")
-    # Ciphertext or legacy plaintext both count as "configured".
-    has_gemini_key = bool(api_key and str(api_key).strip())
     preferred_locales = _normalize_locales(
         doc.get("preferred_locales"), doc.get("preferred_locale")
     )
@@ -185,27 +175,12 @@ async def _settings_out(db: AsyncIOMotorDatabase, doc: dict) -> dict:
         preferred_locales[0] if preferred_locales else doc.get("preferred_locale")
     )
     owner_id = doc["owner_id"]
-    partner_id = await get_partner_owner_id(db, owner_id)
-    partner_has_gemini_key = False
-    if partner_id:
-        partner_has_gemini_key = bool(await get_user_gemini_api_key(db, partner_id))
-
     onboarded = bool(
         # Legacy docs without the field are treated as already onboarded.
         doc["onboarding_personal_completed"]
         if "onboarding_personal_completed" in doc
         else True
     )
-    effective = await has_effective_gemini_key(db, owner_id)
-    # Partner has no key but I do → they borrow mine.
-    partner_using_my_key = bool(
-        partner_id and has_gemini_key and not partner_has_gemini_key
-    )
-    # I have no key but partner does → I borrow theirs.
-    using_partner_key = bool(
-        partner_id and (not has_gemini_key) and partner_has_gemini_key
-    )
-
     enabled_countries, default_country = await _resolve_countries(
         db, doc, preferred_locales
     )
@@ -220,12 +195,6 @@ async def _settings_out(db: AsyncIOMotorDatabase, doc: dict) -> dict:
         "expense_ratio_hidden_categories": [
             str(c) for c in doc.get("expense_ratio_hidden_categories") or []
         ],
-        "has_gemini_key": has_gemini_key,
-        "has_effective_gemini_key": effective,
-        "partner_has_gemini_key": partner_has_gemini_key,
-        "partner_using_my_key": partner_using_my_key,
-        "using_partner_key": using_partner_key,
-        "share_gemini_api_key": bool(doc.get("share_gemini_api_key")),
         "preferred_locale": preferred_locale,
         "preferred_locales": preferred_locales,
         "enabled_countries": enabled_countries,
@@ -549,56 +518,6 @@ async def set_sales_tax_province(
     return await _settings_out(db, doc)
 
 
-@router.post(
-    "/ai", response_model=UserSettingsOut, dependencies=[Depends(reject_guest)]
-)
-async def save_ai_key(
-    payload: SaveAiKeyBody,
-    current_user: UserOut = Depends(get_current_user),
-    db: AsyncIOMotorDatabase = Depends(get_database),
-) -> dict:
-    key = payload.api_key.strip()
-    if not key:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="API 키가 비어 있습니다.",
-        )
-
-    await _get_or_create(db, current_user.id)
-    try:
-        stored = key if is_encrypted(key) else encrypt_secret(key)
-    except RuntimeError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(exc),
-        ) from exc
-
-    await db[COLLECTION].update_one(
-        {"owner_id": current_user.id},
-        {"$set": {"gemini_api_key": stored}},
-    )
-    doc = await db[COLLECTION].find_one({"owner_id": current_user.id})
-    return await _settings_out(db, doc)
-
-
-@router.post(
-    "/ai/share", response_model=UserSettingsOut, dependencies=[Depends(reject_guest)]
-)
-async def set_share_gemini_key(
-    payload: ShareGeminiKeyBody,
-    current_user: UserOut = Depends(get_current_user),
-    db: AsyncIOMotorDatabase = Depends(get_database),
-) -> dict:
-    """Opt in to partner-key fallback after own free-tier primary quota is used."""
-    await _get_or_create(db, current_user.id)
-    await db[COLLECTION].update_one(
-        {"owner_id": current_user.id},
-        {"$set": {"share_gemini_api_key": bool(payload.share)}},
-    )
-    doc = await db[COLLECTION].find_one({"owner_id": current_user.id})
-    return await _settings_out(db, doc)
-
-
 @router.put("/ledger-start-date", response_model=UserSettingsOut)
 async def update_ledger_start_date(
     payload: LedgerStartDateBody,
@@ -837,18 +756,6 @@ async def save_onboarding_basics(
         "ledger_start_date": start,
         "onboarding_personal_step": 1,
     }
-
-    # A guest never stores a Gemini key, so the demo makes no AI calls.
-    if payload.api_key and payload.api_key.strip() and not current_user.is_guest:
-        key = payload.api_key.strip()
-        try:
-            stored = key if is_encrypted(key) else encrypt_secret(key)
-        except RuntimeError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=str(exc),
-            ) from exc
-        updates["gemini_api_key"] = stored
 
     await db[COLLECTION].update_one(
         {"owner_id": current_user.id},
