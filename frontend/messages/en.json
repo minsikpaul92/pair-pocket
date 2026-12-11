@@ -1549,6 +1549,17 @@
       "ES": "Spain",
       "PH": "Philippines",
       "IN": "India"
+    },
+    "scanTutorial": {
+      "accountsTitle": "Upload a screenshot and it fills in for you",
+      "accountsBody": "In your phone's bank app, capture the screen that lists your accounts and cards, or capture them one at a time and upload several. AI reads the bank and account names and fills them in.",
+      "note": "Your photos are only read, never saved.",
+      "stepCapture": "Capture",
+      "stepUpload": "Upload",
+      "stepFilled": "Filled in",
+      "start": "Got it",
+      "noteInfoLabel": "About your data",
+      "noteInfo": "PairPocket has no database that stores the scans, PDFs or CSV files you upload, so a file you sent cannot be retrieved or processed again. Zero data retention is also turned on with the AI service that reads them."
     }
   },
   "geminiGuide": {

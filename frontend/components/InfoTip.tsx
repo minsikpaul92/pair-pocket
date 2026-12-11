@@ -13,6 +13,8 @@ type Props = {
   className?: string;
   /** "info" shows an i instead of a question mark. */
   icon?: "help" | "info";
+  /** "above" opens the bubble over the button when there is room, so it never covers what is below. */
+  placement?: "below" | "above";
 };
 
 const MARGIN = 12;
@@ -25,7 +27,7 @@ const WIDTH = 288;
  * outside press, Escape, or when the pointer and focus both leave. The bubble
  * is portaled and clamped to the viewport so it is never clipped on a phone.
  */
-export default function InfoTip({ label, children, className, icon = "help" }: Props) {
+export default function InfoTip({ label, children, className, icon = "help", placement = "below" }: Props) {
   const id = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
@@ -51,10 +53,17 @@ export default function InfoTip({ label, children, className, icon = "help" }: P
       );
       const height = bubbleRef.current?.offsetHeight ?? 0;
       const below = rect.bottom + GAP;
+      const above = Math.max(MARGIN, rect.top - GAP - height);
       const fitsBelow = below + height <= window.innerHeight - MARGIN;
-      const top = fitsBelow
-        ? below
-        : Math.max(MARGIN, rect.top - GAP - height);
+      const fitsAbove = rect.top - GAP - height >= MARGIN;
+      const top =
+        placement === "above"
+          ? fitsAbove || !fitsBelow
+            ? above
+            : below
+          : fitsBelow
+            ? below
+            : above;
       setPos({ left, top, width });
     }
     place();
@@ -67,7 +76,7 @@ export default function InfoTip({ label, children, className, icon = "help" }: P
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [open]);
+  }, [open, placement]);
 
   useEffect(() => {
     if (!pinned) return;

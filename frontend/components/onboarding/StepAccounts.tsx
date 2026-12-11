@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Building2, ChevronLeft, Plus, SkipForward, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -20,6 +21,7 @@ import {
 import { currencySymbol, type BankCountry } from "@/lib/banks";
 import { currencyForCountry } from "@/lib/locale-countries";
 
+import ScanTutorial from "./ScanTutorial";
 import {
   ONBOARDING_CARD_CLASS,
   ONBOARDING_DASHED_BTN_CLASS,
@@ -60,6 +62,10 @@ export default function StepAccounts({
   onContinue,
 }: Props) {
   const t = useTranslations("onboarding");
+  // The how-to-capture demo comes first, unless accounts are already filled in.
+  const [showIntro, setShowIntro] = useState(
+    accounts.every((a) => !a.name && !a.institution && !a.opening_balance)
+  );
 
   const visibleAccounts = accounts.filter((a) => a.country === assetCountry);
 
@@ -70,6 +76,37 @@ export default function StepAccounts({
     { value: "investment", label: t("kindInvestment") },
     { value: "cash", label: t("kindCash") },
   ];
+
+  if (showIntro) {
+    return (
+      <ScanTutorial
+        title={t("scanTutorial.accountsTitle")}
+        body={t("scanTutorial.accountsBody")}
+        note={t("scanTutorial.note")}
+        noteInfo={t("scanTutorial.noteInfo")}
+        noteInfoLabel={t("scanTutorial.noteInfoLabel")}
+        steps={[
+          t("scanTutorial.stepCapture"),
+          t("scanTutorial.stepUpload"),
+          t("scanTutorial.stepFilled"),
+        ]}
+        labels={{
+          name: t("accountName"),
+          kind: t("accountKind"),
+          currency: t("currency"),
+          institution: t("institution"),
+          accountNumber: t("accountNumber"),
+          balance: t("balance"),
+          defaultSpend: t("defaultSpend"),
+        }}
+        kindLabel={t("kindChecking")}
+        backLabel={t("back")}
+        startLabel={t("scanTutorial.start")}
+        onBack={onBack}
+        onStart={() => setShowIntro(false)}
+      />
+    );
+  }
 
   return (
     <section className="space-y-4">
@@ -435,7 +472,7 @@ export default function StepAccounts({
         <button
           type="button"
           disabled={saving}
-          onClick={onBack}
+          onClick={() => setShowIntro(true)}
           className={`shrink-0 ${ONBOARDING_SECONDARY_BTN_CLASS} px-3.5`}
           aria-label={t("back")}
         >

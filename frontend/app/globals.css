@@ -455,3 +455,75 @@ body {
     animation-delay: 0s !important;
   }
 }
+
+/* Onboarding scan tutorial: a looping capture -> scan -> filled-in demo.
+   Without motion preference (or with reduce) it rests on the filled-in result. */
+.scan-tut-flash,
+.scan-tut-beam {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scan-tut-flash {
+    animation: scan-tut-flash 8s ease-in-out infinite;
+  }
+  .scan-tut-beam {
+    animation: scan-tut-beam 8s ease-in-out infinite;
+  }
+  .scan-tut-arrow {
+    animation: scan-tut-arrow 8s ease-in-out infinite;
+  }
+  .scan-tut-result {
+    animation: scan-tut-result 8s ease-in-out infinite;
+  }
+  .scan-tut-result[data-i="1"] {
+    animation-delay: 0.3s;
+  }
+  .scan-tut-result[data-i="2"] {
+    animation-delay: 0.6s;
+  }
+  .scan-tut-result[data-i="3"] {
+    animation-delay: 0.9s;
+  }
+  .scan-tut-result[data-i="4"] {
+    animation-delay: 1.2s;
+  }
+  .scan-tut-result[data-i="5"] {
+    animation-delay: 1.5s;
+  }
+  .scan-tut-step {
+    animation: scan-tut-step 8s ease-in-out infinite;
+  }
+  .scan-tut-step[data-i="1"] {
+    animation-delay: 2.6s;
+  }
+  .scan-tut-step[data-i="2"] {
+    animation-delay: 5.2s;
+  }
+}
+@keyframes scan-tut-flash {
+  0%, 18% { opacity: 0; }
+  22% { opacity: 0.9; }
+  30%, 100% { opacity: 0; }
+}
+@keyframes scan-tut-beam {
+  0%, 32% { opacity: 0; transform: translateY(0); }
+  36% { opacity: 1; transform: translateY(0); }
+  52% { opacity: 1; transform: translateY(100%); }
+  56%, 100% { opacity: 0; transform: translateY(100%); }
+}
+@keyframes scan-tut-arrow {
+  0%, 52% { opacity: 0; transform: translateY(-6px); }
+  60%, 92% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes scan-tut-result {
+  0%, 54% { opacity: 0; transform: translateY(6px); }
+  62%, 92% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes scan-tut-step {
+  0% { opacity: 1; }
+  30% { opacity: 1; }
+  33.4%, 96.6% { opacity: 0.45; }
+  100% { opacity: 1; }
+}
