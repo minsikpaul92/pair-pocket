@@ -4,6 +4,7 @@ import { Camera, ChevronDown, ChevronLeft, ImagePlus, Play, ShieldCheck } from "
 
 import InfoTip from "@/components/InfoTip";
 
+import OnboardingFooter from "./OnboardingFooter";
 import {
   ONBOARDING_PRIMARY_BTN_CLASS,
   ONBOARDING_SECONDARY_BTN_CLASS,
@@ -99,8 +100,9 @@ export default function ScanTutorial({
   onStart,
 }: Props) {
   return (
-    <section className="space-y-2.5">
-      <div className="card-inset border border-gray-200/70 dark:border-white/[0.14] p-4 space-y-2.5">
+    <section className="flex flex-1 flex-col">
+      <div className="flex-1 pb-3">
+        <div className="card-inset border border-gray-200/70 dark:border-white/[0.14] p-4 space-y-2.5">
         <div className="space-y-0.5">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">
             {title}
@@ -284,9 +286,10 @@ export default function ScanTutorial({
             </InfoTip>
           </span>
         </p>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <OnboardingFooter>
         <button
           type="button"
           onClick={onBack}
@@ -303,7 +306,7 @@ export default function ScanTutorial({
         >
           {startLabel}
         </button>
-      </div>
+      </OnboardingFooter>
     </section>
   );
 }

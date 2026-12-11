@@ -21,6 +21,7 @@ import {
 import { currencySymbol, type BankCountry } from "@/lib/banks";
 import { currencyForCountry } from "@/lib/locale-countries";
 
+import OnboardingFooter from "./OnboardingFooter";
 import ScanTutorial from "./ScanTutorial";
 import {
   ONBOARDING_CARD_CLASS,
@@ -116,8 +117,9 @@ export default function StepAccounts({
   }
 
   return (
-    <section className="space-y-4">
-      <div className={`${ONBOARDING_CARD_CLASS} space-y-2`}>
+    <section className="flex flex-1 flex-col">
+      <div className="flex-1 space-y-4 pb-4">
+        <div className={`${ONBOARDING_CARD_CLASS} space-y-2`}>
         <div className="flex items-center gap-2">
           <Building2
             className="h-5 w-5 shrink-0 text-blue-500"
@@ -474,8 +476,9 @@ export default function StepAccounts({
           </div>
         );
       })}
+      </div>
 
-      <div className="flex items-center gap-2 pt-1">
+      <OnboardingFooter>
         <button
           type="button"
           disabled={saving}
@@ -503,7 +506,7 @@ export default function StepAccounts({
         >
           {saving ? t("saving") : t("continue")}
         </button>
-      </div>
+      </OnboardingFooter>
     </section>
   );
 }
