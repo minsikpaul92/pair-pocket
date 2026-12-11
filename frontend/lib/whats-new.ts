@@ -9,6 +9,7 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  { id: "scanNoKeyProgress", version: "0.54.0", date: "2026-12-11" },
   { id: "darkKeepsOnLanguageSwitch", version: "0.53.3", date: "2026-12-11" },
   { id: "scanNoNote", version: "0.53.2", date: "2026-12-10" },
   { id: "glassBarsFix", version: "0.53.1", date: "2026-12-10" },

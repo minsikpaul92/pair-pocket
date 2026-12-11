@@ -416,7 +416,6 @@ def test_export_json_contains_only_callers_data_and_strips_secrets(env):
     assert "google_tokens" not in data["profile"]
     assert data["settings"]["merchants"] == ["alice-cafe"]
     assert "gemini_api_key" not in data["settings"]
-    assert data["settings"]["has_gemini_key"] is True
     assert data["shared_group"]["id"] == group_id
 
     # Caller owns 1 personal + 1 active shared doc per ledger collection; never Bob's, Carol's, or archived.

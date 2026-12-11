@@ -145,9 +145,7 @@ def _serialize_settings(doc: dict[str, Any] | None) -> dict[str, Any] | None:
     if not doc:
         return None
     sanitized = {k: v for k, v in doc.items() if k != "gemini_api_key"}
-    serialized = _serialize_value(sanitized)
-    serialized["has_gemini_key"] = bool(str(doc.get("gemini_api_key") or "").strip())
-    return serialized
+    return _serialize_value(sanitized)
 
 
 def _serialize_invitation(doc: dict[str, Any]) -> dict[str, Any]:

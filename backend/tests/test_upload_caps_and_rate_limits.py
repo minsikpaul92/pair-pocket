@@ -70,7 +70,7 @@ def env(monkeypatch):
         )
     ).inserted_id
 
-    # Stub AI services so endpoint tests never call Gemini or hit the network.
+    # Stub AI services so endpoint tests never call the AI or hit the network.
     async def fake_parse_batches(db_, user_id, prepared, **kwargs):
         return [
             {"file_name": name, "result": {"merchant": "Shop", "amount": 10.0}}

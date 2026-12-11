@@ -144,11 +144,6 @@ export default function OnboardingScreenshotScan({
     if (busy || disabled || queue.length === 0) return;
     setError(null);
 
-    if (!hasApiKey) {
-      setError(t("aiNeedKey"));
-      return;
-    }
-
     const files = queue.map((q) => q.file);
     setBusy(true);
     setStatus(t("aiResizing", { count: files.length }));

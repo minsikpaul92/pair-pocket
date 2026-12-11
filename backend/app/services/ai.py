@@ -1,6 +1,5 @@
 import asyncio
 import base64
-import json
 import logging
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -13,111 +12,15 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.config import get_settings
 from app.core.crypto import decrypt_secret, encrypt_secret, is_encrypted
-from app.services.receipt_nebius import MODEL as NEBIUS_MODEL, scan_receipt
+from app.services.receipt_nebius import MODEL as NEBIUS_MODEL, pdf_pages, scan_images, scan_receipt
 
 logger = logging.getLogger(__name__)
-
-PRIMARY_MODEL = "gemini-3.5-flash-lite"
-FALLBACK_MODELS = (
-    "gemini-3.8-flash",
-    "gemini-3.1-flash-lite",
-)
-MODEL_CHAIN = (PRIMARY_MODEL, *FALLBACK_MODELS)
 
 # Shared by Smart Import multi-file and onboarding screenshot batches.
 IMAGE_BATCH_SIZE = 3
 BATCH_DELAY_SECONDS = 1.0
 
-# Short cooldown when Retry-After is missing but the error looks like a minute window.
-DEFAULT_MINUTE_BACKOFF_SECONDS = 60
-
-PACIFIC = ZoneInfo("America/Los_Angeles")
-
 T = TypeVar("T")
-
-
-async def get_user_gemini_api_key(db: AsyncIOMotorDatabase, owner_id: str) -> str | None:
-    """Return the user's Gemini API key, decrypting at rest ciphertext when needed."""
-    doc = await db["user_settings"].find_one({"owner_id": owner_id})
-    if not doc:
-        return None
-
-    stored = doc.get("gemini_api_key")
-    if not stored or not str(stored).strip():
-        return None
-
-    stored = str(stored).strip()
-    try:
-        plaintext = decrypt_secret(stored).strip()
-    except ValueError:
-        return None
-
-    if not plaintext:
-        return None
-
-    # Lazy-migrate legacy plaintext keys to encrypted storage.
-    if not is_encrypted(stored):
-        try:
-            await db["user_settings"].update_one(
-                {"owner_id": owner_id},
-                {"$set": {"gemini_api_key": encrypt_secret(plaintext)}},
-            )
-        except RuntimeError:
-            # Missing encryption key in misconfigured env; still return plaintext.
-            pass
-
-    return plaintext
-
-
-async def resolve_gemini_api_key_chain(
-    db: AsyncIOMotorDatabase,
-    owner_id: str,
-) -> list[dict[str, str]]:
-    """Ordered Gemini keys for a request.
-
-    - Own key first when present.
-    - Partner key when the user has no key (borrow while linked).
-    - Partner key as fallback when the *partner* enabled share_gemini_api_key
-      (they offered their key after the requester's free-tier models are exhausted).
-    """
-    from app.services.access import get_partner_owner_id
-
-    chain: list[dict[str, str]] = []
-    own_key = await get_user_gemini_api_key(db, owner_id)
-
-    if own_key:
-        chain.append(
-            {"api_key": own_key, "key_owner_id": owner_id, "source": "own"}
-        )
-
-    partner_id = await get_partner_owner_id(db, owner_id)
-    if not partner_id:
-        return chain
-
-    partner_key = await get_user_gemini_api_key(db, partner_id)
-    if not partner_key:
-        return chain
-
-    partner_doc = await db["user_settings"].find_one({"owner_id": partner_id}) or {}
-    partner_shares = bool(partner_doc.get("share_gemini_api_key"))
-
-    # No own key → borrow partner's. Own key + partner shares → fallback.
-    if not own_key or partner_shares:
-        chain.append(
-            {
-                "api_key": partner_key,
-                "key_owner_id": partner_id,
-                "source": "partner",
-            }
-        )
-    return chain
-
-
-async def has_effective_gemini_key(
-    db: AsyncIOMotorDatabase,
-    owner_id: str,
-) -> bool:
-    return bool(await resolve_gemini_api_key_chain(db, owner_id))
 
 
 def iter_batches(items: Sequence[T], size: int = IMAGE_BATCH_SIZE) -> Iterable[list[T]]:
@@ -126,182 +29,6 @@ def iter_batches(items: Sequence[T], size: int = IMAGE_BATCH_SIZE) -> Iterable[l
         raise ValueError("batch size must be >= 1")
     for i in range(0, len(items), size):
         yield list(items[i : i + size])
-
-
-def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def _next_midnight_pacific() -> datetime:
-    now_pt = datetime.now(PACIFIC)
-    tomorrow = (now_pt + timedelta(days=1)).date()
-    return datetime(
-        tomorrow.year, tomorrow.month, tomorrow.day, tzinfo=PACIFIC
-    ).astimezone(timezone.utc)
-
-
-def _parse_iso(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    try:
-        dt = datetime.fromisoformat(value)
-    except ValueError:
-        return None
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
-
-
-def _parse_retry_after(resp: httpx.Response) -> datetime | None:
-    raw = resp.headers.get("retry-after")
-    if not raw:
-        return None
-    raw = raw.strip()
-    if raw.isdigit():
-        return _utc_now() + timedelta(seconds=int(raw))
-    try:
-        return parsedate_to_datetime(raw).astimezone(timezone.utc)
-    except (TypeError, ValueError, IndexError):
-        return None
-
-
-def _looks_like_daily_quota(message: str) -> bool:
-    m = message.lower()
-    needles = (
-        "per day",
-        "daily",
-        "rpd",
-        "quota exceeded",
-        "generate_requests_per_model_per_day",
-        "exceeded your current quota",
-    )
-    return any(n in m for n in needles)
-
-
-def _looks_like_minute_quota(message: str) -> bool:
-    m = message.lower()
-    needles = (
-        "per minute",
-        "rpm",
-        "rate limit",
-        "resource_exhausted",
-        "generate_requests_per_model_per_minute",
-    )
-    return any(n in m for n in needles)
-
-
-def _is_quota_status(status_code: int, message: str) -> bool:
-    if status_code == 429:
-        return True
-    m = message.lower()
-    return "resource_exhausted" in m or "quota" in m
-
-
-def compute_resume_at(resp: httpx.Response | None, error_message: str) -> datetime:
-    """
-    Prefer Retry-After. Otherwise infer daily vs minute window from the error text.
-    Does not hard-code RPM/RPD integers.
-    """
-    if resp is not None:
-        header_resume = _parse_retry_after(resp)
-        if header_resume is not None:
-            return header_resume
-
-    if _looks_like_daily_quota(error_message) and not _looks_like_minute_quota(error_message):
-        return _next_midnight_pacific()
-
-    if _looks_like_minute_quota(error_message):
-        return _utc_now() + timedelta(seconds=DEFAULT_MINUTE_BACKOFF_SECONDS)
-
-    # Ambiguous 429: short backoff is safer than probing every request until PT midnight.
-    return _utc_now() + timedelta(seconds=DEFAULT_MINUTE_BACKOFF_SECONDS)
-
-
-async def _load_model_state(db: AsyncIOMotorDatabase, owner_id: str) -> dict[str, Any]:
-    doc = await db["user_settings"].find_one(
-        {"owner_id": owner_id}, {"gemini_model_state": 1}
-    )
-    state = (doc or {}).get("gemini_model_state") or {}
-    return state if isinstance(state, dict) else {}
-
-
-async def _save_model_state(
-    db: AsyncIOMotorDatabase, owner_id: str, state: dict[str, Any] | None
-) -> None:
-    if state is None:
-        await db["user_settings"].update_one(
-            {"owner_id": owner_id},
-            {"$unset": {"gemini_model_state": ""}},
-            upsert=True,
-        )
-        return
-    await db["user_settings"].update_one(
-        {"owner_id": owner_id},
-        {"$set": {"gemini_model_state": state}},
-        upsert=True,
-    )
-
-
-def build_model_chain(state: dict[str, Any]) -> tuple[list[str], dict[str, Any] | None]:
-    """
-    Return ordered models to try, plus optional skip_info when primary is cooled down.
-    Clears expired cooldown conceptually by returning the full chain (caller may clear DB).
-    """
-    now = _utc_now()
-    resume_at = _parse_iso(state.get("resume_at"))
-    cooldown_model = state.get("cooldown_model")
-
-    if (
-        resume_at
-        and cooldown_model == PRIMARY_MODEL
-        and now < resume_at
-    ):
-        skip_info = {
-            "skipped_model": PRIMARY_MODEL,
-            "fallback_model": FALLBACK_MODELS[0],
-            "resume_at": resume_at.isoformat(),
-            "reason": "free_tier_quota_cache",
-        }
-        return list(FALLBACK_MODELS), skip_info
-
-    return list(MODEL_CHAIN), None
-
-
-async def _mark_model_cooldown(
-    db: AsyncIOMotorDatabase,
-    owner_id: str,
-    model: str,
-    resume_at: datetime,
-) -> dict[str, Any]:
-    preferred = (
-        FALLBACK_MODELS[0] if model == PRIMARY_MODEL else model
-    )
-    state = {
-        "cooldown_model": model,
-        "preferred_model": preferred,
-        "resume_at": resume_at.astimezone(timezone.utc).isoformat(),
-        "updated_at": _utc_now().isoformat(),
-    }
-    await _save_model_state(db, owner_id, state)
-    return state
-
-
-async def _clear_cooldown_if_primary_ok(
-    db: AsyncIOMotorDatabase, owner_id: str, model: str, state: dict[str, Any]
-) -> None:
-    if model == PRIMARY_MODEL and state.get("cooldown_model") == PRIMARY_MODEL:
-        await _save_model_state(db, owner_id, None)
-
-
-def _extract_error_message(resp: httpx.Response) -> str:
-    error_text = resp.text
-    try:
-        err_json = resp.json()
-        if isinstance(err_json, dict) and "error" in err_json:
-            error_text = err_json["error"].get("message", error_text)
-    except Exception:
-        pass
-    return error_text
 
 
 def _receipt_prompt(flow_type: str = "expense") -> str:
@@ -507,31 +234,6 @@ def _receipt_response_schema() -> dict[str, Any]:
     }
 
 
-def _build_single_file_payload(
-    file_bytes: bytes, mime_type: str, *, flow_type: str = "expense"
-) -> dict[str, Any]:
-    base64_data = base64.b64encode(file_bytes).decode("utf-8")
-    return {
-        "contents": [
-            {
-                "parts": [
-                    {"text": _receipt_prompt(flow_type)},
-                    {
-                        "inlineData": {
-                            "mimeType": mime_type,
-                            "data": base64_data,
-                        }
-                    },
-                ]
-            }
-        ],
-        "generationConfig": {
-            "responseMimeType": "application/json",
-            "responseSchema": _receipt_response_schema(),
-        },
-    }
-
-
 def _items_only_prompt() -> str:
     return (
         "You are an expert receipt line-item parser for PairPocket.\n"
@@ -573,29 +275,53 @@ def _items_only_response_schema() -> dict[str, Any]:
     }
 
 
-def _build_single_file_payload_items(
-    file_bytes: bytes, mime_type: str
-) -> dict[str, Any]:
-    base64_data = base64.b64encode(file_bytes).decode("utf-8")
-    return {
-        "contents": [
-            {
-                "parts": [
-                    {"text": _items_only_prompt()},
-                    {
-                        "inlineData": {
-                            "mimeType": mime_type,
-                            "data": base64_data,
-                        }
-                    },
-                ]
-            }
-        ],
-        "generationConfig": {
-            "responseMimeType": "application/json",
-            "responseSchema": _items_only_response_schema(),
-        },
-    }
+# The model drops rows when it gets several pages at once (14 of 22 on a test statement with 3
+# pages, 21 of 22 with 1), so each page is its own call, a few at a time.
+PAGES_PER_CALL = 1
+CONCURRENT_CALLS = 3
+
+
+async def _scan_pages(
+    file_bytes: bytes, mime_type: str, prompt: str, schema: dict
+) -> AsyncIterator[dict[str, Any]]:
+    """Read a file a page at a time. Yields a progress event as each call finishes, then the
+    result with the lists the model returned for each page joined in page order."""
+    pages = (
+        await asyncio.to_thread(pdf_pages, file_bytes)
+        if mime_type == "application/pdf"
+        else [file_bytes]
+    )
+    groups = [pages[i : i + PAGES_PER_CALL] for i in range(0, len(pages), PAGES_PER_CALL)]
+    gate = asyncio.Semaphore(CONCURRENT_CALLS)
+
+    async def read(group: list[bytes]) -> dict:
+        async with gate:
+            return await scan_images(group, prompt, schema)
+
+    tasks = [asyncio.ensure_future(read(g)) for g in groups]
+    yield {"event": "progress", "done": 0, "total": len(groups)}
+    try:
+        for done, finished in enumerate(asyncio.as_completed(tasks), 1):
+            await finished
+            yield {"event": "progress", "done": done, "total": len(groups)}
+    finally:
+        for task in tasks:
+            task.cancel()
+    merged: dict[str, Any] = {}
+    for task in tasks:
+        for key, value in task.result().items():
+            if isinstance(value, list):
+                merged.setdefault(key, []).extend(value)
+            else:
+                merged[key] = merged.get(key) or value
+    yield {"event": "result", "result": merged}
+
+
+async def _final(events: AsyncIterator[dict[str, Any]]) -> dict[str, Any]:
+    async for event in events:
+        if event["event"] == "result":
+            return event["result"]
+    raise RuntimeError("scan produced no result")
 
 
 async def parse_receipt_items(
@@ -605,227 +331,74 @@ async def parse_receipt_items(
     mime_type: str,
     file_name: str = "file",
 ) -> list[dict[str, Any]]:
-    payload = _build_single_file_payload_items(file_bytes, mime_type)
-    api_key = await _get_user_gemini_key(db, owner_id)
-    async for event in generate_content_with_routing(db, owner_id, api_key, payload):
-        if event["event"] == "success":
-            res = event.get("result") or {}
-            raw_items = res.get("items", [])
-            cleaned = []
-            for it in raw_items:
-                name = str(it.get("name", "")).strip() if it.get("name") else ""
-                if not name:
-                    continue
-                tot = float(it.get("total_price") or 0)
-                qty = float(it.get("quantity") or 1)
-                u_price = float(it.get("unit_price") or (tot / qty if qty > 0 else tot))
-                cleaned.append({
-                    "name": name,
-                    "standardized_name": str(it.get("standardized_name") or name),
-                    "quantity": qty,
-                    "unit": it.get("unit") or None,
-                    "unit_price": u_price,
-                    "total_price": tot,
-                })
-            return cleaned
-    return []
+    try:
+        res = await _final(
+            _scan_pages(file_bytes, mime_type, _items_only_prompt(), _items_only_response_schema())
+        )
+    except Exception as e:
+        logger.warning("Nebius item scan failed: %s", e)
+        return []
+    cleaned = []
+    for it in res.get("items") or []:
+        name = str(it.get("name", "")).strip() if it.get("name") else ""
+        if not name:
+            continue
+        tot = float(it.get("total_price") or 0)
+        qty = float(it.get("quantity") or 1)
+        u_price = float(it.get("unit_price") or (tot / qty if qty > 0 else tot))
+        cleaned.append({
+            "name": name,
+            "standardized_name": str(it.get("standardized_name") or name),
+            "quantity": qty,
+            "unit": it.get("unit") or None,
+            "unit_price": u_price,
+            "total_price": tot,
+        })
+    return cleaned
 
 
-async def _generate_with_single_key(
-    db: AsyncIOMotorDatabase,
-    requester_id: str,
-    key_owner_id: str,
-    api_key: str,
-    payload: dict[str, Any],
-    *,
-    key_source: str,
-    retry_count: int = 0,
-    force_model: str | None = None,
-) -> AsyncIterator[dict[str, Any]]:
-    """Try the model chain with one API key. Cooldown state is keyed by key owner."""
-    state = await _load_model_state(db, key_owner_id)
-    models, skip_info = build_model_chain(state)
+def flag_possible_duplicates(result: dict) -> None:
+    """Mark a transaction that repeats an earlier one (same date, amount and merchant).
 
-    if force_model or retry_count >= 2:
-        target = force_model or "gemini-3.8-flash"
-        models = [target, *[m for m in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite") if m != target]]
-        skip_info = None
-
-    resume_at = _parse_iso(state.get("resume_at"))
-    if resume_at and _utc_now() >= resume_at and state.get("cooldown_model"):
-        await _save_model_state(db, key_owner_id, None)
-        state = {}
-        if not (force_model or retry_count >= 2):
-            models, skip_info = build_model_chain(state)
-
-    if skip_info:
-        yield {
-            "event": "quota_fallback",
-            "model": skip_info["skipped_model"],
-            "fallback_model": skip_info["fallback_model"],
-            "resume_at": skip_info["resume_at"],
-            "key_source": key_source,
-            "message": (
-                f"Free-tier limit for {skip_info['skipped_model']}; "
-                f"using {skip_info['fallback_model']} until {skip_info['resume_at']}."
-            ),
-        }
-
-    last_error: str | None = None
-    had_success = False
-
-    async with httpx.AsyncClient(timeout=45.0) as client:
-        for model in models:
-            yield {
-                "event": "trying",
-                "model": model,
-                "key_source": key_source,
-            }
-            url = (
-                "https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{model}:generateContent?key={api_key}"
-            )
-            try:
-                resp = await client.post(url, json=payload)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    text = data["candidates"][0]["content"]["parts"][0]["text"]
-                    parsed_json = json.loads(text)
-                    await _clear_cooldown_if_primary_ok(
-                        db, key_owner_id, model, state
-                    )
-                    logger.info(
-                        "gemini_success requester=%s key_owner=%s source=%s model=%s",
-                        requester_id,
-                        key_owner_id,
-                        key_source,
-                        model,
-                    )
-                    yield {
-                        "event": "success",
-                        "model": model,
-                        "result": parsed_json,
-                        "key_source": key_source,
-                    }
-                    had_success = True
-                    return
-
-                error_text = _extract_error_message(resp)
-                last_error = error_text
-                yield {
-                    "event": "failed",
-                    "model": model,
-                    "error": error_text,
-                    "status_code": resp.status_code,
-                    "key_source": key_source,
-                }
-
-                if _is_quota_status(resp.status_code, error_text):
-                    resume = compute_resume_at(resp, error_text)
-                    new_state = await _mark_model_cooldown(
-                        db, key_owner_id, model, resume
-                    )
-                    state = new_state
-                    idx = models.index(model)
-                    next_models = models[idx + 1 :]
-                    if next_models:
-                        yield {
-                            "event": "quota_fallback",
-                            "model": model,
-                            "fallback_model": next_models[0],
-                            "resume_at": new_state["resume_at"],
-                            "key_source": key_source,
-                            "message": (
-                                f"Quota/rate limit on {model}; "
-                                f"retrying with {next_models[0]}."
-                            ),
-                        }
-            except Exception as e:
-                last_error = str(e)
-                yield {
-                    "event": "failed",
-                    "model": model,
-                    "error": str(e),
-                    "key_source": key_source,
-                }
-
-    if not had_success:
-        yield {
-            "event": "key_exhausted",
-            "key_source": key_source,
-            "error": last_error or "All models failed for this key",
-        }
-
-
-async def generate_content_with_routing(
-    db: AsyncIOMotorDatabase,
-    owner_id: str,
-    api_key: str | None,
-    payload: dict[str, Any],
-    *,
-    retry_count: int = 0,
-    force_model: str | None = None,
-) -> AsyncIterator[dict[str, Any]]:
+    Nothing is removed: two real purchases at the same place look identical, so the user decides.
     """
-    Quota-aware Gemini router with optional partner-key fallback.
-    Yields trying / failed / quota_fallback / success / error style events.
-    """
-    chain = await resolve_gemini_api_key_chain(db, owner_id)
-    if api_key and not chain:
-        chain = [
-            {"api_key": api_key, "key_owner_id": owner_id, "source": "own"}
-        ]
-    elif api_key and chain and chain[0]["api_key"] != api_key:
-        # Prefer explicitly provided key first (legacy callers).
-        chain = [
-            {"api_key": api_key, "key_owner_id": owner_id, "source": "own"},
-            *[c for c in chain if c["api_key"] != api_key],
-        ]
+    seen: set[tuple] = set()
+    for tx in result.get("transactions") or []:
+        key = (tx.get("date"), _round_amount(tx.get("amount")), str(tx.get("merchant") or "").strip().lower())
+        if not key[0] or not key[1]:
+            continue
+        if key in seen:
+            tx["possible_duplicate"] = True
+        seen.add(key)
 
-    if not chain:
-        yield {
-            "event": "error",
-            "error": (
-                "Gemini API Key가 등록되어 있지 않습니다. "
-                "설정에서 키를 먼저 등록해 주세요."
-            ),
-        }
-        return
 
-    last_error: str | None = None
-    for index, entry in enumerate(chain):
-        if index > 0:
-            yield {
-                "event": "quota_fallback",
-                "model": PRIMARY_MODEL,
-                "fallback_model": PRIMARY_MODEL,
-                "key_source": entry["source"],
-                "message": (
-                    f"Switching to partner Gemini key after exhausting "
-                    f"{chain[index - 1]['source']} key free-tier models."
-                ),
-            }
-        async for event in _generate_with_single_key(
-            db,
-            owner_id,
-            entry["key_owner_id"],
-            entry["api_key"],
-            payload,
-            key_source=entry["source"],
-            retry_count=retry_count,
-            force_model=force_model,
-        ):
-            if event["event"] == "key_exhausted":
-                last_error = event.get("error", last_error)
-                continue
-            yield event
-            if event["event"] == "success":
-                return
+def _round_amount(value: Any) -> float | None:
+    try:
+        return round(float(value), 2)
+    except (TypeError, ValueError):
+        return None
 
-    yield {
-        "event": "error",
-        "error": f"All models failed. Last error: {last_error}",
-    }
+
+async def _scan_document(
+    file_bytes: bytes, mime_type: str, flow_type: str
+) -> AsyncIterator[dict[str, Any]]:
+    prompt, schema = _receipt_prompt(flow_type), _receipt_response_schema()
+    result = None
+    if mime_type != "application/pdf" and flow_type == "expense":
+        yield {"event": "progress", "done": 0, "total": 1}
+        try:
+            result = await scan_receipt(file_bytes, prompt, schema)
+        except Exception as e:
+            # A statement, several receipts, or a failed cross-check: read it once instead.
+            logger.info("Nebius two-read scan fell back to one read: %s", e)
+    if result is None:
+        async for event in _scan_pages(file_bytes, mime_type, prompt, schema):
+            if event["event"] == "result":
+                result = event["result"]
+            else:
+                yield event
+    flag_possible_duplicates(result)
+    yield {"event": "result", "result": result}
 
 
 async def parse_receipt_or_statement_stream(
@@ -836,62 +409,18 @@ async def parse_receipt_or_statement_stream(
     file_name: str,
     *,
     flow_type: str = "expense",
-    retry_count: int = 0,
-    force_model: str | None = None,
 ):
-    chain = await resolve_gemini_api_key_chain(db, owner_id)
-    api_key = chain[0]["api_key"] if chain else None
     log_id = ObjectId()
-
-    # Receipt photos go to Nebius (server key). PDFs, income slips, and a retry by someone
-    # with a Gemini key stay on Gemini, which is also the fallback when Nebius fails.
-    if (
-        get_settings().nebius_api_key.strip()
-        and mime_type.startswith("image/")
-        and flow_type == "expense"
-        and not force_model
-        and not (retry_count and api_key)
-    ):
-        # Sends the first progress event now, so the host does not cut off a slow answer.
-        yield {"event": "trying", "model": NEBIUS_MODEL}
-        try:
-            parsed_json = await scan_receipt(
-                file_bytes, _receipt_prompt(flow_type), _receipt_response_schema()
-            )
-        except Exception as e:
-            logger.warning("Nebius scan failed: %s", e)
-            if not api_key:
-                await db["ocr_logs"].insert_one(
-                    {
-                        "_id": log_id,
-                        "timestamp": datetime.utcnow(),
-                        "owner_id": owner_id,
-                        "file_name": file_name,
-                        "status": "failed",
-                        "error_message": str(e),
-                        "feedback": None,
-                    }
-                )
-                yield {"event": "error", "reason": "failed", "error": str(e), "log_id": str(log_id)}
-                return
-        else:
-            await db["ocr_logs"].insert_one(
-                {
-                    "_id": log_id,
-                    "timestamp": datetime.utcnow(),
-                    "owner_id": owner_id,
-                    "file_name": file_name,
-                    "status": "success",
-                    "model_used": NEBIUS_MODEL,
-                    "parsed_data": parsed_json,
-                    "feedback": None,
-                }
-            )
-            yield {"event": "success", "model": NEBIUS_MODEL, "result": parsed_json, "log_id": str(log_id)}
-            return
-
-    if not api_key:
-        err_msg = "Gemini API Key가 등록되어 있지 않습니다. 설정에서 키를 먼저 등록해 주세요."
+    # Sends the first progress event now, so the host does not cut off a slow answer.
+    yield {"event": "trying", "model": NEBIUS_MODEL}
+    try:
+        async for event in _scan_document(file_bytes, mime_type, flow_type):
+            if event["event"] == "result":
+                parsed_json = event["result"]
+            else:
+                yield event
+    except Exception as e:
+        logger.warning("Nebius scan failed: %s", e)
         await db["ocr_logs"].insert_one(
             {
                 "_id": log_id,
@@ -899,78 +428,25 @@ async def parse_receipt_or_statement_stream(
                 "owner_id": owner_id,
                 "file_name": file_name,
                 "status": "failed",
-                "error_message": err_msg,
+                "error_message": str(e),
                 "feedback": None,
             }
         )
-        yield {
-            "event": "error",
-            "reason": "no_key",
-            "error": err_msg,
-            "log_id": str(log_id),
-        }
+        yield {"event": "error", "reason": "failed", "error": str(e), "log_id": str(log_id)}
         return
-
-    payload = _build_single_file_payload(file_bytes, mime_type, flow_type=flow_type)
-    last_error: str | None = None
-    hit_quota = False
-
-    async for event in generate_content_with_routing(
-        db, owner_id, api_key, payload, retry_count=retry_count, force_model=force_model
-    ):
-        if event["event"] == "success":
-            model = event["model"]
-            parsed_json = event["result"]
-            await db["ocr_logs"].insert_one(
-                {
-                    "_id": log_id,
-                    "timestamp": datetime.utcnow(),
-                    "owner_id": owner_id,
-                    "file_name": file_name,
-                    "status": "success",
-                    "model_used": model,
-                    "parsed_data": parsed_json,
-                    "feedback": None,
-                }
-            )
-            yield {
-                "event": "success",
-                "model": model,
-                "result": parsed_json,
-                "log_id": str(log_id),
-            }
-            return
-
-        if event["event"] == "error":
-            last_error = event.get("error", last_error)
-            await db["ocr_logs"].insert_one(
-                {
-                    "_id": log_id,
-                    "timestamp": datetime.utcnow(),
-                    "owner_id": owner_id,
-                    "file_name": file_name,
-                    "status": "failed",
-                    "error_message": last_error,
-                    "feedback": None,
-                }
-            )
-            yield {
-                "event": "error",
-                # Lets the app say "too many requests" instead of a generic failure.
-                "reason": "quota" if hit_quota else "failed",
-                "error": last_error,
-                "log_id": str(log_id),
-            }
-            return
-
-        if event["event"] == "failed":
-            last_error = event.get("error", last_error)
-            if event.get("status_code") == 429:
-                hit_quota = True
-        elif event["event"] == "quota_fallback":
-            hit_quota = True
-
-        yield event
+    await db["ocr_logs"].insert_one(
+        {
+            "_id": log_id,
+            "timestamp": datetime.utcnow(),
+            "owner_id": owner_id,
+            "file_name": file_name,
+            "status": "success",
+            "model_used": NEBIUS_MODEL,
+            "parsed_data": parsed_json,
+            "feedback": None,
+        }
+    )
+    yield {"event": "success", "model": NEBIUS_MODEL, "result": parsed_json, "log_id": str(log_id)}
 
 
 async def parse_receipt_or_statement(
@@ -981,26 +457,15 @@ async def parse_receipt_or_statement(
     file_name: str = "file",
     *,
     flow_type: str = "expense",
-    retry_count: int = 0,
-    force_model: str | None = None,
 ) -> dict:
     """Consume the SSE stream to return the final successful result or raise an error."""
     last_error = "Unknown error"
     async for event in parse_receipt_or_statement_stream(
-        db,
-        owner_id,
-        file_bytes,
-        mime_type,
-        file_name,
-        flow_type=flow_type,
-        retry_count=retry_count,
-        force_model=force_model,
+        db, owner_id, file_bytes, mime_type, file_name, flow_type=flow_type
     ):
         if event["event"] == "success":
             return event["result"]
         if event["event"] == "error":
-            last_error = event.get("error", last_error)
-        elif event["event"] == "failed":
             last_error = event.get("error", last_error)
     raise Exception(last_error)
 
@@ -1013,8 +478,6 @@ async def parse_files_in_batches(
     batch_size: int = IMAGE_BATCH_SIZE,
     delay_seconds: float = BATCH_DELAY_SECONDS,
     flow_type: str = "expense",
-    retry_count: int = 0,
-    force_model: str | None = None,
 ) -> list[dict[str, Any]]:
     outcomes: list[dict[str, Any]] = []
     batches = list(iter_batches(list(files), batch_size))
@@ -1022,14 +485,7 @@ async def parse_files_in_batches(
         for file_bytes, mime_type, file_name in batch:
             try:
                 result = await parse_receipt_or_statement(
-                    db,
-                    owner_id,
-                    file_bytes,
-                    mime_type,
-                    file_name,
-                    flow_type=flow_type,
-                    retry_count=retry_count,
-                    force_model=force_model,
+                    db, owner_id, file_bytes, mime_type, file_name, flow_type=flow_type
                 )
                 outcomes.append({"file_name": file_name, "result": result})
             except Exception as e:
@@ -1218,50 +674,6 @@ def _onboarding_schema(step: str) -> dict[str, Any]:
     }
 
 
-def _build_onboarding_batch_payload(
-    step: str, images: Sequence[tuple[bytes, str]]
-) -> dict[str, Any]:
-    parts: list[dict[str, Any]] = [{"text": _onboarding_prompt(step)}]
-    for file_bytes, mime_type in images:
-        parts.append(
-            {
-                "inlineData": {
-                    "mimeType": mime_type,
-                    "data": base64.b64encode(file_bytes).decode("utf-8"),
-                }
-            }
-        )
-    return {
-        "contents": [{"parts": parts}],
-        "generationConfig": {
-            "responseMimeType": "application/json",
-            "responseSchema": _onboarding_schema(step),
-        },
-    }
-
-
-async def _generate_json_result(
-    db: AsyncIOMotorDatabase,
-    owner_id: str,
-    api_key: str,
-    payload: dict[str, Any],
-) -> tuple[dict[str, Any], str, list[str]]:
-    notes: list[str] = []
-    last_error = "Unknown error"
-    async for event in generate_content_with_routing(db, owner_id, api_key, payload):
-        if event["event"] == "quota_fallback":
-            msg = event.get("message")
-            if msg:
-                notes.append(str(msg))
-        elif event["event"] == "success":
-            return event["result"], str(event["model"]), notes
-        elif event["event"] == "error":
-            last_error = event.get("error", last_error)
-        elif event["event"] == "failed":
-            last_error = event.get("error", last_error)
-    raise Exception(last_error)
-
-
 def _empty_onboarding_data(step: str) -> dict[str, Any]:
     if step == "assets":
         return {"accounts": []}
@@ -1326,20 +738,8 @@ async def parse_onboarding_screenshots_stream(
     if not files:
         yield {"event": "error", "error": "No images provided"}
         return
-    try:
-        chain = await resolve_gemini_api_key_chain(db, owner_id)
-        api_key = chain[0]["api_key"] if chain else None
-    except Exception as e:
-        yield {"event": "error", "error": str(e)}
-        return
-    if not api_key:
-        yield {
-            "event": "error",
-            "error": (
-                "Gemini API Key가 등록되어 있지 않습니다. "
-                "설정에서 키를 먼저 등록해 주세요."
-            ),
-        }
+    if not get_settings().nebius_api_key.strip():
+        yield {"event": "error", "error": "Screenshot scan is not available right now."}
         return
 
     merged = _empty_onboarding_data(step)
@@ -1355,60 +755,33 @@ async def parse_onboarding_screenshots_stream(
     }
 
     for batch_index, batch in enumerate(batches):
-        payload = _build_onboarding_batch_payload(
-            step, [(file_bytes, mime) for file_bytes, mime, _ in batch]
-        )
         names = ", ".join(name for _, _, name in batch)
-        last_error = "Unknown error"
         try:
-            async for event in generate_content_with_routing(
-                db, owner_id, api_key, payload
-            ):
-                if event["event"] == "trying":
-                    yield {
-                        "event": "trying",
-                        "model": event.get("model"),
-                        "count": len(files),
-                        "batch": batch_index + 1,
-                        "batch_count": len(batches),
-                    }
-                elif event["event"] == "quota_fallback":
-                    msg = event.get("message")
-                    if msg:
-                        notes.append(str(msg))
-                    yield {
-                        "event": "quota_fallback",
-                        "model": event.get("model"),
-                        "fallback_model": event.get("fallback_model"),
-                        "message": msg,
-                        "count": len(files),
-                    }
-                elif event["event"] == "success":
-                    model = str(event["model"])
-                    models_used.append(model)
-                    result = event["result"]
-                    if isinstance(result, dict):
-                        _merge_onboarding_batch(step, merged, result)
-                    yield {
-                        "event": "batch_done",
-                        "model": model,
-                        "batch": batch_index + 1,
-                        "batch_count": len(batches),
-                    }
-                    logger.info(
-                        "onboarding_parse_ok owner=%s step=%s batch=%s model=%s files=%s",
-                        owner_id,
-                        step,
-                        batch_index + 1,
-                        model,
-                        names,
-                    )
-                    last_error = ""
-                    break
-                elif event["event"] in ("failed", "error"):
-                    last_error = str(event.get("error") or last_error)
-            if last_error:
-                raise Exception(last_error)
+            yield {
+                "event": "trying",
+                "model": NEBIUS_MODEL,
+                "count": len(files),
+                "batch": batch_index + 1,
+                "batch_count": len(batches),
+            }
+            result = await scan_images(
+                [file_bytes for file_bytes, _, _ in batch],
+                _onboarding_prompt(step),
+                _onboarding_schema(step),
+            )
+            models_used.append(NEBIUS_MODEL)
+            if isinstance(result, dict):
+                _merge_onboarding_batch(step, merged, result)
+            yield {
+                "event": "batch_done",
+                "model": NEBIUS_MODEL,
+                "batch": batch_index + 1,
+                "batch_count": len(batches),
+            }
+            logger.info(
+                "onboarding_parse_ok owner=%s step=%s batch=%s model=%s files=%s",
+                owner_id, step, batch_index + 1, NEBIUS_MODEL, names,
+            )
         except Exception as e:
             errors.append(f"Batch {batch_index + 1} ({names}): {e}")
             logger.warning(
