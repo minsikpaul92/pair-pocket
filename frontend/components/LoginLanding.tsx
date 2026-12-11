@@ -1,6 +1,16 @@
 "use client";
 
-import { HandCoins, Users, Wallet } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  ChevronDown,
+  Globe,
+  ReceiptText,
+  ScanLine,
+  User,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -33,10 +43,12 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 
 const VALUE_CARDS = [
-  { key: "valueShared", Icon: Wallet },
+  { key: "valueScan", Icon: ScanLine },
   { key: "valuePartner", Icon: Users },
-  { key: "valueSettle", Icon: HandCoins },
+  { key: "valueCurrency", Icon: Globe },
 ] as const;
+
+type ValueKey = (typeof VALUE_CARDS)[number]["key"];
 
 export default function LoginLanding() {
   const t = useTranslations("auth");
@@ -45,6 +57,7 @@ export default function LoginLanding() {
   const locale = useLocale();
   const [starting, setStarting] = useState(false);
   const [guestError, setGuestError] = useState<string | null>(null);
+  const [openKey, setOpenKey] = useState<ValueKey | null>(null);
 
   async function handleGuest() {
     setStarting(true);
@@ -59,9 +72,9 @@ export default function LoginLanding() {
   }
 
   return (
-    <main className="min-h-dvh bg-gray-50 dark:bg-black">
-      <header className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200/50 dark:border-gray-800/50 sticky top-0 z-50 pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto max-w-2xl px-5 py-4 flex items-center gap-2">
+    <main className="flex min-h-dvh flex-col bg-gray-50 dark:bg-black">
+      <header className="sticky top-0 z-50 border-b border-gray-200/50 bg-white/80 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-gray-800/50 dark:bg-gray-900/80">
+        <div className="mx-auto flex max-w-md items-center gap-2 px-5 py-3">
           <Wallet className="h-6 w-6 text-blue-500" />
           <span className="text-lg font-semibold tracking-tight">
             {tCommon("appName")}
@@ -72,73 +85,291 @@ export default function LoginLanding() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-2xl px-5 py-8">
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-          {t("tagline")}
-        </h1>
-        <p className="mt-2 text-base text-gray-700 dark:text-gray-300">
-          {t("description")}
-        </p>
-
-        <a
-          href={loginUrl}
-          className="mt-8 w-full flex items-center justify-center gap-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#131314] px-4 py-3 text-sm font-medium text-gray-700 dark:text-gray-200 shadow-xs transition-colors hover:bg-gray-50 dark:hover:bg-gray-900 active:bg-gray-100 dark:active:bg-gray-800"
-        >
-          <GoogleIcon className="h-5 w-5" />
-          {t("loginWithGoogle")}
-        </a>
-        <button
-          type="button"
-          onClick={handleGuest}
-          disabled={starting}
-          className="mt-3 w-full rounded-xl bg-blue-500 px-4 py-3 text-sm font-semibold text-white whitespace-nowrap transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:opacity-60"
-        >
-          {starting ? t("guest.starting") : t("guest.start")}
-        </button>
-        <p className="mt-2 text-center text-xs text-gray-600 dark:text-gray-400">
-          {t.rich("guest.note", {
-            terms: (chunks) => (
-              <Link href="/terms" className="underline">
-                {chunks}
-              </Link>
-            ),
-            privacy: (chunks) => (
-              <Link href="/privacy" className="underline">
-                {chunks}
-              </Link>
-            ),
-          })}
-        </p>
-        {guestError && (
-          <p className="mt-2 text-center text-sm text-red-500" role="alert">
-            {guestError}
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-5 pb-[max(env(safe-area-inset-bottom),1rem)]">
+        <div>
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight text-gray-900 dark:text-white">
+            {t("tagline")}
+          </h1>
+          <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
+            {t("description")}
           </p>
-        )}
-        <p className="mt-3 text-center text-sm text-gray-600 dark:text-gray-400">
-          {t("setupNote")}
-        </p>
+        </div>
 
-        <ul className="mt-8 grid gap-3">
-          {VALUE_CARDS.map(({ key, Icon }) => (
-            <li
-              key={key}
-              className="flex items-start gap-3 rounded-2xl bg-white dark:bg-gray-800 p-4 shadow-xs"
-            >
-              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-blue-500" aria-hidden="true" />
-              <div className="min-w-0">
-                <h2 className="text-base font-semibold text-gray-900 dark:text-white">
-                  {t(`${key}Title`)}
-                </h2>
-                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                  {t(`${key}Body`)}
-                </p>
-              </div>
-            </li>
-          ))}
+        <ul className="mt-4 divide-y divide-gray-100 rounded-2xl border border-gray-200/70 bg-white shadow-xs dark:divide-white/8 dark:border-white/[0.1] dark:bg-gray-900/60">
+          {VALUE_CARDS.map(({ key, Icon }) => {
+            const isOpen = openKey === key;
+            return (
+              <li key={key}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenKey(isOpen ? null : key)}
+                  className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors active:bg-gray-50 dark:active:bg-white/[0.03]"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-500 dark:bg-blue-500/15 dark:text-blue-400">
+                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
+                      {t(`${key}Title`)}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                      {t(`${key}Body`)}
+                    </p>
+                  </div>
+                  <ChevronDown
+                    className={`ml-auto h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200 ${
+                      isOpen ? "rotate-180 text-blue-500" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <div
+                  aria-hidden="true"
+                  className={`grid transition-[grid-template-rows] duration-200 ease-out ${
+                    isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <div className={`px-4 pb-3.5 ${isOpen ? "landing-demo-active" : ""}`}>
+                      <div className="h-[156px] rounded-xl border border-gray-200/70 bg-gray-50/90 p-3 dark:border-white/10 dark:bg-white/[0.04]">
+                        {key === "valueScan" && (
+                          <div className="grid h-full grid-cols-[1fr_auto_1.15fr] items-stretch gap-2">
+                            <div className="relative flex flex-col justify-between overflow-hidden rounded-lg border border-gray-200/80 bg-white px-2.5 py-2 dark:border-white/10 dark:bg-gray-900">
+                              <div className="flex items-center gap-1 border-b border-dashed border-gray-200 pb-1 text-[10px] font-bold tracking-wider text-gray-500 dark:border-white/10 dark:text-gray-400">
+                                <ReceiptText className="h-3 w-3 shrink-0" />
+                                <span>{t("demo.receiptTitle")}</span>
+                              </div>
+                              <div className="space-y-1 py-1 text-[11px] text-gray-600 dark:text-gray-300">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="truncate">{t("demo.receiptItem")}</span>
+                                  <span className="shrink-0 tabular-nums">$5.50</span>
+                                </div>
+                                <div className="flex items-center justify-between gap-1 text-[10px] text-gray-400 dark:text-gray-500">
+                                  <span className="truncate">{t("demo.receiptTax")}</span>
+                                  <span className="shrink-0 tabular-nums">$1.00</span>
+                                </div>
+                              </div>
+                              <div className="flex items-center justify-between gap-1 border-t border-dashed border-gray-200 pt-1 text-xs font-bold text-gray-900 dark:border-white/10 dark:text-white">
+                                <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
+                                  {t("demo.receiptTotal")}
+                                </span>
+                                <span className="tabular-nums">$6.50</span>
+                              </div>
+                              <div className="landing-scan-beam pointer-events-none absolute inset-x-0 h-6 bg-linear-to-b from-transparent to-blue-500/45" />
+                            </div>
+                            <ArrowRight className="landing-scan-arrow h-4 w-4 shrink-0 self-center text-blue-500" />
+                            <div className="flex flex-col justify-between rounded-lg border border-blue-200/70 bg-white px-2.5 py-2 dark:border-blue-400/25 dark:bg-gray-900">
+                              <div className="landing-scan-f1 flex items-center justify-between gap-1.5">
+                                <span className="text-[10px] text-gray-400 dark:text-gray-500">
+                                  {t("demo.fieldCategory")}
+                                </span>
+                                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
+                                  {t("demo.scanCategory")}
+                                </span>
+                              </div>
+                              <div className="landing-scan-f2 flex items-center justify-between gap-1.5">
+                                <span className="text-[10px] text-gray-400 dark:text-gray-500">
+                                  {t("demo.fieldSubCategory")}
+                                </span>
+                                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-700 dark:bg-white/10 dark:text-gray-200">
+                                  {t("demo.scanSubCategory")}
+                                </span>
+                              </div>
+                              <div className="landing-scan-f3 space-y-0.5 border-t border-gray-100 pt-1.5 dark:border-white/8">
+                                <div className="flex items-center justify-between gap-1.5">
+                                  <span className="text-[10px] text-gray-400 dark:text-gray-500">
+                                    {t("demo.fieldMerchant")}
+                                  </span>
+                                  <span className="truncate text-[11px] font-semibold text-gray-800 dark:text-gray-100">
+                                    {t("demo.scanMerchant")}
+                                  </span>
+                                </div>
+                                <p className="text-right text-xs font-bold tabular-nums text-gray-900 dark:text-white">
+                                  -$6.50
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {key === "valuePartner" && (
+                          <div className="flex h-full flex-col gap-2.5">
+                            <div className="relative grid w-32 grid-cols-2 rounded-lg bg-gray-200/75 p-0.5 text-[11px] font-semibold dark:bg-white/10">
+                              <span className="landing-partner-pill pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-white shadow-xs dark:bg-gray-800" />
+                              <span className="relative z-10 py-0.5 text-center text-gray-700 dark:text-gray-200">
+                                {t("demo.partnerPersonal")}
+                              </span>
+                              <span className="relative z-10 py-0.5 text-center text-blue-600 dark:text-blue-400">
+                                {t("demo.partnerShared")}
+                              </span>
+                            </div>
+                            <div className="relative grid flex-1 items-center">
+                              <div className="landing-partner-personal col-start-1 row-start-1 flex flex-col gap-2">
+                                <div className="landing-partner-p1 flex items-center justify-between gap-2 rounded-lg border border-gray-200/80 bg-white px-3 py-2 dark:border-white/10 dark:bg-gray-900">
+                                  <span className="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-100">
+                                    <User className="h-3.5 w-3.5 text-gray-400" />
+                                    {t("demo.personalItem1")}
+                                  </span>
+                                  <span className="text-xs font-bold tabular-nums text-gray-900 dark:text-white">
+                                    -$14.50
+                                  </span>
+                                </div>
+                                <div className="landing-partner-p2 flex items-center justify-between gap-2 rounded-lg border border-gray-200/80 bg-white px-3 py-2 dark:border-white/10 dark:bg-gray-900">
+                                  <span className="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-100">
+                                    <User className="h-3.5 w-3.5 text-gray-400" />
+                                    {t("demo.personalItem2")}
+                                  </span>
+                                  <span className="text-xs font-bold tabular-nums text-gray-900 dark:text-white">
+                                    -$5.50
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="landing-partner-shared col-start-1 row-start-1 flex flex-col gap-2">
+                                <div className="landing-partner-s1 flex items-center justify-between gap-2 rounded-lg border border-blue-200/70 bg-white px-3 py-2 dark:border-blue-400/25 dark:bg-gray-900">
+                                  <span className="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-100">
+                                    <Users className="h-3.5 w-3.5 text-blue-500" />
+                                    {t("demo.sharedItem1")}
+                                  </span>
+                                  <span className="text-xs font-bold tabular-nums text-gray-900 dark:text-white">
+                                    -$1,800.00
+                                  </span>
+                                </div>
+                                <div className="landing-partner-s2 flex items-center justify-between gap-2 rounded-lg border border-blue-200/70 bg-white px-3 py-2 dark:border-blue-400/25 dark:bg-gray-900">
+                                  <span className="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-100">
+                                    <Users className="h-3.5 w-3.5 text-blue-500" />
+                                    {t("demo.sharedItem2")}
+                                  </span>
+                                  <span className="text-xs font-bold tabular-nums text-gray-900 dark:text-white">
+                                    -$124.00
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {key === "valueCurrency" && (
+                          <div className="flex h-full flex-col gap-2.5">
+                            <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+                              <span className="landing-cur-chip-ca rounded-full px-2.5 py-0.5">
+                                CAD
+                              </span>
+                              <span className="landing-cur-chip-kr rounded-full px-2.5 py-0.5">
+                                KRW
+                              </span>
+                              <span className="landing-cur-chip-all rounded-full px-2.5 py-0.5">
+                                {t("demo.currencyAll")}
+                              </span>
+                            </div>
+                            <div className="relative grid flex-1 items-stretch">
+                              <div className="landing-cur-panel-ca col-start-1 row-start-1 flex flex-col justify-between rounded-lg border border-gray-200/80 bg-white p-3 dark:border-white/10 dark:bg-gray-900">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                                    {t("demo.currencyCanada")}
+                                  </span>
+                                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                                    CAD
+                                  </span>
+                                </div>
+                                <p className="text-xl font-bold tabular-nums text-gray-900 dark:text-white">
+                                  $1,250.00
+                                </p>
+                              </div>
+
+                              <div className="landing-cur-panel-kr col-start-1 row-start-1 flex flex-col justify-between rounded-lg border border-gray-200/80 bg-white p-3 dark:border-white/10 dark:bg-gray-900">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                                    {t("demo.currencyKorea")}
+                                  </span>
+                                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                                    KRW
+                                  </span>
+                                </div>
+                                <p className="text-xl font-bold tabular-nums text-gray-900 dark:text-white">
+                                  ₩1,000,000
+                                </p>
+                              </div>
+
+                              <div className="landing-cur-panel-all col-start-1 row-start-1 flex flex-col justify-between rounded-lg border border-blue-200/70 bg-white px-3 py-2.5 dark:border-blue-400/25 dark:bg-gray-900">
+                                <div className="flex items-center justify-between gap-2 text-[11px]">
+                                  <span className="flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400">
+                                    <ArrowLeftRight className="h-3 w-3" />
+                                    {t("demo.currencyCombined")}
+                                  </span>
+                                  <span className="truncate text-[10px] tabular-nums text-gray-400 dark:text-gray-500">
+                                    1 CAD = ₩925
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                  <div className="rounded-md bg-gray-50 px-2.5 py-1.5 dark:bg-white/[0.04]">
+                                    <span className="block text-[10px] text-gray-400 dark:text-gray-500">
+                                      {t("demo.currencyInCad")}
+                                    </span>
+                                    <span className="text-sm font-bold tabular-nums text-gray-900 dark:text-white">
+                                      $2,331.08
+                                    </span>
+                                  </div>
+                                  <div className="rounded-md bg-gray-50 px-2.5 py-1.5 dark:bg-white/[0.04]">
+                                    <span className="block text-[10px] text-gray-400 dark:text-gray-500">
+                                      {t("demo.currencyInKrw")}
+                                    </span>
+                                    <span className="text-sm font-bold tabular-nums text-gray-900 dark:text-white">
+                                      ₩2,156,250
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
         </ul>
 
-        <p className="mt-6 text-xs text-gray-500 dark:text-gray-400">{t("currencyNote")}</p>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t("googleNote")}</p>
+        <div className="mt-auto pt-4">
+          <a
+            href={loginUrl}
+            className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-xs transition-colors hover:bg-gray-50 active:bg-gray-100 dark:border-gray-700 dark:bg-[#131314] dark:text-gray-200 dark:hover:bg-gray-900 dark:active:bg-gray-800"
+          >
+            <GoogleIcon className="h-5 w-5" />
+            {t("loginWithGoogle")}
+          </a>
+          <button
+            type="button"
+            onClick={handleGuest}
+            disabled={starting}
+            className="mt-2.5 min-h-12 w-full rounded-xl bg-blue-500 px-4 py-3 text-sm font-semibold text-white whitespace-nowrap transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:opacity-60"
+          >
+            {starting ? t("guest.starting") : t("guest.start")}
+          </button>
+          {guestError && (
+            <p className="mt-2 text-center text-sm text-red-500" role="alert">
+              {guestError}
+            </p>
+          )}
+          <p className="mt-3 text-center text-[11px] text-gray-400 dark:text-gray-500">
+            {t.rich("guest.note", {
+              terms: (chunks) => (
+                <Link href="/terms" className="underline">
+                  {chunks}
+                </Link>
+              ),
+              privacy: (chunks) => (
+                <Link href="/privacy" className="underline">
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </p>
+        </div>
       </div>
     </main>
   );

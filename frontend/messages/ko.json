@@ -84,8 +84,8 @@
     "koreaLedgerShort": "한국"
   },
   "auth": {
-    "tagline": "둘이 함께, 또 각자 쓰는 가계부",
-    "description": "공용 주머니와 개인 주머니를 한 앱에서 관리하고, 정산까지 한 번에 해요.",
+    "tagline": "간단하지만 완벽한 가계부",
+    "description": "개인과 공용 가계부를 한 곳에서 관리하세요.",
     "loginWithGoogle": "Google 계정으로 로그인",
     "processing": "로그인 처리 중...",
     "failed": "로그인에 실패했습니다. 다시 시도해 주세요.",
@@ -121,15 +121,12 @@
       "passwordFirst": "먼저 비밀번호를 입력해 주세요.",
       "accountFirst": "먼저 계정 카드를 선택해 주세요."
     },
-    "valueSharedTitle": "공용·개인 주머니",
-    "valueSharedBody": "함께 쓰는 돈과 나만의 돈을 나눠서 기록하고, 탭 한 번으로 오갈 수 있어요.",
-    "valuePartnerTitle": "파트너 초대",
-    "valuePartnerBody": "초대 링크로 파트너와 연결해요. 가입할 때 안 해도 괜찮아요.",
-    "valueSettleTitle": "간편한 정산",
-    "valueSettleBody": "누가 얼마를 냈는지 보고, 정산할 금액을 바로 확인해요.",
-    "setupNote": "설정은 약 3분이면 돼요. 첫 화면 이후는 모두 건너뛸 수 있어요.",
-    "googleNote": "Google은 이름, 이메일, 프로필 사진으로 본인 확인만 해요.",
-    "currencyNote": "원화(KRW)와 캐나다 달러(CAD)를 함께 쓸 수 있어요.",
+    "valueScanTitle": "AI 영수증 스캔",
+    "valueScanBody": "영수증이나 화면 캡처로 간편하게 등록",
+    "valuePartnerTitle": "파트너와 공용 가계부",
+    "valuePartnerBody": "초대 한 번으로 함께 기록",
+    "valueCurrencyTitle": "다국가 · 다통화 관리",
+    "valueCurrencyBody": "여러 나라의 통화를 한 가계부에서 관리",
     "consent": {
       "title": "시작하기 전에",
       "body": "PairPocket을 쓰려면 이용약관과 개인정보 처리방침에 동의해 주세요.",
@@ -141,7 +138,31 @@
     "guest": {
       "start": "데모 해보기",
       "starting": "준비 중...",
-      "note": "Google 로그인 없이 샘플 데이터로 바로 써볼 수 있어요. 7일 뒤 사라지며, 시작하면 <terms>이용약관</terms>과 <privacy>개인정보처리방침</privacy>에 동의하게 됩니다."
+      "note": "데모는 7일 후 삭제 · <terms>이용약관</terms> · <privacy>개인정보처리방침</privacy>"
+    },
+    "demo": {
+      "receiptTitle": "영수증",
+      "receiptItem": "아메리카노",
+      "receiptTax": "부가세",
+      "receiptTotal": "합계",
+      "fieldCategory": "대분류",
+      "fieldSubCategory": "중분류",
+      "fieldMerchant": "사용처",
+      "scanCategory": "식비",
+      "scanSubCategory": "카페",
+      "scanMerchant": "스타벅스",
+      "partnerPersonal": "개인",
+      "partnerShared": "공용",
+      "personalItem1": "점심",
+      "personalItem2": "커피",
+      "sharedItem1": "월세",
+      "sharedItem2": "장보기",
+      "currencyAll": "전체",
+      "currencyCanada": "캐나다 가계부",
+      "currencyKorea": "한국 가계부",
+      "currencyCombined": "자동 환전 합산",
+      "currencyInCad": "CAD 기준",
+      "currencyInKrw": "KRW 기준"
     }
   },
   "invite": {

@@ -583,3 +583,165 @@ body {
   75%, 96% { background-color: var(--color-blue-500); }
   100% { background-color: var(--color-gray-300); }
 }
+
+/* Login landing feature mini-demos */
+.landing-scan-beam,
+.landing-partner-personal,
+.landing-cur-panel-ca,
+.landing-cur-panel-kr {
+  opacity: 0;
+}
+.landing-partner-pill {
+  transform: translateX(100%);
+}
+.landing-cur-chip-all {
+  background-color: var(--color-blue-500);
+  color: #ffffff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing-demo-active .landing-scan-beam {
+    animation: landing-scan-beam 4.5s linear infinite both;
+  }
+  .landing-demo-active .landing-scan-arrow {
+    animation: landing-scan-arrow 4.5s ease-in-out infinite both;
+  }
+  .landing-demo-active .landing-scan-f1 {
+    animation: landing-scan-f1 4.5s ease-out infinite both;
+  }
+  .landing-demo-active .landing-scan-f2 {
+    animation: landing-scan-f2 4.5s ease-out infinite both;
+  }
+  .landing-demo-active .landing-scan-f3 {
+    animation: landing-scan-f3 4.5s ease-out infinite both;
+  }
+  .landing-demo-active .landing-partner-pill {
+    animation: landing-partner-pill 6s ease-in-out infinite both;
+  }
+  .landing-demo-active .landing-partner-personal {
+    animation: landing-partner-personal 6s ease-in-out infinite both;
+  }
+  .landing-demo-active .landing-partner-p1 {
+    animation: landing-partner-p1 6s ease-out infinite both;
+  }
+  .landing-demo-active .landing-partner-p2 {
+    animation: landing-partner-p2 6s ease-out infinite both;
+  }
+  .landing-demo-active .landing-partner-shared {
+    animation: landing-partner-shared 6s ease-in-out infinite both;
+  }
+  .landing-demo-active .landing-partner-s1 {
+    animation: landing-partner-s1 6s ease-out infinite both;
+  }
+  .landing-demo-active .landing-partner-s2 {
+    animation: landing-partner-s2 6s ease-out infinite both;
+  }
+  .landing-demo-active .landing-cur-chip-ca {
+    animation: landing-cur-chip-ca 6s ease-in-out infinite both;
+  }
+  .landing-demo-active .landing-cur-chip-kr {
+    animation: landing-cur-chip-kr 6s ease-in-out infinite both;
+  }
+  .landing-demo-active .landing-cur-chip-all {
+    animation: landing-cur-chip-all 6s ease-in-out infinite both;
+  }
+  .landing-demo-active .landing-cur-panel-ca {
+    animation: landing-cur-panel-ca 6s ease-in-out infinite both;
+  }
+  .landing-demo-active .landing-cur-panel-kr {
+    animation: landing-cur-panel-kr 6s ease-in-out infinite both;
+  }
+  .landing-demo-active .landing-cur-panel-all {
+    animation: landing-cur-panel-all 6s ease-in-out infinite both;
+  }
+}
+@keyframes landing-scan-beam {
+  0%, 6% { opacity: 0; top: -1.5rem; }
+  10% { opacity: 1; top: -1.5rem; }
+  40% { opacity: 1; top: 100%; }
+  43%, 100% { opacity: 0; top: 100%; }
+}
+@keyframes landing-scan-arrow {
+  0%, 34% { opacity: 0.4; transform: translateX(0); }
+  44% { opacity: 1; transform: translateX(2px); }
+  54%, 100% { opacity: 0.4; transform: translateX(0); }
+}
+@keyframes landing-scan-f1 {
+  0%, 40% { opacity: 0.15; transform: translateY(3px); }
+  48%, 90% { opacity: 1; transform: translateY(0); }
+  97%, 100% { opacity: 0.15; transform: translateY(3px); }
+}
+@keyframes landing-scan-f2 {
+  0%, 46% { opacity: 0.15; transform: translateY(3px); }
+  54%, 90% { opacity: 1; transform: translateY(0); }
+  97%, 100% { opacity: 0.15; transform: translateY(3px); }
+}
+@keyframes landing-scan-f3 {
+  0%, 52% { opacity: 0.15; transform: translateY(3px); }
+  60%, 90% { opacity: 1; transform: translateY(0); }
+  97%, 100% { opacity: 0.15; transform: translateY(3px); }
+}
+@keyframes landing-partner-pill {
+  0%, 44% { transform: translateX(0%); }
+  48%, 94% { transform: translateX(100%); }
+  100% { transform: translateX(0%); }
+}
+@keyframes landing-partner-personal {
+  0%, 44% { opacity: 1; }
+  48%, 96% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes landing-partner-p1 {
+  0%, 4% { opacity: 0; transform: translateY(4px); }
+  12%, 44% { opacity: 1; transform: translateY(0); }
+  48%, 100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes landing-partner-p2 {
+  0%, 14% { opacity: 0; transform: translateY(4px); }
+  22%, 44% { opacity: 1; transform: translateY(0); }
+  48%, 100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes landing-partner-shared {
+  0%, 48% { opacity: 0; }
+  52%, 94% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes landing-partner-s1 {
+  0%, 50% { opacity: 0; transform: translateY(4px); }
+  58%, 94% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes landing-partner-s2 {
+  0%, 60% { opacity: 0; transform: translateY(4px); }
+  68%, 94% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes landing-cur-chip-ca {
+  0%, 28% { background-color: var(--color-blue-500); color: #ffffff; }
+  32%, 96% { background-color: transparent; color: var(--color-gray-500); }
+  100% { background-color: var(--color-blue-500); color: #ffffff; }
+}
+@keyframes landing-cur-chip-kr {
+  0%, 28% { background-color: transparent; color: var(--color-gray-500); }
+  32%, 60% { background-color: var(--color-blue-500); color: #ffffff; }
+  64%, 100% { background-color: transparent; color: var(--color-gray-500); }
+}
+@keyframes landing-cur-chip-all {
+  0%, 60% { background-color: transparent; color: var(--color-gray-500); }
+  64%, 96% { background-color: var(--color-blue-500); color: #ffffff; }
+  100% { background-color: transparent; color: var(--color-gray-500); }
+}
+@keyframes landing-cur-panel-ca {
+  0%, 28% { opacity: 1; transform: translateY(0); }
+  32%, 96% { opacity: 0; transform: translateY(3px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes landing-cur-panel-kr {
+  0%, 28% { opacity: 0; transform: translateY(3px); }
+  32%, 60% { opacity: 1; transform: translateY(0); }
+  64%, 100% { opacity: 0; transform: translateY(3px); }
+}
+@keyframes landing-cur-panel-all {
+  0%, 60% { opacity: 0; transform: translateY(3px); }
+  64%, 96% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(3px); }
+}

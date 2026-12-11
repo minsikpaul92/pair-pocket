@@ -84,8 +84,8 @@
     "koreaLedgerShort": "Korea"
   },
   "auth": {
-    "tagline": "Shared and personal money, side by side",
-    "description": "Keep shared and personal pockets in one app, and settle up in a tap.",
+    "tagline": "Simple and complete",
+    "description": "Personal and shared money in one ledger.",
     "loginWithGoogle": "Sign in with Google",
     "processing": "Signing in...",
     "failed": "Sign-in failed. Please try again.",
@@ -121,15 +121,12 @@
       "passwordFirst": "Enter the password first.",
       "accountFirst": "Select an account card first."
     },
-    "valueSharedTitle": "Shared and personal",
-    "valueSharedBody": "Track money you share and money that is only yours, and switch between them in a tap.",
-    "valuePartnerTitle": "Invite your partner",
-    "valuePartnerBody": "Link your partner with an invite link. You can skip this when you sign up.",
-    "valueSettleTitle": "Easy settlement",
-    "valueSettleBody": "See who paid what and the amount to settle right away.",
-    "setupNote": "Setup takes about 3 minutes. Everything after the first screen can be skipped.",
-    "googleNote": "Google only confirms who you are, using your name, email and profile photo.",
-    "currencyNote": "Works with both KRW and CAD.",
+    "valueScanTitle": "AI receipt scan",
+    "valueScanBody": "Snap a receipt or screenshot to log it",
+    "valuePartnerTitle": "Shared ledger",
+    "valuePartnerBody": "Invite your partner to track together",
+    "valueCurrencyTitle": "Multi-currency",
+    "valueCurrencyBody": "Track multiple countries and currencies",
     "consent": {
       "title": "Before you start",
       "body": "Please agree to our terms and privacy policy to use PairPocket.",
@@ -141,7 +138,31 @@
     "guest": {
       "start": "Try demo",
       "starting": "Starting...",
-      "note": "Use the app right away with sample data, no Google sign-in needed. It is deleted after 7 days. By starting you agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>."
+      "note": "Demo resets after 7 days · <terms>Terms</terms> · <privacy>Privacy</privacy>"
+    },
+    "demo": {
+      "receiptTitle": "RECEIPT",
+      "receiptItem": "Americano",
+      "receiptTax": "Tax",
+      "receiptTotal": "Total",
+      "fieldCategory": "Category",
+      "fieldSubCategory": "Sub",
+      "fieldMerchant": "Merchant",
+      "scanCategory": "Food",
+      "scanSubCategory": "Cafe",
+      "scanMerchant": "Starbucks",
+      "partnerPersonal": "Personal",
+      "partnerShared": "Shared",
+      "personalItem1": "Lunch",
+      "personalItem2": "Coffee",
+      "sharedItem1": "Rent",
+      "sharedItem2": "Groceries",
+      "currencyAll": "All",
+      "currencyCanada": "Canada ledger",
+      "currencyKorea": "Korea ledger",
+      "currencyCombined": "Auto-converted total",
+      "currencyInCad": "In CAD",
+      "currencyInKrw": "In KRW"
     }
   },
   "invite": {
