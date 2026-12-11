@@ -6,7 +6,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from bson import ObjectId
 
 from app.config import get_settings
-from app.core.rate_limit import enforce_ai_upload_limits
+from app.core.rate_limit import enforce_ai_upload_limits, get_ai_daily_usage
 from app.core.security import get_current_user, reject_guest
 from app.core.uploads import read_capped
 from app.database import get_database
@@ -51,7 +51,12 @@ async def parse_receipts_or_statements(
             detail="errors.tooManyFiles",
         )
 
-    await enforce_ai_upload_limits(db, current_user.id, file_count=len(files))
+    await enforce_ai_upload_limits(
+        db,
+        current_user.id,
+        file_count=len(files),
+        file_names=[f.filename or "file" for f in files],
+    )
 
     for file in files:
         content_type = file.content_type or "image/jpeg"
@@ -105,7 +110,9 @@ async def parse_items_endpoint(
             detail=f"지원하지 않는 파일 형식입니다: {content_type}",
         )
     settings = get_settings()
-    await enforce_ai_upload_limits(db, current_user.id, file_count=1)
+    await enforce_ai_upload_limits(
+        db, current_user.id, file_count=1, file_names=[file.filename or "file"]
+    )
     content = await read_capped(file, settings.ai_upload_max_bytes)
     items = await parse_receipt_items(
         db, current_user.id, content, content_type, file.filename or "file"
@@ -133,7 +140,9 @@ async def parse_receipts_or_statements_stream(
             detail="flow_type must be expense or income",
         )
     settings = get_settings()
-    await enforce_ai_upload_limits(db, current_user.id, file_count=1)
+    await enforce_ai_upload_limits(
+        db, current_user.id, file_count=1, file_names=[file.filename or "file"]
+    )
     content = await read_capped(file, settings.ai_upload_max_bytes)
 
     async def sse_generator():
@@ -247,19 +256,34 @@ async def parse_onboarding_step_screenshots_stream(
     return StreamingResponse(sse_generator(), media_type="text/event-stream")
 
 
-def _serialize_log(doc: dict, transaction_id: str | None = None) -> dict:
+def _error_code(message: str | None) -> str | None:
+    """Reason for a failed scan that was not refused by a cap."""
+    if not message:
+        return None
+    lowered = message.lower()
+    if any(w in lowered for w in ("timeout", "timed out", "connect", "network", "dns")):
+        return "network"
+    return "other"
+
+
+def _serialize_log(
+    doc: dict, transaction_id: str | None = None, deleted: bool = False
+) -> dict:
     return {
         "id": str(doc["_id"]),
         # Mongo returns naive UTC; mark it so the browser converts to local time.
         "timestamp": doc["timestamp"].replace(tzinfo=timezone.utc),
         "file_name": doc["file_name"],
-        "model_used": doc.get("model_used"),
+        # The model stays in the database for us, but the app never shows it.
+        "ai_used": bool(doc.get("model_used")),
+        "error_code": doc.get("error_code") or _error_code(doc.get("error_message")),
         "parsed_data": doc.get("parsed_data"),
         "feedback": doc.get("feedback"),
         "status": doc.get("status"),
         "error_message": doc.get("error_message"),
         "owner_id": doc["owner_id"],
         "transaction_id": transaction_id,
+        "deleted": deleted,
     }
 
 
@@ -275,7 +299,7 @@ async def list_ocr_logs(
         .limit(50)
     )
     logs = await cursor.to_list(length=50)
-    # Only point at transactions that still exist, so a deleted one shows as not saved.
+    # Only point at transactions that still exist; a scan whose entry is gone shows as deleted.
     linked = {tid for log in logs for tid in log.get("transaction_ids", []) if ObjectId.is_valid(tid)}
     existing = {
         str(d["_id"])
@@ -283,12 +307,20 @@ async def list_ocr_logs(
             {"_id": {"$in": [ObjectId(t) for t in linked]}}, {"_id": 1}
         )
     } if linked else set()
-    return [
-        _serialize_log(
-            log, next((t for t in log.get("transaction_ids", []) if t in existing), None)
-        )
-        for log in logs
-    ]
+    out = []
+    for log in logs:
+        ids = log.get("transaction_ids", [])
+        live = next((t for t in ids if t in existing), None)
+        out.append(_serialize_log(log, live, deleted=bool(ids) and live is None))
+    return out
+
+
+@router.get("/usage")
+async def ai_usage(
+    current_user: UserOut = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_database),
+):
+    return await get_ai_daily_usage(db, current_user.id)
 
 
 @router.patch("/logs/{log_id}/transaction")

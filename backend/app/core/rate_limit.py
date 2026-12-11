@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import math
 import time
+from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
 from motor.motor_asyncio import AsyncIOMotorDatabase
@@ -17,11 +19,30 @@ COLLECTION = "rate_limits"
 WINDOW_MINUTE = 60
 WINDOW_HOUR = 3600
 WINDOW_DAY = 86400
+# The project runs on Eastern time, so a "day" starts at midnight there.
+EASTERN = ZoneInfo("America/Toronto")
+
+
+def _window(ts: float, seconds: int) -> tuple[int, int]:
+    """Fixed window id and end (epoch seconds) containing ``ts``; daily windows follow Eastern midnight."""
+    if seconds != WINDOW_DAY:
+        window_id = int(ts // seconds)
+        return window_id, (window_id + 1) * seconds
+    local = datetime.fromtimestamp(ts, EASTERN)
+    end = datetime.combine(local.date() + timedelta(days=1), datetime.min.time(), EASTERN)
+    return local.date().toordinal(), int(end.timestamp())
 
 BUCKET_INVITES_PER_DAY = "invites_per_day"
 BUCKET_FEEDBACK_PER_DAY = "feedback_per_day"
 BUCKET_AI_PER_MINUTE = "ai_per_minute"
 BUCKET_UPLOADS_PER_HOUR = "uploads_per_hour"
+BUCKET_UPLOADS_PER_DAY = "uploads_per_day"
+
+# Save-log failure reasons for the caps above.
+LIMIT_ERROR_CODES = {
+    BUCKET_UPLOADS_PER_HOUR: "hourLimit",
+    BUCKET_UPLOADS_PER_DAY: "dayLimit",
+}
 
 
 @dataclass(frozen=True)
@@ -93,8 +114,7 @@ async def enforce_rate_limits(
     for rule in rules:
         if rule.limit <= 0 or rule.cost <= 0:
             continue
-        window_id = int(current_ts // rule.window_seconds)
-        window_end = (window_id + 1) * rule.window_seconds
+        window_id, window_end = _window(current_ts, rule.window_seconds)
         expires_at = datetime.fromtimestamp(window_end, tz=timezone.utc)
         key = f"{rule.bucket}:{user_id}:{window_id}"
 
@@ -114,7 +134,7 @@ async def enforce_rate_limits(
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="errors.tooManyRequests",
-                headers={"Retry-After": str(retry_after)},
+                headers={"Retry-After": str(retry_after), "X-Rate-Limit-Bucket": rule.bucket},
             )
 
 
@@ -150,29 +170,57 @@ async def enforce_ai_upload_limits(
     *,
     file_count: int = 1,
     count_uploads: bool = True,
+    file_names: list[str] | None = None,
 ) -> None:
-    """Enforce AI per-minute request cap and per-hour upload cap."""
+    """Enforce AI per-minute request cap and per-hour and per-day upload caps.
+
+    A refused scan is written to the save log (one row per file) so the cap shows up there.
+    """
     settings = get_settings()
-    await enforce_rate_limits(
-        db,
-        user_id=user_id,
-        rules=[
-            RateLimitRule(
-                bucket=BUCKET_AI_PER_MINUTE,
-                limit=settings.rate_limit_ai_per_minute,
-                window_seconds=WINDOW_MINUTE,
-                cost=1,
-            ),
+    cost = max(1, file_count)
+    rules = [
+        RateLimitRule(
+            bucket=BUCKET_AI_PER_MINUTE,
+            limit=settings.rate_limit_ai_per_minute,
+            window_seconds=WINDOW_MINUTE,
+            cost=1,
+        )
+    ]
+    if count_uploads:
+        rules += [
+            RateLimitRule(BUCKET_UPLOADS_PER_HOUR, settings.rate_limit_uploads_per_hour, WINDOW_HOUR, cost),
+            RateLimitRule(BUCKET_UPLOADS_PER_DAY, settings.rate_limit_uploads_per_day, WINDOW_DAY, cost),
         ]
-        + ([
-            RateLimitRule(
-                bucket=BUCKET_UPLOADS_PER_HOUR,
-                limit=settings.rate_limit_uploads_per_hour,
-                window_seconds=WINDOW_HOUR,
-                cost=max(1, file_count),
+    try:
+        await enforce_rate_limits(db, user_id=user_id, rules=rules)
+    except HTTPException as exc:
+        code = LIMIT_ERROR_CODES.get((exc.headers or {}).get("X-Rate-Limit-Bucket", ""))
+        if exc.status_code == status.HTTP_429_TOO_MANY_REQUESTS and code:
+            await db["ocr_logs"].insert_many(
+                [
+                    {
+                        "timestamp": datetime.utcnow(),
+                        "owner_id": user_id,
+                        "file_name": name,
+                        "status": "failed",
+                        "error_code": code,
+                        "error_message": exc.detail,
+                        "feedback": None,
+                    }
+                    for name in (file_names or ["file"])
+                ]
             )
-        ] if count_uploads else []),
-    )
+        raise
+
+
+async def get_ai_daily_usage(db: AsyncIOMotorDatabase, user_id: str) -> dict:
+    """Photos scanned today (Eastern day) against the daily cap."""
+    window_id, _ = _window(time.time(), WINDOW_DAY)
+    doc = await db[COLLECTION].find_one({"key": f"{BUCKET_UPLOADS_PER_DAY}:{user_id}:{window_id}"})
+    return {
+        "used": max(0, int(doc["count"])) if doc else 0,
+        "limit": get_settings().rate_limit_uploads_per_day,
+    }
 
 
 async def enforce_upload_limit(

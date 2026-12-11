@@ -3058,7 +3058,8 @@ export interface OCRLog {
   id: string;
   timestamp: string;
   file_name: string;
-  model_used: string | null;
+  /** Whether an AI model ran for this scan. */
+  ai_used: boolean;
   parsed_data: any;
   feedback: "thumbs_up" | "thumbs_down" | null;
   status: "success" | "failed";
@@ -3066,6 +3067,18 @@ export interface OCRLog {
   owner_id: string;
   /** The transaction saved from this scan, if it still exists. */
   transaction_id: string | null;
+  /** The entry saved from this scan has since been deleted. */
+  deleted: boolean;
+  error_code: "network" | "hourLimit" | "dayLimit" | "other" | null;
+}
+
+export async function fetchAIUsage(): Promise<{ used: number; limit: number }> {
+  const res = await apiFetch(`${API_BASE_URL}/api/ai/usage`, {
+    method: "GET",
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw await readApiError(res, "fetchOcrLogs");
+  return await res.json();
 }
 
 export async function fetchOCRLogs(): Promise<OCRLog[]> {
