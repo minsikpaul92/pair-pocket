@@ -1008,9 +1008,9 @@ export default function OnboardingWizard() {
   }
 
   return (
-    <main className="min-h-dvh bg-gray-50 dark:bg-black px-4 py-8">
-      <div className="mx-auto w-full max-w-lg space-y-6">
-        <header className="space-y-1.5">
+    <main className="flex min-h-dvh flex-col bg-gray-50 dark:bg-black">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pt-4">
+        <header className="space-y-1.5 pb-4">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
               {progressLabel} · {stepNames[step]}
@@ -1038,21 +1038,22 @@ export default function OnboardingWizard() {
               />
             ))}
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
             {t("title")}
           </h1>
         </header>
 
         {error && (
           <div
-            className="rounded-card border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-400"
+            className="mb-4 rounded-card border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-400"
             role="alert"
           >
             {error}
           </div>
         )}
 
-        {step === 0 && (
+        <div className="flex flex-1 flex-col">
+          {step === 0 && (
           <StepBasics
             locale={locale}
             saving={saving}
@@ -1137,6 +1138,7 @@ export default function OnboardingWizard() {
             onFinish={() => void finishOnboarding()}
           />
         )}
+        </div>
       </div>
     </main>
   );

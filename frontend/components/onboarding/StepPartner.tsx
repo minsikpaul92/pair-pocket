@@ -24,6 +24,7 @@ import {
 import { dayKey } from "@/lib/date";
 import { translateError } from "@/lib/errors";
 
+import OnboardingFooter from "./OnboardingFooter";
 import {
   ONBOARDING_CARD_CLASS,
   ONBOARDING_INPUT_CLASS,
@@ -169,8 +170,9 @@ export default function StepPartner({
   const busy = saving || submitting;
 
   return (
-    <section className="space-y-4">
-      <div className={`${ONBOARDING_CARD_CLASS} space-y-2`}>
+    <section className="flex flex-1 flex-col">
+      <div className="flex-1 space-y-4 pb-4">
+        <div className={`${ONBOARDING_CARD_CLASS} space-y-2`}>
         <div className="flex items-center gap-2">
           <Users
             className="h-5 w-5 shrink-0 text-blue-500"
@@ -346,8 +348,9 @@ export default function StepPartner({
           {success}
         </p>
       )}
+      </div>
 
-      <div className="flex items-center gap-2 pt-1">
+      <OnboardingFooter>
         <button
           type="button"
           disabled={busy}
@@ -374,7 +377,7 @@ export default function StepPartner({
               ? t("partnerFinish")
               : t("skipFinish")}
         </button>
-      </div>
+      </OnboardingFooter>
     </section>
   );
 }

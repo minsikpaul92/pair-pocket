@@ -27,6 +27,7 @@ import {
 import { currencySymbol, type BankCountry } from "@/lib/banks";
 import { currencyForCountry } from "@/lib/locale-countries";
 
+import OnboardingFooter from "./OnboardingFooter";
 import {
   ONBOARDING_CARD_CLASS,
   ONBOARDING_DASHED_BTN_CLASS,
@@ -106,8 +107,9 @@ export default function StepStocks({
   ];
 
   return (
-    <section className="space-y-4">
-      <div className={`${ONBOARDING_CARD_CLASS} space-y-2`}>
+    <section className="flex flex-1 flex-col">
+      <div className="flex-1 space-y-4 pb-4">
+        <div className={`${ONBOARDING_CARD_CLASS} space-y-2`}>
         <div className="flex items-center gap-2">
           <TrendingUp
             className="h-5 w-5 shrink-0 text-blue-500"
@@ -343,8 +345,9 @@ export default function StepStocks({
           </OnboardingField>
         </div>
       ))}
+      </div>
 
-      <div className="flex items-center gap-2 pt-1">
+      <OnboardingFooter>
         <button
           type="button"
           disabled={saving}
@@ -372,7 +375,7 @@ export default function StepStocks({
         >
           {saving ? t("saving") : t("continue")}
         </button>
-      </div>
+      </OnboardingFooter>
 
       {showBrokerRegister && (
         <AccountRegisterModal

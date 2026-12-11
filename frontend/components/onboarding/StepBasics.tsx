@@ -14,6 +14,7 @@ import type { BankCountry } from "@/lib/banks";
 import { dayKey } from "@/lib/date";
 import { COUNTRIES } from "@/lib/locale-countries";
 
+import OnboardingFooter from "./OnboardingFooter";
 import {
   BASICS_SUBSTEP_STORAGE_KEY,
   ONBOARDING_CARD_CLASS,
@@ -26,11 +27,14 @@ import {
 /** Rows shown before "More" is tapped (languages and countries). */
 const COLLAPSED_ROWS = 5;
 
+/** Countries shown before "More" is tapped: Canada, Korea, US, Japan. */
+const COLLAPSED_COUNTRY_ROWS = 4;
+
 /** Countries shown but not ready yet. Tapping one only shows a notice. */
 const COMING_SOON_COUNTRIES = [
   "US",
-  "GB",
   "JP",
+  "GB",
   "CN",
   "HK",
   "TW",
@@ -168,63 +172,55 @@ export default function StepBasics({
   );
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      {sub > 0 &&
-        summary("language", t("languageTitle"), language?.label ?? locale)}
-      {sub > 1 &&
-        summary(
-          "country",
-          t("countriesTitle"),
-          selectedCountries
-            .map((code) => tSettings(`countryList.${code}.name`))
-            .join(", ")
-        )}
+    <form onSubmit={onSubmit} className="flex flex-1 flex-col">
+      <div className="flex-1 space-y-4 pb-4">
+        {sub > 0 &&
+          summary("language", t("languageTitle"), language?.label ?? locale)}
+        {sub > 1 &&
+          summary(
+            "country",
+            t("countriesTitle"),
+            selectedCountries
+              .map((code) => tSettings(`countryList.${code}.name`))
+              .join(", ")
+          )}
 
-      {sub === 0 && (
-        <section className={`${ONBOARDING_CARD_CLASS} space-y-3`}>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            {t("languageTitle")}
-          </h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            {t("languageHelp")}
-          </p>
-          {notice && (
-            <p
-              role="status"
-              className="sticky top-2 z-10 rounded-control bg-amber-50 px-3 py-2 text-sm dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
-            >
-              {notice}
+        {sub === 0 && (
+          <section className={`${ONBOARDING_CARD_CLASS} space-y-3`}>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+              {t("languageTitle")}
+            </h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              {t("languageHelp")}
             </p>
-          )}
-          <LanguagePicker
-            collapseAfter={COLLAPSED_ROWS}
-            selectedLocales={selectedLocales}
-            onSelectedLocalesChange={(next) => {
-              // Saved before the locale switch remounts the page.
-              writeJsonSession(BASICS_SUBSTEP_STORAGE_KEY, 1);
-              onSelectedLocalesChange(next);
-              setSub(1);
-            }}
-            onComingSoon={(code) =>
-              showNotice(
-                t("comingSoonLanguage", {
-                  name:
-                    LOCALE_OPTIONS.find((o) => o.code === code)?.label ?? code,
-                })
-              )
-            }
-          />
-          {selectedLocales.length > 0 && (
-            <button
-              type="button"
-              onClick={() => goSub(1)}
-              className={`w-full ${ONBOARDING_PRIMARY_BTN_CLASS}`}
-            >
-              {t("next")}
-            </button>
-          )}
-        </section>
-      )}
+            {notice && (
+              <p
+                role="status"
+                className="sticky top-2 z-10 rounded-control bg-amber-50 px-3 py-2 text-sm dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
+              >
+                {notice}
+              </p>
+            )}
+            <LanguagePicker
+              collapseAfter={COLLAPSED_ROWS}
+              selectedLocales={selectedLocales}
+              onSelectedLocalesChange={(next) => {
+                // Saved before the locale switch remounts the page.
+                writeJsonSession(BASICS_SUBSTEP_STORAGE_KEY, 1);
+                onSelectedLocalesChange(next);
+                setSub(1);
+              }}
+              onComingSoon={(code) =>
+                showNotice(
+                  t("comingSoonLanguage", {
+                    name:
+                      LOCALE_OPTIONS.find((o) => o.code === code)?.label ?? code,
+                  })
+                )
+              }
+            />
+          </section>
+        )}
 
       {sub === 1 && (
         <section className={`${ONBOARDING_CARD_CLASS} space-y-3`}>
@@ -273,7 +269,7 @@ export default function StepBasics({
               ? COMING_SOON_COUNTRIES
               : COMING_SOON_COUNTRIES.slice(
                   0,
-                  Math.max(0, COLLAPSED_ROWS - COUNTRIES.length)
+                  Math.max(0, COLLAPSED_COUNTRY_ROWS - COUNTRIES.length)
                 )
             ).map((code) => (
               <div
@@ -336,14 +332,6 @@ export default function StepBasics({
               </div>
             </div>
           )}
-          <button
-            type="button"
-            disabled={selectedCountries.length === 0}
-            onClick={() => goSub(2)}
-            className={`w-full ${ONBOARDING_PRIMARY_BTN_CLASS}`}
-          >
-            {t("next")}
-          </button>
         </section>
       )}
 
@@ -386,6 +374,32 @@ export default function StepBasics({
               locale={locale}
             />
           </OnboardingField>
+        </section>
+      )}
+      </div>
+
+      <OnboardingFooter>
+        {sub === 0 && (
+          <button
+            type="button"
+            disabled={selectedLocales.length === 0}
+            onClick={() => goSub(1)}
+            className={`flex-1 ${ONBOARDING_PRIMARY_BTN_CLASS}`}
+          >
+            {t("next")}
+          </button>
+        )}
+        {sub === 1 && (
+          <button
+            type="button"
+            disabled={selectedCountries.length === 0}
+            onClick={() => goSub(2)}
+            className={`flex-1 ${ONBOARDING_PRIMARY_BTN_CLASS}`}
+          >
+            {t("next")}
+          </button>
+        )}
+        {sub === 2 && (
           <button
             type="submit"
             disabled={
@@ -393,12 +407,12 @@ export default function StepBasics({
               selectedLocales.length === 0 ||
               selectedCountries.length === 0
             }
-            className={`w-full ${ONBOARDING_PRIMARY_BTN_CLASS}`}
+            className={`flex-1 ${ONBOARDING_PRIMARY_BTN_CLASS}`}
           >
             {saving ? t("saving") : t("next")}
           </button>
-        </section>
-      )}
+        )}
+      </OnboardingFooter>
     </form>
   );
 }
