@@ -26,11 +26,14 @@ import {
 /** Rows shown before "More" is tapped (languages and countries). */
 const COLLAPSED_ROWS = 5;
 
+/** Countries shown before "More" is tapped: Canada, Korea, US, Japan. */
+const COLLAPSED_COUNTRY_ROWS = 4;
+
 /** Countries shown but not ready yet. Tapping one only shows a notice. */
 const COMING_SOON_COUNTRIES = [
   "US",
-  "GB",
   "JP",
+  "GB",
   "CN",
   "HK",
   "TW",
@@ -273,7 +276,7 @@ export default function StepBasics({
               ? COMING_SOON_COUNTRIES
               : COMING_SOON_COUNTRIES.slice(
                   0,
-                  Math.max(0, COLLAPSED_ROWS - COUNTRIES.length)
+                  Math.max(0, COLLAPSED_COUNTRY_ROWS - COUNTRIES.length)
                 )
             ).map((code) => (
               <div
