@@ -1586,6 +1586,10 @@
   },
   "whatsNew": {
     "items": {
+      "darkKeepsOnLanguageSwitch": {
+        "title": "Dark mode stays on when you change language",
+        "description": "Switching between Korean and English no longer turns the screen light."
+      },
       "scanNoNote": {
         "title": "Scans leave the note empty",
         "description": "Scanning a receipt no longer fills in the note. You can write your own when you need one."
