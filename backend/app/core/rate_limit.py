@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import math
 import time
+from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
 from motor.motor_asyncio import AsyncIOMotorDatabase
@@ -17,6 +19,18 @@ COLLECTION = "rate_limits"
 WINDOW_MINUTE = 60
 WINDOW_HOUR = 3600
 WINDOW_DAY = 86400
+# The project runs on Eastern time, so a "day" starts at midnight there.
+EASTERN = ZoneInfo("America/Toronto")
+
+
+def _window(ts: float, seconds: int) -> tuple[int, int]:
+    """Fixed window id and end (epoch seconds) containing ``ts``; daily windows follow Eastern midnight."""
+    if seconds != WINDOW_DAY:
+        window_id = int(ts // seconds)
+        return window_id, (window_id + 1) * seconds
+    local = datetime.fromtimestamp(ts, EASTERN)
+    end = datetime.combine(local.date() + timedelta(days=1), datetime.min.time(), EASTERN)
+    return local.date().toordinal(), int(end.timestamp())
 
 BUCKET_INVITES_PER_DAY = "invites_per_day"
 BUCKET_FEEDBACK_PER_DAY = "feedback_per_day"
@@ -100,8 +114,7 @@ async def enforce_rate_limits(
     for rule in rules:
         if rule.limit <= 0 or rule.cost <= 0:
             continue
-        window_id = int(current_ts // rule.window_seconds)
-        window_end = (window_id + 1) * rule.window_seconds
+        window_id, window_end = _window(current_ts, rule.window_seconds)
         expires_at = datetime.fromtimestamp(window_end, tz=timezone.utc)
         key = f"{rule.bucket}:{user_id}:{window_id}"
 
@@ -201,8 +214,8 @@ async def enforce_ai_upload_limits(
 
 
 async def get_ai_daily_usage(db: AsyncIOMotorDatabase, user_id: str) -> dict:
-    """Photos scanned today (UTC day) against the daily cap."""
-    window_id = int(time.time() // WINDOW_DAY)
+    """Photos scanned today (Eastern day) against the daily cap."""
+    window_id, _ = _window(time.time(), WINDOW_DAY)
     doc = await db[COLLECTION].find_one({"key": f"{BUCKET_UPLOADS_PER_DAY}:{user_id}:{window_id}"})
     return {
         "used": max(0, int(doc["count"])) if doc else 0,

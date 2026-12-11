@@ -68,3 +68,14 @@ def test_daily_usage_counts_scans_and_ignores_refused_ones():
         scan(db, settings)
     with patch("app.core.rate_limit.get_settings", return_value=settings):
         assert asyncio.run(get_ai_daily_usage(db, "u1")) == {"used": 2, "limit": 2}
+
+
+def test_daily_window_rolls_over_at_eastern_midnight():
+    from datetime import datetime
+
+    from app.core.rate_limit import EASTERN, WINDOW_DAY, _window
+
+    before = datetime(2026, 12, 10, 23, 59, tzinfo=EASTERN).timestamp()
+    after = datetime(2026, 12, 11, 0, 1, tzinfo=EASTERN).timestamp()
+    assert _window(before, WINDOW_DAY)[0] != _window(after, WINDOW_DAY)[0]
+    assert _window(before, WINDOW_DAY)[1] == int(datetime(2026, 12, 11, tzinfo=EASTERN).timestamp())

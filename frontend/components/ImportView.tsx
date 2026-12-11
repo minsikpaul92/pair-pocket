@@ -824,7 +824,7 @@ export default function ImportView({
                       className={`hover:bg-gray-50/50 ${openEntry ? "cursor-pointer" : ""}`}
                     >
                       <td className="p-3 tabular-nums text-gray-500 dark:text-gray-400">
-                        {new Date(log.timestamp).toLocaleString()}
+                        {new Date(log.timestamp).toLocaleString(undefined, { timeZone: "America/Toronto" })}
                       </td>
                       <td className="p-3 font-semibold text-gray-800 dark:text-white">
                         {log.file_name}
