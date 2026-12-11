@@ -1008,8 +1008,8 @@ export default function OnboardingWizard() {
   }
 
   return (
-    <main className="min-h-dvh bg-gray-50 dark:bg-black px-4 py-8">
-      <div className="mx-auto w-full max-w-lg space-y-6">
+    <main className="min-h-dvh bg-gray-50 dark:bg-black px-4 pt-4 pb-6">
+      <div className="mx-auto w-full max-w-lg space-y-4">
         <header className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
@@ -1038,7 +1038,7 @@ export default function OnboardingWizard() {
               />
             ))}
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
             {t("title")}
           </h1>
         </header>

@@ -459,15 +459,18 @@ body {
 /* Onboarding scan tutorial: a 10s loop. A photo is added, scanned, and the
    app's empty card fills in field by field. Without motion preference (or with
    reduce) it rests on the filled-in result. */
+.scan-tut-phase1,
 .scan-tut-shot,
 .scan-tut-c0,
-.scan-tut-beam {
+.scan-tut-beam,
+.scan-tut-ph {
   opacity: 0;
 }
 .scan-tut-line {
   transform-origin: left;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .scan-tut-phase1 { animation: scan-tut-phase1 10s linear infinite both; }
   .scan-tut-c0 { animation: scan-tut-c0 10s linear infinite both; }
   .scan-tut-c1 { animation: scan-tut-c1 10s linear infinite both; }
   .scan-tut-pick { animation: scan-tut-pick 10s linear infinite both; }
@@ -475,15 +478,22 @@ body {
   .scan-tut-shot { animation: scan-tut-shot 10s linear infinite both; }
   .scan-tut-beam { animation: scan-tut-beam 10s linear infinite both; }
   .scan-tut-card { animation: scan-tut-card 10s linear infinite both; }
-  .scan-tut-val { animation: scan-tut-val 10s linear infinite both; }
-  .scan-tut-val[data-i="1"] { animation-delay: 0.4s; }
-  .scan-tut-val[data-i="2"] { animation-delay: 0.8s; }
-  .scan-tut-val[data-i="3"] { animation-delay: 1.2s; }
-  .scan-tut-val[data-i="4"] { animation-delay: 1.6s; }
-  .scan-tut-val[data-i="5"] { animation-delay: 2s; }
+  .scan-tut-val[data-i="0"] { animation: scan-tut-val-0 10s linear infinite both; }
+  .scan-tut-val[data-i="1"] { animation: scan-tut-val-1 10s linear infinite both; }
+  .scan-tut-val[data-i="2"] { animation: scan-tut-val-2 10s linear infinite both; }
+  .scan-tut-val[data-i="3"] { animation: scan-tut-val-3 10s linear infinite both; }
+  .scan-tut-ph[data-i="3"] { animation: scan-tut-ph-3 10s linear infinite both; }
+  .scan-tut-val[data-i="4"] { animation: scan-tut-val-4 10s linear infinite both; }
+  .scan-tut-ph[data-i="4"] { animation: scan-tut-ph-4 10s linear infinite both; }
+  .scan-tut-val[data-i="5"] { animation: scan-tut-val-5 10s linear infinite both; }
   .scan-tut-line { animation: scan-tut-line 10s linear infinite both; }
   .scan-tut-dot2 { animation: scan-tut-dot2 10s linear infinite both; }
   .scan-tut-dot3 { animation: scan-tut-dot3 10s linear infinite both; }
+}
+@keyframes scan-tut-phase1 {
+  0%, 44% { opacity: 1; }
+  48%, 97% { opacity: 0; }
+  100% { opacity: 1; }
 }
 @keyframes scan-tut-c0 {
   0%, 12% { opacity: 1; }
@@ -505,30 +515,62 @@ body {
   32%, 100% { transform: scale(1); }
 }
 @keyframes scan-tut-shot {
-  0%, 12% { opacity: 0; transform: translateY(8px); }
-  18%, 46% { opacity: 1; transform: translateY(0); }
-  50%, 100% { opacity: 0; transform: translateY(0); }
+  0%, 12% { opacity: 0; transform: translateY(6px); }
+  18%, 100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes scan-tut-beam {
-  0%, 28% { opacity: 0; top: -2.5rem; }
-  30% { opacity: 1; top: -2.5rem; }
-  46% { opacity: 1; top: 100%; }
-  47%, 100% { opacity: 0; top: 100%; }
+  0%, 26% { opacity: 0; top: -2.5rem; }
+  28% { opacity: 1; top: -2.5rem; }
+  44% { opacity: 1; top: 100%; }
+  45%, 100% { opacity: 0; top: 100%; }
 }
 @keyframes scan-tut-card {
-  0%, 46% { opacity: 0; }
+  0%, 48% { opacity: 0; }
   52%, 96% { opacity: 1; }
   100% { opacity: 0; }
 }
-@keyframes scan-tut-val {
-  0%, 52% { opacity: 0; }
-  56%, 94% { opacity: 1; }
-  98%, 100% { opacity: 0; }
+@keyframes scan-tut-val-0 {
+  0%, 53% { opacity: 0; }
+  56%, 96% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes scan-tut-val-1 {
+  0%, 57% { opacity: 0; }
+  60%, 96% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes scan-tut-val-2 {
+  0%, 60% { opacity: 0; }
+  63%, 96% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes scan-tut-val-3 {
+  0%, 64% { opacity: 0; }
+  67%, 96% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes scan-tut-ph-3 {
+  0%, 64% { opacity: 1; }
+  67%, 100% { opacity: 0; }
+}
+@keyframes scan-tut-val-4 {
+  0%, 68% { opacity: 0; }
+  71%, 96% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes scan-tut-ph-4 {
+  0%, 68% { opacity: 1; }
+  71%, 100% { opacity: 0; }
+}
+@keyframes scan-tut-val-5 {
+  0%, 72% { opacity: 0; }
+  75%, 96% { opacity: 1; }
+  100% { opacity: 0; }
 }
 @keyframes scan-tut-line {
   0%, 6% { transform: scaleX(0); }
   16%, 28% { transform: scaleX(0.5); }
-  80%, 96% { transform: scaleX(1); }
+  75%, 96% { transform: scaleX(1); }
   100% { transform: scaleX(0); }
 }
 @keyframes scan-tut-dot2 {
@@ -537,7 +579,7 @@ body {
   100% { background-color: var(--color-gray-300); }
 }
 @keyframes scan-tut-dot3 {
-  0%, 79% { background-color: var(--color-gray-300); }
-  80%, 96% { background-color: var(--color-blue-500); }
+  0%, 74% { background-color: var(--color-gray-300); }
+  75%, 96% { background-color: var(--color-blue-500); }
   100% { background-color: var(--color-gray-300); }
 }

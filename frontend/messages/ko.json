@@ -1544,8 +1544,8 @@
       "IN": "인도"
     },
     "scanTutorial": {
-      "accountsTitle": "캡처해서 올리면 자동으로 입력돼요",
-      "accountsBody": "은행 앱에서 통장과 카드 화면을 캡처해 올리면, AI가 읽어 자동으로 입력해 줘요. 하나씩 여러 장 올려도 돼요.",
+      "accountsTitle": "캡처해서 자동으로 입력해요",
+      "accountsBody": "은행 앱 화면을 캡처해 올리면 AI가 대신 채워줘요. 여러 장도 가능해요.",
       "note": "올린 사진은 읽기만 하고 저장하지 않아요.",
       "stepCapture": "캡처",
       "stepUpload": "올리기",

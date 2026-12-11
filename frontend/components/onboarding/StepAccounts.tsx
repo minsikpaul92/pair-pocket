@@ -62,6 +62,7 @@ export default function StepAccounts({
   onContinue,
 }: Props) {
   const t = useTranslations("onboarding");
+  const tAccount = useTranslations("account");
   // The how-to-capture demo comes first, unless accounts are already filled in.
   const [showIntro, setShowIntro] = useState(
     accounts.every((a) => !a.name && !a.institution && !a.opening_balance)
@@ -95,12 +96,13 @@ export default function StepAccounts({
           kind: t("accountKind"),
           currency: t("currency"),
           institution: t("institution"),
+          selectBankPlaceholder: tAccount("selectBank"),
           accountNumber: t("accountNumber"),
+          accountNumberPlaceholder: t("accountNumberPlaceholderCA"),
           balance: t("balance"),
         }}
         kindLabel={t("kindChecking")}
         scanTitle={t("aiTitle")}
-        scanHelp={t("aiHelp")}
         countZero={t("aiQueueCount", { count: 0 })}
         countOne={t("aiQueueCount", { count: 1 })}
         pickLabel={t("aiPick")}

@@ -1544,8 +1544,8 @@
       "IN": "India"
     },
     "scanTutorial": {
-      "accountsTitle": "Upload a screenshot and it fills in for you",
-      "accountsBody": "Capture the accounts and cards screen in your bank app and upload it. AI reads it and fills the form. Several photos work too.",
+      "accountsTitle": "Auto-fill from a screenshot",
+      "accountsBody": "Upload a bank app screenshot and AI fills the form. Multiple photos work too.",
       "note": "Your photos are only read, never saved.",
       "stepCapture": "Capture",
       "stepUpload": "Upload",
