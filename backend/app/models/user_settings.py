@@ -78,8 +78,6 @@ class UserSettingsBase(BaseModel):
     category_colors: dict[str, str] = Field(default_factory=dict)
     # Hidden from the dashboard expense-ratio chart: "category" or "category › sub".
     expense_ratio_hidden_categories: list[str] = Field(default_factory=list)
-    gemini_api_key: str | None = None
-    share_gemini_api_key: bool = False
     preferred_locale: str | None = None
     preferred_locales: list[str] = Field(default_factory=list)
     # Countries whose ledgers are shown. Stored once the user (or onboarding)
@@ -117,12 +115,6 @@ class UserSettingsInDB(UserSettingsBase):
 
 
 class UserSettingsOut(UserSettingsBase):
-    gemini_api_key: str | None = Field(default=None, exclude=True)
-    has_gemini_key: bool = False
-    has_effective_gemini_key: bool = False
-    partner_has_gemini_key: bool = False
-    partner_using_my_key: bool = False
-    using_partner_key: bool = False
     ledger_start_date_locked: bool = False
 
 
@@ -150,10 +142,6 @@ class TutorialProgressBody(BaseModel):
     @classmethod
     def _dedupe(cls, value: list[str]) -> list[str]:
         return list(dict.fromkeys(value))
-
-
-class ShareGeminiKeyBody(BaseModel):
-    share: bool
 
 
 class LedgerStartDateBody(BaseModel):
@@ -198,11 +186,10 @@ class PreferredLocalesBody(BaseModel):
 
 
 class OnboardingBasicsBody(BaseModel):
-    """Step 0: languages (1-2) + countries + ledger start date (+ optional API key)."""
+    """Step 0: languages (1-2) + countries + ledger start date."""
 
     preferred_locales: list[str] = Field(min_length=1, max_length=2)
     ledger_start_date: str = Field(min_length=10, max_length=10)
-    api_key: str | None = None
     # Backward-compatible single locale; ignored when preferred_locales is set.
     preferred_locale: str | None = None
     enabled_countries: list[AccountCountry] | None = Field(

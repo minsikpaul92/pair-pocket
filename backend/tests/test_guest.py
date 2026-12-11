@@ -194,8 +194,6 @@ def test_guest_creation_has_an_app_wide_daily_cap(env, monkeypatch):
         ("/api/ai/parse-stream", {"files": {"file": ("r.jpg", b"x", "image/jpeg")}}),
         ("/api/ai/onboarding-parse", {"files": {"files": ("r.jpg", b"x", "image/jpeg")}}),
         ("/api/ai/onboarding-parse-stream", {"files": {"files": ("r.jpg", b"x", "image/jpeg")}}),
-        ("/api/settings/ai", {"json": {"api_key": "AIza-test"}}),
-        ("/api/settings/ai/share", {"json": {"share": True}}),
     ],
 )
 def test_guests_cannot_send_mail_or_call_ai(env, path, kwargs):
@@ -203,18 +201,6 @@ def test_guests_cannot_send_mail_or_call_ai(env, path, kwargs):
     res = env.client.post(path, headers=headers, **kwargs)
     assert res.status_code == 403, res.text
     assert res.json()["detail"] == "errors.guestNotAllowed"
-
-
-def test_onboarding_drops_a_guest_gemini_key(env):
-    user_id, headers = start_guest(env)
-    res = env.client.post(
-        "/api/settings/onboarding/basics",
-        headers=headers,
-        json={"preferred_locales": ["ko"], "ledger_start_date": "2026-12-01", "api_key": "AIza-test"},
-    )
-    assert res.status_code == 200, res.text
-    settings_doc = run(env.db.user_settings.find_one({"owner_id": user_id}))
-    assert not settings_doc.get("gemini_api_key")
 
 
 def test_reminder_emails_skip_guests(env, monkeypatch):

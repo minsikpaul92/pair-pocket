@@ -7,6 +7,7 @@ import { formatTaxPercent } from "@/lib/canada-tax";
 
 import AccountButtonPicker from "@/components/AccountButtonPicker";
 import AccountRegisterModal from "@/components/AccountRegisterModal";
+import ScanProgressBar from "@/components/ScanProgressBar";
 import AccountSelect, { ACCOUNT_NONE } from "@/components/AccountSelect";
 import AddableSelect from "@/components/AddableSelect";
 import CategoryButtonFlow, { type CategoryButtonFlowHandle } from "@/components/CategoryButtonFlow";
@@ -405,6 +406,8 @@ export default function TransactionModal({
   const [tipPercent, setTipPercent] = useState("");
   const [tipAmount, setTipAmount] = useState("");
   const [scanning, setScanning] = useState(false);
+  const [scanPercent, setScanPercent] = useState(0);
+  const [duplicatesDismissed, setDuplicatesDismissed] = useState(false);
   const [scanHint, setScanHint] = useState<string | null>(null);
   // Scan failures are shown in the scan card, not in the form's error line.
   const [scanError, setScanError] = useState<string | null>(null);
@@ -685,9 +688,12 @@ export default function TransactionModal({
     setScanError(null);
     const files = scanQueue.map((q) => q.file);
     try {
+      setScanPercent(0);
+      setDuplicatesDismissed(false);
       const results = await parseReceiptsOrStatements(files, {
         flowType: type,
         retryCount: nextRetry,
+        onProgress: setScanPercent,
       });
       const flat: ParsedTransaction[] = [];
       for (const r of results as Array<ParsedTransaction & { transactions?: ParsedTransaction[] }>) {
@@ -1490,6 +1496,7 @@ export default function TransactionModal({
   useEffect(() => {
     if (!parsedTransactions?.length || loadedScanRef.current === parsedTransactions) return;
     loadedScanRef.current = parsedTransactions;
+    setDuplicatesDismissed(false);
     setParsedQueue(parsedTransactions);
     setQueueIndex(0);
     setQueueStatus([]);
@@ -1502,6 +1509,9 @@ export default function TransactionModal({
   const queueSavedCount = queueStatus.filter((s) => s === "saved").length;
   const queueOpenCount = parsedQueue.length - queueStatus.filter(Boolean).length;
   const currentTabSaved = inQueue && queueStatus[queueIndex] === "saved";
+  const openDuplicates = inQueue
+    ? parsedQueue.flatMap((d, i) => (d.possible_duplicate && !queueStatus[i] ? [i] : []))
+    : [];
 
   function formDraft(base: QueueDraft): QueueDraft {
     return {
@@ -1575,8 +1585,10 @@ export default function TransactionModal({
     setScanHint(null);
     setError(null);
     try {
+      setScanPercent(0);
       const results = await parseReceiptsOrStatements(Array.from(files), {
         flowType: type,
+        onProgress: setScanPercent,
       });
       const flat: ParsedTransaction[] = [];
       for (const r of results as Array<ParsedTransaction & { transactions?: ParsedTransaction[] }>) {
@@ -3729,6 +3741,8 @@ export default function TransactionModal({
                 </button>
               </div>
 
+              {scanning && <ScanProgressBar percent={scanPercent} />}
+
               {scanQueue.length > 0 && !scanning && (
                 <div className="flex justify-end">
                   <button
@@ -3756,6 +3770,29 @@ export default function TransactionModal({
             </div>
           )}
 
+          {openDuplicates.length > 0 && !duplicatesDismissed && (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800/80 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              <button
+                type="button"
+                onClick={() => goToTab(openDuplicates[0])}
+                className="min-w-0 flex-1 text-left font-semibold hover:underline"
+              >
+                {tTx("scanDuplicatesFound", { count: openDuplicates.length })}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDuplicatesDismissed(true)}
+                aria-label={tTx("scanDuplicatesDismiss")}
+                className="-m-1 shrink-0 rounded-lg p-1 text-amber-700 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/40"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
           {inQueue && (
             <div className="space-y-2 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/80 p-3 text-xs">
               <div className="flex items-center justify-between gap-2">
@@ -3771,7 +3808,7 @@ export default function TransactionModal({
               </div>
               <div className="flex items-center gap-2">
                 <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-                  {parsedQueue.map((_, i) => {
+                  {parsedQueue.map((d, i) => {
                     const st = queueStatus[i];
                     return (
                       <button
@@ -3786,7 +3823,9 @@ export default function TransactionModal({
                             ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
                             : st === "skipped"
                               ? "border-gray-200 bg-gray-100 text-gray-400 line-through dark:border-gray-700 dark:bg-gray-800 dark:text-gray-500"
-                              : "border-gray-200 bg-white text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300",
+                              : d.possible_duplicate
+                                ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+                                : "border-gray-200 bg-white text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300",
                           i === queueIndex && "ring-2 ring-purple-500"
                         )}
                       >

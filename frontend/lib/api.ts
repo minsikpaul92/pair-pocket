@@ -2418,6 +2418,8 @@ export interface ParsedTransaction {
   /** Fields two reads of the photo disagreed on; left empty, never computed. */
   blank_fields?: string[];
   is_refund?: boolean;
+  /** Same date, amount and merchant as an earlier row of the scan. Kept: it may be a real second purchase. */
+  possible_duplicate?: boolean;
 }
 
 /** Error codes (in `errors`) for a failed scan, keyed by the server's reason. */
@@ -2434,7 +2436,8 @@ const SCAN_CONCURRENCY = 3;
  */
 async function parseOneReceiptOrStatement(
   file: File,
-  query: string
+  query: string,
+  onFraction?: (fraction: number) => void
 ): Promise<ParsedTransaction> {
   const formData = new FormData();
   formData.append("file", file);
@@ -2463,13 +2466,24 @@ async function parseOneReceiptOrStatement(
     for (const message of messages) {
       const line = message.split("\n").find((l) => l.startsWith("data:"));
       if (!line) continue;
-      let payload: { event?: string; reason?: string; result?: ParsedTransaction; log_id?: string };
+      let payload: {
+        event?: string;
+        reason?: string;
+        result?: ParsedTransaction;
+        log_id?: string;
+        done?: number;
+        total?: number;
+      };
       try {
         payload = JSON.parse(line.slice(5).trim());
       } catch {
         continue;
       }
+      if (payload.event === "progress" && payload.total) {
+        onFraction?.((payload.done ?? 0) / payload.total);
+      }
       if (payload.event === "success" && payload.result) {
+        onFraction?.(1);
         return { ...payload.result, file_name: file.name, log_id: payload.log_id };
       }
       if (payload.event === "error") {
@@ -2487,7 +2501,13 @@ async function parseOneReceiptOrStatement(
  */
 export async function parseReceiptsOrStatements(
   files: File[],
-  options?: { flowType?: "expense" | "income"; retryCount?: number; forceModel?: string }
+  options?: {
+    flowType?: "expense" | "income";
+    retryCount?: number;
+    forceModel?: string;
+    /** Called with 0 to 100 as the files are read. */
+    onProgress?: (percent: number) => void;
+  }
 ): Promise<ParsedTransaction[]> {
   const params = new URLSearchParams({
     flow_type: options?.flowType ?? "expense",
@@ -2497,13 +2517,25 @@ export async function parseReceiptsOrStatements(
   const query = params.toString();
 
   const outcomes: PromiseSettledResult<ParsedTransaction>[] = new Array(files.length);
+  const fractions = new Array<number>(files.length).fill(0);
+  const report = () =>
+    options?.onProgress?.((fractions.reduce((a, b) => a + b, 0) / files.length) * 100);
+  report();
   let next = 0;
   async function worker() {
     while (next < files.length) {
       const index = next++;
-      outcomes[index] = await parseOneReceiptOrStatement(files[index], query).then(
+      outcomes[index] = await parseOneReceiptOrStatement(files[index], query, (f) => {
+        fractions[index] = f;
+        report();
+      }).then(
         (value) => ({ status: "fulfilled", value }) as const,
-        (reason: unknown) => ({ status: "rejected", reason }) as const
+        (reason: unknown) => {
+          // A failed file counts as done, so the bar still reaches the end.
+          fractions[index] = 1;
+          report();
+          return { status: "rejected", reason } as const;
+        }
       );
     }
   }
@@ -3026,7 +3058,8 @@ export interface OCRLog {
   id: string;
   timestamp: string;
   file_name: string;
-  model_used: string | null;
+  /** Whether an AI model ran for this scan. */
+  ai_used: boolean;
   parsed_data: any;
   feedback: "thumbs_up" | "thumbs_down" | null;
   status: "success" | "failed";
@@ -3034,6 +3067,18 @@ export interface OCRLog {
   owner_id: string;
   /** The transaction saved from this scan, if it still exists. */
   transaction_id: string | null;
+  /** The entry saved from this scan has since been deleted. */
+  deleted: boolean;
+  error_code: "network" | "hourLimit" | "dayLimit" | "other" | null;
+}
+
+export async function fetchAIUsage(): Promise<{ used: number; limit: number }> {
+  const res = await apiFetch(`${API_BASE_URL}/api/ai/usage`, {
+    method: "GET",
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw await readApiError(res, "fetchOcrLogs");
+  return await res.json();
 }
 
 export async function fetchOCRLogs(): Promise<OCRLog[]> {

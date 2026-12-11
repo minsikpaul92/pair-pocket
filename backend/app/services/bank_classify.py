@@ -13,7 +13,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from app.models.ledger import TRANSFER_CATEGORY
 from app.models.transaction import TransactionType
 from app.models.user_settings import CustomCategoryMap
-from app.services import ai
+from app.services.receipt_nebius import scan_images
 from app.services.bank_import import _tokens
 from app.services.category_merge import is_valid_merged_pair, merge_custom_categories
 
@@ -50,7 +50,7 @@ def _allowed_categories(custom: CustomCategoryMap) -> dict[str, dict[str, list[s
     }
 
 
-def build_ai_payload(rows: list[dict], allowed: dict) -> dict[str, Any]:
+def build_ai_request(rows: list[dict], allowed: dict) -> tuple[str, dict[str, Any]]:
     lines = [
         f'{r["index"]}|{r["direction"]}|{r["amount"]:.2f}|{r["description"]}'
         for r in rows
@@ -68,40 +68,35 @@ def build_ai_payload(rows: list[dict], allowed: dict) -> dict[str, Any]:
         f"Valid income pairs: {json.dumps(allowed['income'], ensure_ascii=False)}\n"
         "Lines:\n" + "\n".join(lines)
     )
-    return {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "responseMimeType": "application/json",
-            "responseSchema": {
-                "type": "OBJECT",
-                "properties": {
-                    "results": {
-                        "type": "ARRAY",
-                        "items": {
-                            "type": "OBJECT",
-                            "properties": {
-                                "index": {"type": "INTEGER"},
-                                "merchant": {"type": "STRING"},
-                                "type": {"type": "STRING"},
-                                "category": {"type": "STRING"},
-                                "sub_category": {"type": "STRING"},
-                                "confidence": {"type": "NUMBER"},
-                            },
-                            "required": [
-                                "index",
-                                "merchant",
-                                "type",
-                                "category",
-                                "sub_category",
-                                "confidence",
-                            ],
-                        },
-                    }
+    schema = {
+        "type": "OBJECT",
+        "properties": {
+            "results": {
+                "type": "ARRAY",
+                "items": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "index": {"type": "INTEGER"},
+                        "merchant": {"type": "STRING"},
+                        "type": {"type": "STRING"},
+                        "category": {"type": "STRING"},
+                        "sub_category": {"type": "STRING"},
+                        "confidence": {"type": "NUMBER"},
+                    },
+                    "required": [
+                        "index",
+                        "merchant",
+                        "type",
+                        "category",
+                        "sub_category",
+                        "confidence",
+                    ],
                 },
-                "required": ["results"],
-            },
+            }
         },
+        "required": ["results"],
     }
+    return prompt, schema
 
 
 def read_ai_results(
@@ -183,11 +178,9 @@ async def classify_rows(
 
     allowed = _allowed_categories(custom)
     try:
-        api_key = await ai.get_user_gemini_api_key(db, owner_id)
-        result, _model, _notes = await ai._generate_json_result(
-            db, owner_id, api_key, build_ai_payload(unknown, allowed)
-        )
-    except Exception as exc:  # no key, quota, or a bad reply: leave the rows for review
+        prompt, schema = build_ai_request(unknown, allowed)
+        result = await scan_images([], prompt, schema)
+    except Exception as exc:  # no key, rate limit, or a bad reply: leave the rows for review
         logger.warning("bank import classification skipped: %s", exc)
         return suggestions
     suggestions.update(read_ai_results(result.get("results", []), unknown, custom))

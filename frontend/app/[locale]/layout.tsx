@@ -9,6 +9,7 @@ import {
 } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import ThemeSync from "@/components/ThemeSync";
 import { routing, type AppLocale } from "@/i18n/routing";
 import "../globals.css";
 
@@ -95,6 +96,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           disable={process.env.NEXT_PUBLIC_PWA_ENABLED !== "true"}
         >
           <NextIntlClientProvider messages={messages}>
+            <ThemeSync />
             {children}
           </NextIntlClientProvider>
         </SerwistProvider>

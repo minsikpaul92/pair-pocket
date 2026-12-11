@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from typing import Any
 
 import httpx
+import pypdfium2
 from PIL import Image, ImageEnhance, ImageOps
 from pillow_heif import register_heif_opener
 
@@ -60,7 +61,7 @@ def _two_variants(file_bytes: bytes) -> list[str]:
     return urls
 
 
-async def _read(client: httpx.AsyncClient, image_url: str, prompt: str, schema: dict) -> dict:
+async def _read(client: httpx.AsyncClient, image_urls: list[str], prompt: str, schema: dict) -> dict:
     body = {
         "model": MODEL,
         # Longer thinking made a read take 10 to 80 seconds with no better result.
@@ -70,7 +71,7 @@ async def _read(client: httpx.AsyncClient, image_url: str, prompt: str, schema: 
         "response_format": {"type": "json_schema", "json_schema": {"name": "receipt", "schema": schema}},
         "messages": [{"role": "user", "content": [
             {"type": "text", "text": prompt},
-            {"type": "image_url", "image_url": {"url": image_url}},
+            *({"type": "image_url", "image_url": {"url": url}} for url in image_urls),
         ]}],
     }
     # One retry: a single unchecked read is never returned.
@@ -143,6 +144,25 @@ async def scan_receipt(file_bytes: bytes, prompt: str, gemini_schema: dict) -> d
     urls = await asyncio.to_thread(_two_variants, file_bytes)
     async with httpx.AsyncClient(timeout=25) as client:
         first, second = await asyncio.gather(
-            *(_read(client, url, prompt + EXTRA_RULES, schema) for url in urls)
+            *(_read(client, [url], prompt + EXTRA_RULES, schema) for url in urls)
         )
     return merge_reads(first, second, date.today())
+
+
+async def scan_images(files: list[bytes], prompt: str, gemini_schema: dict) -> dict:
+    """One read of several screenshots (onboarding); no cross-check, the user reviews the result."""
+    urls = await asyncio.to_thread(lambda: [_two_variants(f)[0] for f in files])
+    async with httpx.AsyncClient(timeout=90) as client:
+        return await _read(client, urls, prompt, _json_schema(gemini_schema))
+
+
+def pdf_pages(file_bytes: bytes, limit: int = 40) -> list[bytes]:
+    """Render the first pages of a PDF as PNG; the model reads images, not PDFs."""
+    # shortcut: pages past the limit are ignored (a cap against huge uploads), raise it if real statements get cut off.
+    pdf = pypdfium2.PdfDocument(file_bytes)
+    pages = []
+    for index in range(min(len(pdf), limit)):
+        out = io.BytesIO()
+        pdf[index].render(scale=1.5).to_pil().save(out, "PNG")
+        pages.append(out.getvalue())
+    return pages

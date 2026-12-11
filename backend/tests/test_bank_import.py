@@ -192,9 +192,9 @@ def test_preview_rejects_foreign_account_and_empty_file(env, client):
 
 
 def test_confident_ai_suggestion_is_auto_and_unsure_goes_to_review(env, client, monkeypatch):
-    from app.services import ai
+    from app.services import bank_classify
 
-    async def fake_json(db, owner_id, api_key, payload):
+    async def fake_json(files, prompt, schema):
         return (
             {
                 "results": [
@@ -205,12 +205,10 @@ def test_confident_ai_suggestion_is_auto_and_unsure_goes_to_review(env, client, 
                     {"index": 2, "merchant": "Bad", "type": "expense", "category": "없는분류",
                      "sub_category": "x", "confidence": 0.99},
                 ]
-            },
-            "model",
-            [],
+            }
         )
 
-    monkeypatch.setattr(ai, "_generate_json_result", fake_json)
+    monkeypatch.setattr(bank_classify, "scan_images", fake_json)
     csv_text = (
         "2026-10-01,NETFLIX.COM,9.03,,100\n"
         "2026-10-02,POS 4412 XYZ,20.00,,80\n"
@@ -223,12 +221,12 @@ def test_confident_ai_suggestion_is_auto_and_unsure_goes_to_review(env, client, 
 
 
 def test_known_merchant_uses_history_without_ai(env, client, monkeypatch):
-    from app.services import ai
+    from app.services import bank_classify
 
     async def boom(*a, **k):
         raise AssertionError("AI should not be called")
 
-    monkeypatch.setattr(ai, "_generate_json_result", boom)
+    monkeypatch.setattr(bank_classify, "scan_images", boom)
     run(
         env.db.transactions.insert_one(
             {

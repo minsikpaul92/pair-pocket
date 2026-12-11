@@ -4,12 +4,10 @@ import { useEscapeKey } from "@/lib/useEscapeKey";
 import { useInstallPrompt } from "@/lib/useInstallPrompt";
 import React, { useState, useEffect } from "react";
 import {
-  Key,
   RotateCcw,
   ShieldAlert,
   CheckCircle2,
   Loader2,
-  Sparkles,
   LogOut,
   UserPlus,
   Settings,
@@ -31,7 +29,6 @@ import AccountDefaultsSettings from "@/components/AccountDefaultsSettings";
 import DashboardSettings from "@/components/DashboardSettings";
 import LanguageSelect from "@/components/LanguageSelect";
 import DayPicker from "@/components/DayPicker";
-import GeminiKeyGuide from "@/components/GeminiKeyGuide";
 import InstallAppCard from "@/components/InstallAppCard";
 import FeedbackModal from "@/components/FeedbackModal";
 import TutorialSettingsCard from "@/components/tour/TutorialSettingsCard";
@@ -43,9 +40,7 @@ import Segmented from "@/components/ui/segmented";
 import { useNavStyle, type NavStyle } from "@/lib/nav-style";
 import {
   fetchUserSettings,
-  saveGeminiApiKey,
   setSalesTaxProvince,
-  setShareGeminiApiKey,
   unlinkPartnership,
   updateLedgerStartDate,
   updateUserSettings,
@@ -304,10 +299,7 @@ export default function SettingsView({
     }
   }
 
-  const [apiKey, setApiKey] = useState("");
   const [loading, setLoading] = useState(true);
-  const [savingKey, setSavingKey] = useState(false);
-  const [sharingKey, setSharingKey] = useState(false);
   const [savingStartDate, setSavingStartDate] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
@@ -324,7 +316,6 @@ export default function SettingsView({
   );
   const [downloadingBackup, setDownloadingBackup] = useState(false);
   const [backupSaved, setBackupSaved] = useState(false);
-  const [shareBlockedMsg, setShareBlockedMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -334,10 +325,6 @@ export default function SettingsView({
   const canConfirmDeleteAccount =
     deleteConfirmText.trim() === deleteAccountPhrase;
   const hasPartner = Boolean(partner);
-  const connected =
-    Boolean(settings?.has_gemini_key) ||
-    Boolean(settings?.has_effective_gemini_key);
-
   useEffect(() => {
     loadSettings();
   }, []);
@@ -353,55 +340,6 @@ export default function SettingsView({
       setErrorMsg(t("loadError"));
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function handleSaveKey(e: React.FormEvent) {
-    e.preventDefault();
-    if (!apiKey.trim()) return;
-    try {
-      setSavingKey(true);
-      setErrorMsg(null);
-      setSuccessMsg(null);
-      const updated = await saveGeminiApiKey(apiKey.trim());
-      setSettings(updated);
-      setApiKey("");
-      setSuccessMsg(t("saveSuccess"));
-      onChanged();
-    } catch (err: unknown) {
-      const message = isApiError(err)
-        ? translateError(err, tErrors)
-        : err instanceof Error && err.message
-          ? err.message
-          : t("saveError");
-      setErrorMsg(message);
-    } finally {
-      setSavingKey(false);
-    }
-  }
-
-  async function handleToggleShare() {
-    if (!settings || sharingKey) return;
-    const turningOn = !settings.share_gemini_api_key;
-    if (turningOn && !settings.partner_has_gemini_key) {
-      setShareBlockedMsg(t("shareKeyBlocked"));
-      window.setTimeout(() => setShareBlockedMsg(null), 3500);
-      return;
-    }
-    try {
-      setSharingKey(true);
-      setShareBlockedMsg(null);
-      setErrorMsg(null);
-      setSuccessMsg(null);
-      const updated = await setShareGeminiApiKey(turningOn);
-      setSettings(updated);
-      setSuccessMsg(t("shareKeySuccess"));
-      onChanged();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t("shareKeyError");
-      setErrorMsg(message || t("shareKeyError"));
-    } finally {
-      setSharingKey(false);
     }
   }
 
@@ -712,133 +650,6 @@ export default function SettingsView({
                   </p>
                   {provinceError && (
                     <p className="text-xs text-red-500" role="alert">{t("salesTaxError")}</p>
-                  )}
-                </section>
-                <section className="card-inset p-5 space-y-4">
-                  <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
-                    <div className="flex items-center gap-2">
-                      <Sparkles className="h-5 w-5 text-blue-500" />
-                      <h2 className="text-base font-semibold text-gray-900 dark:text-white">
-                        {t("geminiTitle")}
-                      </h2>
-                    </div>
-                    {connected ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-green-50 dark:bg-green-900/30 px-2.5 py-0.5 text-xs font-semibold text-green-700 dark:text-green-400 border border-green-200/50 dark:border-green-800/50">
-                        <CheckCircle2 className="h-3.5 w-3.5" /> {t("connected")}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-yellow-50 dark:bg-yellow-900/30 px-2.5 py-0.5 text-xs font-semibold text-yellow-700 dark:text-yellow-400 border border-yellow-200/50 dark:border-yellow-800/50">
-                        {t("notConnected")}
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                    {t("geminiDescription")}
-                  </p>
-
-                  {settings?.using_partner_key && (
-                    <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
-                      {t("usingPartnerKey")}
-                    </p>
-                  )}
-                  {settings?.partner_using_my_key && (
-                    <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
-                      {t("partnerUsingMyKey")}
-                    </p>
-                  )}
-
-                  <GeminiKeyGuide
-                    apiKey={apiKey}
-                    onApiKeyChange={setApiKey}
-                    onSaveKey={async (key) => {
-                      const updated = await saveGeminiApiKey(key);
-                      setSettings(updated);
-                      setApiKey("");
-                      onChanged();
-                    }}
-                  />
-
-                  <form onSubmit={handleSaveKey} className="space-y-3">
-                    <div>
-                      <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
-                        {t("apiKeyLabel")}
-                      </label>
-                      <div className="relative">
-                        <Key className="absolute left-3 top-2.5 h-4.5 w-4.5 text-gray-500 dark:text-gray-400" />
-                        <input
-                          type="password"
-                          value={apiKey}
-                          onChange={(e) => setApiKey(e.target.value)}
-                          placeholder={
-                            settings?.has_gemini_key
-                              ? "••••••••••••••••••••••••••••"
-                              : t("apiKeyPlaceholder")
-                          }
-                          className="w-full rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-2.5 pl-10 pr-3.5 text-base sm:text-sm placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:border-blue-500 focus:outline-hidden dark:text-white"
-                          required
-                        />
-                      </div>
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={savingKey || !apiKey.trim()}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-500 hover:bg-blue-600 active:bg-blue-700 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 font-semibold text-white py-2.5 text-sm transition duration-200 shadow-xs"
-                    >
-                      {savingKey ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          {t("saving")}
-                        </>
-                      ) : (
-                        t("saveKey")
-                      )}
-                    </button>
-                  </form>
-
-                  {hasPartner && settings?.has_gemini_key && (
-                    <div className="space-y-2 border-t border-gray-100 dark:border-gray-800 pt-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0 space-y-0.5">
-                          <p className="text-sm font-medium text-gray-700 dark:text-gray-200 truncate">
-                            {t("shareKey")}
-                          </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                            {t("shareKeyHelp")}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={Boolean(settings.share_gemini_api_key)}
-                          aria-label={t("shareKey")}
-                          onClick={handleToggleShare}
-                          disabled={sharingKey}
-                          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${
-                            settings.share_gemini_api_key
-                              ? "bg-blue-500"
-                              : "bg-gray-200 dark:bg-gray-700"
-                          }`}
-                        >
-                          <span
-                            className={`absolute top-0.5 left-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-xs transition-transform ${
-                              settings.share_gemini_api_key
-                                ? "translate-x-5"
-                                : "translate-x-0"
-                            }`}
-                          >
-                            {sharingKey && (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
-                            )}
-                          </span>
-                        </button>
-                      </div>
-                      {shareBlockedMsg && (
-                        <p className="text-xs text-amber-600 dark:text-amber-400 leading-relaxed">
-                          {shareBlockedMsg}
-                        </p>
-                      )}
-                    </div>
                   )}
                 </section>
         </div>

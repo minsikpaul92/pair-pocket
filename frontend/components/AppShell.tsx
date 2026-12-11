@@ -38,6 +38,7 @@ import {
 import AppUpdateWatcher from "@/components/AppUpdateWatcher";
 import { salesTaxPercent } from "@/lib/canada-tax";
 import CalendarView from "@/components/CalendarView";
+import ScanProgressBar from "@/components/ScanProgressBar";
 import DashboardView from "@/components/DashboardView";
 import GuestBanner from "@/components/GuestBanner";
 import InviteModal from "@/components/InviteModal";
@@ -453,6 +454,7 @@ export default function AppShell({ user, onLogout }: Props) {
   const [returnDraftNonce, setReturnDraftNonce] = useState(0);
 
   const [aiParsing, setAiParsing] = useState(false);
+  const [scanPercent, setScanPercent] = useState(0);
   const [parsedData, setParsedData] = useState<any>(null);
   const [settleExpense, setSettleExpense] = useState<Transaction | null>(null);
   const [refundExpense, setRefundExpense] = useState<Transaction | null>(null);
@@ -541,7 +543,8 @@ export default function AppShell({ user, onLogout }: Props) {
       setAiParsing(true);
       setScanQueueError(null);
       const files = scanQueue.map((q) => q.file);
-      const results = await parseReceiptsOrStatements(files);
+      setScanPercent(0);
+      const results = await parseReceiptsOrStatements(files, { onProgress: setScanPercent });
       const flat: any[] = [];
       for (const r of results as any[]) {
         if (Array.isArray(r?.transactions)) {
@@ -2337,6 +2340,7 @@ export default function AppShell({ user, onLogout }: Props) {
               <p className="text-sm font-bold text-gray-900 dark:text-white">{tScan("loadingTitle")}</p>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{tScan("loadingBody")}</p>
             </div>
+            <ScanProgressBar percent={scanPercent} />
           </div>
         </div>
       )}
