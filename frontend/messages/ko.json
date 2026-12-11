@@ -1389,7 +1389,7 @@
     "languageHelp": "앱에서 사용할 언어를 골라 주세요.",
     "languageRequired": "언어를 선택해 주세요.",
     "countriesTitle": "국가",
-    "countriesHelp": "가계부를 쓸 국가를 고르세요. 여러 개를 고를 수 있고, 설정에서 언제든 바꿀 수 있어요.",
+    "countriesHelp": "가계부를 쓸 국가를 하나 이상 고르세요.",
     "defaultCountryTitle": "기본 국가",
     "defaultCountryHelp": "앱을 열 때 먼저 보이는 국가예요.",
     "startDateTitle": "가계부 시작일",

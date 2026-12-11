@@ -1389,7 +1389,7 @@
     "languageHelp": "Choose the language of the app.",
     "languageRequired": "Please choose a language.",
     "countriesTitle": "Countries",
-    "countriesHelp": "Choose the countries you keep a ledger for. You can pick more than one and change this anytime in Settings.",
+    "countriesHelp": "Pick one or more countries to track.",
     "defaultCountryTitle": "Default country",
     "defaultCountryHelp": "Opens first when you launch the app.",
     "startDateTitle": "Ledger start date",
