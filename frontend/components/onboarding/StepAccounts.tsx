@@ -97,9 +97,14 @@ export default function StepAccounts({
           institution: t("institution"),
           accountNumber: t("accountNumber"),
           balance: t("balance"),
-          defaultSpend: t("defaultSpend"),
         }}
         kindLabel={t("kindChecking")}
+        scanTitle={t("aiTitle")}
+        scanHelp={t("aiHelp")}
+        countZero={t("aiQueueCount", { count: 0 })}
+        countOne={t("aiQueueCount", { count: 1 })}
+        pickLabel={t("aiPick")}
+        analyzeLabel={t("aiStart")}
         backLabel={t("back")}
         startLabel={t("scanTutorial.start")}
         onBack={onBack}

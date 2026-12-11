@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
@@ -22,6 +24,8 @@ interface Props {
   onSelectedLocalesChange?: (locales: AppLocale[]) => void;
   /** Called when a language that is not ready yet is tapped. */
   onComingSoon?: (locale: AppLocale) => void;
+  /** Show only this many languages until "More" is tapped. */
+  collapseAfter?: number;
 }
 
 export default function LanguagePicker({
@@ -31,6 +35,7 @@ export default function LanguagePicker({
   selectedLocales,
   onSelectedLocalesChange,
   onComingSoon,
+  collapseAfter,
 }: Props) {
   const locale = useLocale() as AppLocale;
   const pathname = usePathname();
@@ -39,6 +44,7 @@ export default function LanguagePicker({
   const tOnboarding = useTranslations("onboarding");
 
   const multi = Boolean(onSelectedLocalesChange);
+  const [expanded, setExpanded] = useState(false);
   const selected = selectedLocales ?? [];
 
   async function applyActiveLocale(next: AppLocale | null) {
@@ -118,7 +124,12 @@ export default function LanguagePicker({
       aria-label={t("language")}
       aria-multiselectable={multi || undefined}
     >
-      {LOCALE_OPTIONS.map((item) => {
+      {(collapseAfter && !expanded
+        ? LOCALE_OPTIONS.filter(
+            (item, i) => i < collapseAfter || item.code === selected[0]
+          )
+        : LOCALE_OPTIONS
+      ).map((item) => {
         const isSelected = selected[0] === item.code;
         const comingSoon = multi && isBetaLocale(item.code);
 
@@ -168,6 +179,16 @@ export default function LanguagePicker({
           </button>
         );
       })}
+      {collapseAfter && !expanded && LOCALE_OPTIONS.length > collapseAfter && (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="flex w-full items-center justify-center gap-1 py-2 text-sm font-medium text-gray-600 dark:text-gray-300"
+        >
+          {tOnboarding("more")}
+          <ChevronDown className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

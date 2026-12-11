@@ -456,74 +456,88 @@ body {
   }
 }
 
-/* Onboarding scan tutorial: a looping capture -> scan -> filled-in demo.
-   Without motion preference (or with reduce) it rests on the filled-in result. */
-.scan-tut-flash,
+/* Onboarding scan tutorial: a 10s loop. A photo is added, scanned, and the
+   app's empty card fills in field by field. Without motion preference (or with
+   reduce) it rests on the filled-in result. */
+.scan-tut-shot,
+.scan-tut-c0,
 .scan-tut-beam {
   opacity: 0;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .scan-tut-flash {
-    animation: scan-tut-flash 8s ease-in-out infinite;
-  }
-  .scan-tut-beam {
-    animation: scan-tut-beam 8s ease-in-out infinite;
-  }
-  .scan-tut-arrow {
-    animation: scan-tut-arrow 8s ease-in-out infinite;
-  }
-  .scan-tut-result {
-    animation: scan-tut-result 8s ease-in-out infinite;
-  }
-  .scan-tut-result[data-i="1"] {
-    animation-delay: 0.3s;
-  }
-  .scan-tut-result[data-i="2"] {
-    animation-delay: 0.6s;
-  }
-  .scan-tut-result[data-i="3"] {
-    animation-delay: 0.9s;
-  }
-  .scan-tut-result[data-i="4"] {
-    animation-delay: 1.2s;
-  }
-  .scan-tut-result[data-i="5"] {
-    animation-delay: 1.5s;
-  }
-  .scan-tut-step {
-    animation: scan-tut-step 8s ease-in-out infinite;
-  }
-  .scan-tut-step[data-i="1"] {
-    animation-delay: 2.6s;
-  }
-  .scan-tut-step[data-i="2"] {
-    animation-delay: 5.2s;
-  }
+.scan-tut-line {
+  transform-origin: left;
 }
-@keyframes scan-tut-flash {
-  0%, 18% { opacity: 0; }
-  22% { opacity: 0.9; }
-  30%, 100% { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .scan-tut-c0 { animation: scan-tut-c0 10s linear infinite both; }
+  .scan-tut-c1 { animation: scan-tut-c1 10s linear infinite both; }
+  .scan-tut-pick { animation: scan-tut-pick 10s linear infinite both; }
+  .scan-tut-go { animation: scan-tut-go 10s linear infinite both; }
+  .scan-tut-shot { animation: scan-tut-shot 10s linear infinite both; }
+  .scan-tut-beam { animation: scan-tut-beam 10s linear infinite both; }
+  .scan-tut-card { animation: scan-tut-card 10s linear infinite both; }
+  .scan-tut-val { animation: scan-tut-val 10s linear infinite both; }
+  .scan-tut-val[data-i="1"] { animation-delay: 0.4s; }
+  .scan-tut-val[data-i="2"] { animation-delay: 0.8s; }
+  .scan-tut-val[data-i="3"] { animation-delay: 1.2s; }
+  .scan-tut-val[data-i="4"] { animation-delay: 1.6s; }
+  .scan-tut-val[data-i="5"] { animation-delay: 2s; }
+  .scan-tut-line { animation: scan-tut-line 10s linear infinite both; }
+  .scan-tut-dot2 { animation: scan-tut-dot2 10s linear infinite both; }
+  .scan-tut-dot3 { animation: scan-tut-dot3 10s linear infinite both; }
+}
+@keyframes scan-tut-c0 {
+  0%, 12% { opacity: 1; }
+  13%, 100% { opacity: 0; }
+}
+@keyframes scan-tut-c1 {
+  0%, 12% { opacity: 0; }
+  13%, 96% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes scan-tut-pick {
+  0%, 4% { transform: scale(1); }
+  8% { transform: scale(0.94); }
+  12%, 100% { transform: scale(1); }
+}
+@keyframes scan-tut-go {
+  0%, 24% { transform: scale(1); }
+  28% { transform: scale(0.94); }
+  32%, 100% { transform: scale(1); }
+}
+@keyframes scan-tut-shot {
+  0%, 12% { opacity: 0; transform: translateY(8px); }
+  18%, 46% { opacity: 1; transform: translateY(0); }
+  50%, 100% { opacity: 0; transform: translateY(0); }
 }
 @keyframes scan-tut-beam {
-  0%, 32% { opacity: 0; transform: translateY(0); }
-  36% { opacity: 1; transform: translateY(0); }
-  52% { opacity: 1; transform: translateY(100%); }
-  56%, 100% { opacity: 0; transform: translateY(100%); }
+  0%, 28% { opacity: 0; top: -2.5rem; }
+  30% { opacity: 1; top: -2.5rem; }
+  46% { opacity: 1; top: 100%; }
+  47%, 100% { opacity: 0; top: 100%; }
 }
-@keyframes scan-tut-arrow {
-  0%, 52% { opacity: 0; transform: translateY(-6px); }
-  60%, 92% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(0); }
+@keyframes scan-tut-card {
+  0%, 46% { opacity: 0; }
+  52%, 96% { opacity: 1; }
+  100% { opacity: 0; }
 }
-@keyframes scan-tut-result {
-  0%, 54% { opacity: 0; transform: translateY(6px); }
-  62%, 92% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(0); }
+@keyframes scan-tut-val {
+  0%, 52% { opacity: 0; }
+  56%, 94% { opacity: 1; }
+  98%, 100% { opacity: 0; }
 }
-@keyframes scan-tut-step {
-  0% { opacity: 1; }
-  30% { opacity: 1; }
-  33.4%, 96.6% { opacity: 0.45; }
-  100% { opacity: 1; }
+@keyframes scan-tut-line {
+  0%, 6% { transform: scaleX(0); }
+  16%, 28% { transform: scaleX(0.5); }
+  80%, 96% { transform: scaleX(1); }
+  100% { transform: scaleX(0); }
+}
+@keyframes scan-tut-dot2 {
+  0%, 15% { background-color: var(--color-gray-300); }
+  16%, 96% { background-color: var(--color-blue-500); }
+  100% { background-color: var(--color-gray-300); }
+}
+@keyframes scan-tut-dot3 {
+  0%, 79% { background-color: var(--color-gray-300); }
+  80%, 96% { background-color: var(--color-blue-500); }
+  100% { background-color: var(--color-gray-300); }
 }

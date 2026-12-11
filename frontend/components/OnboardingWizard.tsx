@@ -1041,12 +1041,6 @@ export default function OnboardingWizard() {
           <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
             {t("title")}
           </h1>
-          <p className="text-base text-gray-700 dark:text-gray-300">
-            {t("subtitle")}
-          </p>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            {t("optionalSteps")}
-          </p>
         </header>
 
         {error && (

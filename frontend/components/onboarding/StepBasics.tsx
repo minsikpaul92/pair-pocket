@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, Check, Globe } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import DayPicker from "@/components/DayPicker";
@@ -22,6 +22,9 @@ import {
   readJsonSession,
   writeJsonSession,
 } from "./types";
+
+/** Rows shown before "More" is tapped (languages and countries). */
+const COLLAPSED_ROWS = 5;
 
 /** Countries shown but not ready yet. Tapping one only shows a notice. */
 const COMING_SOON_COUNTRIES = [
@@ -112,6 +115,7 @@ export default function StepBasics({
     () => readJsonSession<number>(BASICS_SUBSTEP_STORAGE_KEY) ?? 0
   );
   const [notice, setNotice] = useState<string | null>(null);
+  const [showAllCountries, setShowAllCountries] = useState(false);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -193,6 +197,7 @@ export default function StepBasics({
             </p>
           )}
           <LanguagePicker
+            collapseAfter={COLLAPSED_ROWS}
             selectedLocales={selectedLocales}
             onSelectedLocalesChange={(next) => {
               // Saved before the locale switch remounts the page.
@@ -264,7 +269,13 @@ export default function StepBasics({
                 />
               </div>
             ))}
-            {COMING_SOON_COUNTRIES.map((code) => (
+            {(showAllCountries
+              ? COMING_SOON_COUNTRIES
+              : COMING_SOON_COUNTRIES.slice(
+                  0,
+                  Math.max(0, COLLAPSED_ROWS - COUNTRIES.length)
+                )
+            ).map((code) => (
               <div
                 key={code}
                 className="flex min-h-12 items-center justify-between gap-3 py-2.5 opacity-60"
@@ -289,6 +300,16 @@ export default function StepBasics({
               </div>
             ))}
           </div>
+          {!showAllCountries && (
+            <button
+              type="button"
+              onClick={() => setShowAllCountries(true)}
+              className="flex w-full items-center justify-center gap-1 py-1 text-sm font-medium text-gray-600 dark:text-gray-300"
+            >
+              {t("more")}
+              <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
           {selectedCountries.length >= 2 && (
             <div className="space-y-2 border-t border-gray-100 pt-3 dark:border-white/8">
               <div className="flex flex-wrap items-center justify-between gap-2">
