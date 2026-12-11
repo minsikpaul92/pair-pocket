@@ -53,7 +53,6 @@ type QueuedImage = {
 
 interface Props {
   step: OnboardingParseStep;
-  hasApiKey: boolean;
   disabled?: boolean;
   enablePaste?: boolean;
   onParsed: (result: OnboardingParseResult) => void;
@@ -61,7 +60,6 @@ interface Props {
 
 export default function OnboardingScreenshotScan({
   step,
-  hasApiKey,
   disabled,
   enablePaste = false,
   onParsed,

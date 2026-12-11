@@ -136,7 +136,8 @@ async def _resolve_countries(
     stored = doc.get("enabled_countries")
     if isinstance(stored, list):
         chosen = {str(code) for code in stored if str(code) in COUNTRY_ORDER}
-        chosen.add(HOME_COUNTRY)
+        if not chosen:
+            chosen.add(HOME_COUNTRY)
         countries = [code for code in COUNTRY_ORDER if code in chosen]
         raw_default = doc.get("default_country")
         default_country = raw_default if raw_default in countries else countries[0]
@@ -351,18 +352,18 @@ async def update_enabled_countries(
 ) -> dict:
     """Choose which countries' ledgers are shown and which country opens first.
 
-    The home country (Canada) is required. Turning a country off only hides
+    At least one country must stay on. Turning a country off only hides
     its ledger; its accounts and entries stay and come back when it is turned
     on again. Turning off the current default moves the default to the
     remaining enabled country.
     """
     requested = {country.value for country in payload.countries}
-    if HOME_COUNTRY not in requested:
+    countries = [code for code in COUNTRY_ORDER if code in requested]
+    if not countries:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="The home country cannot be turned off",
+            detail="At least one country must stay on",
         )
-    countries = [code for code in COUNTRY_ORDER if code in requested]
     doc = await _get_or_create(db, current_user.id)
     if payload.default_country is not None:
         if payload.default_country not in countries:
@@ -728,12 +729,12 @@ async def save_onboarding_basics(
 
     if payload.enabled_countries is not None:
         requested = {country.value for country in payload.enabled_countries}
-        if HOME_COUNTRY not in requested:
+        countries = [code for code in COUNTRY_ORDER if code in requested]
+        if not countries:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="The home country cannot be turned off",
+                detail="At least one country must stay on",
             )
-        countries = [code for code in COUNTRY_ORDER if code in requested]
     else:
         countries = [HOME_COUNTRY]
 

@@ -24,7 +24,7 @@ export const COUNTRIES: CountryInfo[] = [
   { code: "KR", currency: "KRW", flag: "🇰🇷", legacyLocale: "ko" },
 ];
 
-/** PairPocket is Canada-first: the home country is always on. */
+/** Fallback country when none is stored. At least one country stays on. */
 export const HOME_COUNTRY: BankCountry = "CA";
 
 const COUNTRY_ORDER: BankCountry[] = COUNTRIES.map((c) => c.code);
@@ -55,7 +55,8 @@ export function enabledCountriesFromSettings(
 ): BankCountry[] {
   const chosen = settings?.enabled_countries;
   if (chosen?.length) {
-    return COUNTRY_ORDER.filter((c) => c === HOME_COUNTRY || chosen.includes(c));
+    const kept = COUNTRY_ORDER.filter((c) => chosen.includes(c));
+    return kept.length ? kept : [HOME_COUNTRY];
   }
   return countriesForLocales(preferredLocalesList(settings));
 }

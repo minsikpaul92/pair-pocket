@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
@@ -11,20 +13,19 @@ import {
 import { updateActiveLocale, updatePreferredLocales } from "@/lib/api";
 import { rememberUserLocale } from "@/lib/user-locale";
 
-const MAX_LOCALES = 2;
-
 interface Props {
   className?: string;
   /** Persist preferred locale via callback after UI switch. */
   onLocaleSelected?: (locale: AppLocale) => void | Promise<void>;
   /** Larger selectable list for onboarding / settings. */
   variant?: "toggle" | "list";
-  /**
-   * Multi-select mode (onboarding): 1 required, up to 2 languages.
-   * Order: [primary, secondary?]. First tap = primary, second = secondary.
-   */
+  /** Onboarding mode: pick one language. Languages still in beta cannot be picked. */
   selectedLocales?: AppLocale[];
   onSelectedLocalesChange?: (locales: AppLocale[]) => void;
+  /** Called when a language that is not ready yet is tapped. */
+  onComingSoon?: (locale: AppLocale) => void;
+  /** Show only this many languages until "More" is tapped. */
+  collapseAfter?: number;
 }
 
 export default function LanguagePicker({
@@ -33,6 +34,8 @@ export default function LanguagePicker({
   variant = "list",
   selectedLocales,
   onSelectedLocalesChange,
+  onComingSoon,
+  collapseAfter,
 }: Props) {
   const locale = useLocale() as AppLocale;
   const pathname = usePathname();
@@ -41,6 +44,7 @@ export default function LanguagePicker({
   const tOnboarding = useTranslations("onboarding");
 
   const multi = Boolean(onSelectedLocalesChange);
+  const [expanded, setExpanded] = useState(false);
   const selected = selectedLocales ?? [];
 
   async function applyActiveLocale(next: AppLocale | null) {
@@ -76,27 +80,14 @@ export default function LanguagePicker({
     router.replace(pathname, { locale: next });
   }
 
-  async function toggleMulti(next: AppLocale) {
+  async function pickOne(next: AppLocale) {
     if (!onSelectedLocalesChange) return;
-
-    const index = selected.indexOf(next);
-    let nextSelected: AppLocale[];
-
-    if (index >= 0) {
-      // Deselect. If primary is removed, secondary (if any) becomes primary.
-      nextSelected = selected.filter((code) => code !== next);
-    } else if (selected.length >= MAX_LOCALES) {
-      // Already have primary + secondary; ignore new taps.
+    if (isBetaLocale(next)) {
+      onComingSoon?.(next);
       return;
-    } else {
-      // First tap → primary, second tap → secondary.
-      nextSelected = [...selected, next];
     }
-
-    onSelectedLocalesChange(nextSelected);
-    if (nextSelected[0]) {
-      await applyActiveLocale(nextSelected[0]);
-    }
+    onSelectedLocalesChange([next]);
+    await applyActiveLocale(next);
   }
 
   if (variant === "toggle") {
@@ -133,24 +124,22 @@ export default function LanguagePicker({
       aria-label={t("language")}
       aria-multiselectable={multi || undefined}
     >
-      {multi && (
-        <p className="text-xs text-gray-500 dark:text-gray-400 px-0.5">
-          {tOnboarding("languageMultiHelp")}
-        </p>
-      )}
-      {LOCALE_OPTIONS.map((item) => {
-        const isPrimary = selected[0] === item.code;
-        const isSecondary = selected[1] === item.code;
-        const isSelected = isPrimary || isSecondary;
+      {(collapseAfter && !expanded
+        ? LOCALE_OPTIONS.filter(
+            (item, i) => i < collapseAfter || item.code === selected[0]
+          )
+        : LOCALE_OPTIONS
+      ).map((item) => {
+        const isSelected = selected[0] === item.code;
+        const comingSoon = multi && isBetaLocale(item.code);
 
         let rowClass =
           "bg-white dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-700 border border-gray-100 dark:border-gray-700";
-        if (isPrimary) {
+        if (isSelected) {
           rowClass =
             "bg-blue-500 text-white border border-blue-500 hover:bg-blue-600";
-        } else if (isSecondary) {
-          rowClass =
-            "bg-violet-500 text-white border border-violet-500 hover:bg-violet-600";
+        } else if (comingSoon) {
+          rowClass += " opacity-60";
         }
 
         return (
@@ -159,7 +148,7 @@ export default function LanguagePicker({
             type="button"
             role="option"
             aria-selected={isSelected}
-            onClick={() => (multi ? toggleMulti(item.code) : switchLocale(item.code))}
+            onClick={() => (multi ? pickOne(item.code) : switchLocale(item.code))}
             className={`flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-colors ${rowClass}`}
           >
             <span className="min-w-0">
@@ -175,16 +164,6 @@ export default function LanguagePicker({
               </span>
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
-              {isPrimary && (
-                <span className="rounded-md bg-white/20 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white">
-                  {tOnboarding("languagePrimary")}
-                </span>
-              )}
-              {isSecondary && (
-                <span className="rounded-md bg-white/20 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white">
-                  {tOnboarding("languageSecondary")}
-                </span>
-              )}
               {isBetaLocale(item.code) && (
                 <span
                   className={`rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${
@@ -193,13 +172,23 @@ export default function LanguagePicker({
                       : "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                   }`}
                 >
-                  Beta
+                  {multi ? tOnboarding("comingSoonBadge") : "Beta"}
                 </span>
               )}
             </span>
           </button>
         );
       })}
+      {collapseAfter && !expanded && LOCALE_OPTIONS.length > collapseAfter && (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="flex w-full items-center justify-center gap-1 py-2 text-sm font-medium text-gray-600 dark:text-gray-300"
+        >
+          {tOnboarding("more")}
+          <ChevronDown className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

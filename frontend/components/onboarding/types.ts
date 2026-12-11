@@ -113,6 +113,7 @@ export const SUBS_STORAGE_KEY = "pairpocket_onboarding_subs";
 export const HOLDINGS_STORAGE_KEY = "pairpocket_onboarding_holdings";
 export const COUNTRIES_STORAGE_KEY = "pairpocket_onboarding_countries";
 export const DEFAULT_COUNTRY_STORAGE_KEY = "pairpocket_onboarding_default_country";
+export const BASICS_SUBSTEP_STORAGE_KEY = "pairpocket_onboarding_basics_substep";
 
 export const ONBOARDING_CARD_CLASS =
   "card-inset border border-gray-200/70 dark:border-white/[0.14] p-5";
@@ -405,6 +406,7 @@ export function clearDraftStorage() {
   sessionStorage.removeItem(HOLDINGS_STORAGE_KEY);
   sessionStorage.removeItem(COUNTRIES_STORAGE_KEY);
   sessionStorage.removeItem(DEFAULT_COUNTRY_STORAGE_KEY);
+  sessionStorage.removeItem(BASICS_SUBSTEP_STORAGE_KEY);
 }
 
 export function clearAllOnboardingStorage() {

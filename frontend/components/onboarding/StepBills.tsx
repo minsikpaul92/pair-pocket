@@ -61,7 +61,6 @@ import {
 interface Props {
   locale: AppLocale;
   saving: boolean;
-  hasApiKey: boolean;
   startDate: string;
   enabledCountries: BankCountry[];
   subsCountry: BankCountry;
@@ -83,7 +82,6 @@ interface Props {
 export default function StepBills({
   locale,
   saving,
-  hasApiKey,
   startDate,
   enabledCountries,
   subsCountry,
@@ -242,7 +240,6 @@ export default function StepBills({
 
       <OnboardingScreenshotScan
         step="subscriptions"
-        hasApiKey={hasApiKey}
         disabled={saving}
         onParsed={onParsedScreenshot}
       />

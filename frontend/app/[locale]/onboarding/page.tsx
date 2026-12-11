@@ -83,12 +83,6 @@ export default function OnboardingPage() {
         return;
       }
 
-      // First visit with no pick yet → default UI to English.
-      if (!sessionPrimary && !preferred && locale !== "en") {
-        router.replace("/onboarding", { locale: "en" });
-        return;
-      }
-
       setReady(true);
     })();
   }, [router, locale]);

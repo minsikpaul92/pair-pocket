@@ -77,7 +77,6 @@ import { rememberUserLocale } from "@/lib/user-locale";
 import type { BankCountry } from "@/lib/banks";
 import {
   COUNTRIES,
-  HOME_COUNTRY,
   defaultCountry,
   enabledCountriesFromSettings,
 } from "@/lib/locale-countries";
@@ -145,6 +144,7 @@ const ONBOARDING_DEFAULT_COUNTRY_KEY = "pairpocket_onboarding_default_country";
 const ONBOARDING_ACCOUNTS_KEY = "pairpocket_onboarding_accounts";
 const ONBOARDING_SUBS_KEY = "pairpocket_onboarding_subs";
 const ONBOARDING_HOLDINGS_KEY = "pairpocket_onboarding_holdings";
+const ONBOARDING_BASICS_SUBSTEP_KEY = "pairpocket_onboarding_basics_substep";
 
 function clearOnboardingSession() {
   if (typeof window === "undefined") return;
@@ -155,6 +155,7 @@ function clearOnboardingSession() {
   sessionStorage.removeItem(ONBOARDING_ACCOUNTS_KEY);
   sessionStorage.removeItem(ONBOARDING_SUBS_KEY);
   sessionStorage.removeItem(ONBOARDING_HOLDINGS_KEY);
+  sessionStorage.removeItem(ONBOARDING_BASICS_SUBSTEP_KEY);
 }
 
 function parseISODate(value: string | null | undefined): Date {
@@ -260,7 +261,8 @@ export default function SettingsView({
 
   // Turning a country off only hides its ledger; its accounts and entries stay.
   async function toggleCountry(code: BankCountry) {
-    if (savingCountries || !settings || code === HOME_COUNTRY) return;
+    if (savingCountries || !settings) return;
+    if (enabledCountries.includes(code) && enabledCountries.length === 1) return;
     const next = enabledCountries.includes(code)
       ? enabledCountries.filter((c) => c !== code)
       : [...enabledCountries, code];
@@ -827,8 +829,8 @@ export default function SettingsView({
                   </p>
                   <div className="divide-y divide-gray-100 dark:divide-gray-800">
                     {COUNTRIES.map(({ code }) => {
-                      const isHome = code === HOME_COUNTRY;
-                      const on = isHome || enabledCountries.includes(code);
+                      const on = enabledCountries.includes(code);
+                      const isLast = on && enabledCountries.length === 1;
                       return (
                         <div
                           key={code}
@@ -839,7 +841,7 @@ export default function SettingsView({
                               {t(`countryList.${code}.name`)}
                             </p>
                             <p className="text-xs text-gray-500 dark:text-gray-400">
-                              {isHome
+                              {isLast
                                 ? t("countryAlwaysOn")
                                 : t(`countryList.${code}.hint`)}
                             </p>
@@ -850,7 +852,7 @@ export default function SettingsView({
                             aria-checked={on}
                             aria-label={t(`countryList.${code}.name`)}
                             onClick={() => void toggleCountry(code)}
-                            disabled={isHome || !settings || savingCountries}
+                            disabled={isLast || !settings || savingCountries}
                             className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${
                               on ? "bg-blue-500" : "bg-gray-200 dark:bg-gray-700"
                             }`}
@@ -860,7 +862,7 @@ export default function SettingsView({
                                 on ? "translate-x-5" : "translate-x-0"
                               }`}
                             >
-                              {savingCountries && !isHome && (
+                              {savingCountries && !isLast && (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
                               )}
                             </span>

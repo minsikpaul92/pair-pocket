@@ -55,7 +55,6 @@ import {
   fetchAccounts,
   fetchExchangeRate,
   fetchMarketIndices,
-  fetchUserSettings,
   formatAmount,
   inferCurrencyFromTicker,
   parseOnboardingScreenshots,
@@ -147,7 +146,6 @@ export default function StocksView({
   const [targetAccountId, setTargetAccountId] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [hasGeminiKey, setHasGeminiKey] = useState(false);
   const [aiHint, setAiHint] = useState<string | null>(null);
 
   // Edit holding form states
@@ -196,13 +194,6 @@ export default function StocksView({
   useEffect(() => {
     loadData();
   }, [loadData, ledgerScope, version]);
-
-  useEffect(() => {
-    if (!showAddModal) return;
-    fetchUserSettings()
-      .then((s) => setHasGeminiKey(Boolean(s.has_effective_gemini_key ?? s.has_gemini_key)))
-      .catch(() => setHasGeminiKey(false));
-  }, [showAddModal]);
 
   // Debounced Search suggestions
   useEffect(() => {
@@ -1536,7 +1527,6 @@ export default function StocksView({
               <div className="space-y-2">
                 <OnboardingScreenshotScan
                   step="brokerage"
-                  hasApiKey={hasGeminiKey}
                   disabled={submitting}
                   onParsed={applyAiParse}
                 />

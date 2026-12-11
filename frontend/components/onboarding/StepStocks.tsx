@@ -42,7 +42,6 @@ import {
 
 interface Props {
   saving: boolean;
-  hasApiKey: boolean;
   enabledCountries: BankCountry[];
   brokerCountry: BankCountry;
   onBrokerCountryChange: (country: BankCountry) => void;
@@ -57,7 +56,6 @@ interface Props {
 
 export default function StepStocks({
   saving,
-  hasApiKey,
   enabledCountries,
   brokerCountry,
   onBrokerCountryChange,
@@ -134,7 +132,6 @@ export default function StepStocks({
 
       <OnboardingScreenshotScan
         step="brokerage"
-        hasApiKey={hasApiKey}
         disabled={saving}
         onParsed={onParsedScreenshot}
       />

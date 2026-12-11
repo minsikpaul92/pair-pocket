@@ -3,16 +3,15 @@
     "components/CategoryIcon.tsx": 18,
     "components/DashboardAnalytics.tsx": 12,
     "components/ImportView.tsx": 2,
-    "components/onboarding/types.ts": 12,
     "components/SubscriptionRegisterModal.tsx": 4,
     "components/TransactionModal.tsx": 23,
+    "components/onboarding/types.ts": 12,
     "lib/api.ts": 14,
     "lib/banks.ts": 51,
     "lib/category-i18n.ts": 178,
     "i18n/locales.ts": 1
   },
   "localeBranch": {
-    "app/[locale]/onboarding/page.tsx": 1,
     "lib/subscription-i18n.ts": 1,
     "i18n/locales.ts": 1
   }
