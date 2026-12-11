@@ -89,6 +89,7 @@ class Settings(BaseSettings):
     rate_limit_feedback_per_day: int = 10
     rate_limit_ai_per_minute: int = 30
     rate_limit_uploads_per_hour: int = 30
+    rate_limit_uploads_per_day: int = 100
     # Guest (try-it-out) accounts: per client IP, and for the whole app.
     rate_limit_guests_per_ip_per_hour: int = 5
     rate_limit_guests_per_day: int = 300
