@@ -1598,6 +1598,10 @@
         "title": "Calmer glass and simpler cards",
         "description": "The glass effect on the top and bottom bars is softer, and on a computer they grow slightly on hover. Change your budget from the pencil next to it. Dashboard cards now have a fixed size."
       },
+      "scanNoKeyProgress": {
+        "title": "Scan everything without a key",
+        "description": "Every scan now works without an API key, including PDF statements, income slips and setup screenshots, and the key box in Settings is gone. A scan shows its progress as a percent bar, and rows that look like a repeat are marked so you can check them, never removed."
+      },
       "receiptScanNoKey": {
         "title": "Scan receipts without a key",
         "description": "You can now scan photos of expense receipts without an API key. Anything that cannot be read reliably is left empty instead of guessed."
