@@ -584,6 +584,119 @@ body {
   100% { background-color: var(--color-gray-300); }
 }
 
+/* Onboarding stock scan tutorial: 10s loop showing brokerage ready -> dark
+   holdings screenshot scan -> holding fields filling in sequentially. */
+.stock-tut-phase1,
+.stock-tut-beam,
+.stock-tut-ph {
+  opacity: 0;
+}
+.stock-tut-line {
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stock-tut-phase1 { animation: stock-tut-phase1 10s ease-in-out infinite both; }
+  .stock-tut-acct { animation: stock-tut-acct 10s ease-in-out infinite both; }
+  .stock-tut-shot { animation: stock-tut-shot 10s ease-in-out infinite both; }
+  .stock-tut-beam { animation: stock-tut-beam 10s linear infinite both; }
+  .stock-tut-card { animation: stock-tut-card 10s ease-in-out infinite both; }
+  .stock-tut-val[data-i="0"] { animation: stock-tut-val-0 10s linear infinite both; }
+  .stock-tut-ph[data-i="0"] { animation: stock-tut-ph-0 10s linear infinite both; }
+  .stock-tut-val[data-i="1"] { animation: stock-tut-val-1 10s linear infinite both; }
+  .stock-tut-val[data-i="2"] { animation: stock-tut-val-2 10s linear infinite both; }
+  .stock-tut-val[data-i="3"] { animation: stock-tut-val-3 10s linear infinite both; }
+  .stock-tut-val[data-i="4"] { animation: stock-tut-val-4 10s linear infinite both; }
+  .stock-tut-line { animation: stock-tut-line 10s linear infinite both; }
+  .stock-tut-dot2 { animation: stock-tut-dot2 10s linear infinite both; }
+  .stock-tut-dot3 { animation: stock-tut-dot3 10s linear infinite both; }
+}
+@keyframes stock-tut-phase1 {
+  0%, 44% { opacity: 1; }
+  50%, 94% { opacity: 0; }
+  99%, 100% { opacity: 1; }
+}
+@keyframes stock-tut-acct {
+  0%, 4% { transform: scale(1); }
+  9% { transform: scale(0.98); }
+  14%, 100% { transform: scale(1); }
+}
+@keyframes stock-tut-shot {
+  0%, 100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes stock-tut-beam {
+  0%, 16% { opacity: 0; top: -2.5rem; }
+  19% { opacity: 1; top: -2.5rem; }
+  41% { opacity: 1; top: 100%; }
+  43%, 100% { opacity: 0; top: 100%; }
+}
+@keyframes stock-tut-card {
+  0%, 46% { opacity: 0; }
+  51%, 94% { opacity: 1; }
+  99%, 100% { opacity: 0; }
+}
+@keyframes stock-tut-val-0 {
+  0%, 53.5% { opacity: 0; }
+  56%, 99.5% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes stock-tut-ph-0 {
+  0%, 51.5% { opacity: 1; }
+  53.5%, 99.5% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes stock-tut-val-1 {
+  0%, 56% { opacity: 0; }
+  59%, 99.5% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes stock-tut-val-2 {
+  0%, 60% { opacity: 0; }
+  63%, 99.5% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes stock-tut-val-3 {
+  0%, 64% { opacity: 0; }
+  67%, 99.5% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes stock-tut-val-4 {
+  0%, 68% { opacity: 0; }
+  71%, 99.5% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes stock-tut-line {
+  0%, 8% { transform: scaleX(0); }
+  16%, 26% { transform: scaleX(0.5); }
+  72%, 94% { transform: scaleX(1); }
+  99%, 100% { transform: scaleX(0); }
+}
+@keyframes stock-tut-dot2 {
+  0%, 15% { background-color: var(--color-gray-300); }
+  16%, 94% { background-color: var(--color-blue-500); }
+  99%, 100% { background-color: var(--color-gray-300); }
+}
+@keyframes stock-tut-dot3 {
+  0%, 71% { background-color: var(--color-gray-300); }
+  72%, 94% { background-color: var(--color-blue-500); }
+  99%, 100% { background-color: var(--color-gray-300); }
+}
+
+/* Brief highlight pulse when an onboarding card is added or focused via quick-add chips */
+@media (prefers-reduced-motion: no-preference) {
+  .onboarding-card-flash {
+    animation: onboarding-card-flash 1.2s ease-out 1;
+  }
+}
+@keyframes onboarding-card-flash {
+  0% {
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.75);
+    border-color: rgba(59, 130, 246, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+  }
+}
+
 /* Login landing feature mini-demos */
 .landing-scan-beam,
 .landing-partner-personal,

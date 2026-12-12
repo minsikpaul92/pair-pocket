@@ -1,6 +1,4 @@
 {
-  "components/AccountRegisterModal.tsx": 1,
-  "components/SettingsView.tsx": 1,
   "components/StocksView.tsx": 3,
-  "components/TransactionModal.tsx": 3
+  "components/TransactionModal.tsx": 1
 }
