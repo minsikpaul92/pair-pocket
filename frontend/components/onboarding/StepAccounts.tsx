@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Building2, ChevronLeft, Plus, SkipForward, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -8,7 +8,6 @@ import BankPicker from "@/components/BankPicker";
 import CountryToggle from "@/components/CountryToggle";
 import OnboardingField from "@/components/OnboardingField";
 import OnboardingScreenshotScan from "@/components/OnboardingScreenshotScan";
-import Dropdown from "@/components/ui/dropdown";
 import {
   addInstitution,
   formatAmountInput,
@@ -21,6 +20,10 @@ import {
 import { currencySymbol, type BankCountry } from "@/lib/banks";
 import { currencyForCountry } from "@/lib/locale-countries";
 
+import InlineButtonGroup, {
+  scrollCardIntoView,
+  scrollPanelAboveFooter,
+} from "./InlineButtonGroup";
 import OnboardingFooter from "./OnboardingFooter";
 import ScanTutorial from "./ScanTutorial";
 import {
@@ -68,6 +71,38 @@ export default function StepAccounts({
   const [showIntro, setShowIntro] = useState(
     accounts.every((a) => !a.name && !a.institution && !a.opening_balance)
   );
+  const [unpickedKindKeys, setUnpickedKindKeys] = useState<Set<string>>(
+    () =>
+      new Set(
+        accounts
+          .filter(
+            (a) =>
+              !a.serverId && !a.name && !a.institution && !a.opening_balance
+          )
+          .map((a) => a.key)
+      )
+  );
+  const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const detailsRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const nameInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    };
+  }, []);
+
+  function focusAndFlashCard(key: string) {
+    setHighlightedKey(key);
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = setTimeout(() => setHighlightedKey(null), 1200);
+    requestAnimationFrame(() => {
+      scrollCardIntoView(cardRefs.current[key]);
+      nameInputRefs.current[key]?.focus({ preventScroll: true });
+    });
+  }
 
   const visibleAccounts = accounts.filter((a) => a.country === assetCountry);
 
@@ -151,10 +186,16 @@ export default function StepAccounts({
 
       <button
         type="button"
-        onClick={() =>
+        onClick={() => {
+          const key = newKey();
+          setUnpickedKindKeys((prev) => {
+            const next = new Set(prev);
+            next.add(key);
+            return next;
+          });
           onAccountsChange((prev) => [
             {
-              key: newKey(),
+              key,
               name: "",
               kind: "checking",
               currency: currencyForCountry(assetCountry),
@@ -168,44 +209,60 @@ export default function StepAccounts({
               is_default_investment: false,
             },
             ...prev,
-          ])
-        }
-        className={ONBOARDING_DASHED_BTN_CLASS}
+          ]);
+          focusAndFlashCard(key);
+        }}
+        className={`pressable ${ONBOARDING_DASHED_BTN_CLASS}`}
       >
         <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
         {t("addAccount")}
       </button>
 
       {visibleAccounts.map((a) => {
-        const currencyOptions = [
-          { value: "CAD", label: "CAD" },
-          { value: "KRW", label: "KRW" },
-          ...(a.kind === "investment" || a.currency === "USD"
-            ? [{ value: "USD", label: "USD" }]
-            : []),
-        ];
+        const isKindUnpicked = unpickedKindKeys.has(a.key);
+        const currencySet = new Set<Currency>(
+          enabledCountries.map((c) => currencyForCountry(c))
+        );
+        if (a.kind === "investment" || a.currency === "USD") {
+          currencySet.add("USD");
+        }
+        currencySet.add(a.currency);
+        const currencyOptions = Array.from(currencySet).map((c) => ({
+          value: c,
+          label: c,
+        }));
 
         return (
           <div
             key={a.key}
-            className={`${ONBOARDING_ITEM_CARD_CLASS} space-y-3`}
+            ref={(el) => {
+              cardRefs.current[a.key] = el;
+            }}
+            className={`${ONBOARDING_ITEM_CARD_CLASS} space-y-3 ${
+              highlightedKey === a.key ? "onboarding-card-flash" : ""
+            }`}
           >
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() =>
-                  onAccountsChange((prev) =>
-                    prev.filter((x) => x.key !== a.key)
-                  )
-                }
-                className="-mr-2 -mt-2 inline-flex h-11 w-11 items-center justify-center rounded-control text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/60 hover:text-red-500 dark:hover:text-red-400 transition-colors"
-                aria-label={t("remove")}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            <OnboardingField label={t("accountName")}>
+            <OnboardingField
+              label={t("accountName")}
+              action={
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAccountsChange((prev) =>
+                      prev.filter((x) => x.key !== a.key)
+                    )
+                  }
+                  className="-my-1.5 -mr-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700/60 hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                  aria-label={t("remove")}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              }
+            >
               <input
+                ref={(el) => {
+                  nameInputRefs.current[a.key] = el;
+                }}
                 value={a.name}
                 onChange={(e) =>
                   onAccountsChange((prev) =>
@@ -217,81 +274,101 @@ export default function StepAccounts({
                 className={ONBOARDING_INPUT_CLASS}
               />
             </OnboardingField>
-            <div className="grid grid-cols-2 gap-2.5">
-              <OnboardingField label={t("accountKind")}>
-                <Dropdown
-                  value={a.kind}
-                  ariaLabel={t("accountKind")}
-                  options={kindOptions}
-                  onChange={(value) =>
-                    onAccountsChange((prev) =>
-                      prev.map((x) =>
-                        x.key === a.key
-                          ? {
-                              ...x,
-                              kind: value as FinancialAccountKind,
-                              institution: value === "cash" ? "" : x.institution,
-                            }
-                          : x
-                      )
+            <OnboardingField label={t("accountKind")} asDiv>
+              <InlineButtonGroup
+                value={isKindUnpicked ? null : a.kind}
+                ariaLabel={t("accountKind")}
+                options={kindOptions}
+                columns={3}
+                onChange={(value) => {
+                  onAccountsChange((prev) =>
+                    prev.map((x) =>
+                      x.key === a.key
+                        ? {
+                            ...x,
+                            kind: value as FinancialAccountKind,
+                            institution: value === "cash" ? "" : x.institution,
+                          }
+                        : x
                     )
-                  }
-                  className="h-11"
-                />
-              </OnboardingField>
-              <OnboardingField label={t("currency")}>
-                <Dropdown
-                  value={a.currency}
-                  ariaLabel={t("currency")}
-                  options={currencyOptions}
-                  onChange={(value) => {
-                    const currency = value as Currency;
-                    // Currency is independent of country tab (e.g. CAD at a KR bank).
-                    onAccountsChange((prev) =>
-                      prev.map((x) =>
-                        x.key === a.key
-                          ? {
-                              ...x,
-                              currency,
-                              opening_balance: x.opening_balance
-                                ? formatAmountInput(x.opening_balance, currency)
-                                : "",
-                            }
-                          : x
-                      )
+                  );
+                  if (isKindUnpicked) {
+                    setUnpickedKindKeys((prev) => {
+                      const next = new Set(prev);
+                      next.delete(a.key);
+                      return next;
+                    });
+                    requestAnimationFrame(() =>
+                      scrollPanelAboveFooter(detailsRefs.current[a.key])
                     );
-                  }}
-                  className="h-11"
-                />
-              </OnboardingField>
-            </div>
-            {a.kind !== "cash" && (
-              <OnboardingField label={t("institution")}>
-                <BankPicker
-                  value={a.institution}
-                  onChange={(value) =>
-                    onAccountsChange((prev) =>
-                      prev.map((x) =>
-                        x.key === a.key ? { ...x, institution: value } : x
-                      )
-                    )
                   }
-                  country={assetCountry}
-                  customInstitutions={customInstitutions}
-                  onAddCustom={async (n) => {
-                    const next = await addInstitution(n);
-                    onCustomInstitutionsChange(next);
-                    return next;
-                  }}
-                  onRemoveCustom={async (n) => {
-                    const next = await removeInstitution(n);
-                    onCustomInstitutionsChange(next);
-                    return next;
-                  }}
-                  triggerClassName={ONBOARDING_DROPDOWN_CLASS}
-                />
-              </OnboardingField>
-            )}
+                }}
+              />
+            </OnboardingField>
+            {!isKindUnpicked && (
+              <div
+                ref={(el) => {
+                  detailsRefs.current[a.key] = el;
+                }}
+                className="space-y-3"
+              >
+                {currencyOptions.length > 1 && (
+                  <OnboardingField label={t("currency")} asDiv>
+                    <InlineButtonGroup
+                      value={a.currency}
+                      ariaLabel={t("currency")}
+                      options={currencyOptions}
+                      columns={currencyOptions.length === 3 ? 3 : 2}
+                      onChange={(value) => {
+                        const currency = value as Currency;
+                        // Currency is independent of country tab (e.g. CAD at a KR bank).
+                        onAccountsChange((prev) =>
+                          prev.map((x) =>
+                            x.key === a.key
+                              ? {
+                                  ...x,
+                                  currency,
+                                  opening_balance: x.opening_balance
+                                    ? formatAmountInput(
+                                        x.opening_balance,
+                                        currency
+                                      )
+                                    : "",
+                                }
+                              : x
+                          )
+                        );
+                      }}
+                    />
+                  </OnboardingField>
+                )}
+                {a.kind !== "cash" && (
+                  <OnboardingField label={t("institution")} asDiv>
+                    <BankPicker
+                      value={a.institution}
+                      onChange={(value) =>
+                        onAccountsChange((prev) =>
+                          prev.map((x) =>
+                            x.key === a.key ? { ...x, institution: value } : x
+                          )
+                        )
+                      }
+                      country={assetCountry}
+                      customInstitutions={customInstitutions}
+                      onAddCustom={async (n) => {
+                        const next = await addInstitution(n);
+                        onCustomInstitutionsChange(next);
+                        return next;
+                      }}
+                      onRemoveCustom={async (n) => {
+                        const next = await removeInstitution(n);
+                        onCustomInstitutionsChange(next);
+                        return next;
+                      }}
+                      triggerClassName={ONBOARDING_DROPDOWN_CLASS}
+                    />
+                  </OnboardingField>
+                )}
             {a.kind === "credit_card" && (
               <OnboardingField label={t("lastFour")}>
                 <input
@@ -473,6 +550,8 @@ export default function StepAccounts({
                 </label>
               )}
             </div>
+              </div>
+            )}
           </div>
         );
       })}

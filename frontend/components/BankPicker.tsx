@@ -145,7 +145,8 @@ export default function BankPicker({
     }
   }
 
-  function pick(id: string) {
+  function pick(id: string, e?: React.MouseEvent) {
+    e?.stopPropagation();
     onChange(id);
     setOpen(false);
     setAdding(false);
@@ -184,7 +185,10 @@ export default function BankPicker({
       </button>
 
       {open && (
-        <div className="absolute z-30 mt-2 w-full max-h-64 overflow-auto rounded-xl bg-white dark:bg-gray-800 shadow-lg ring-1 ring-black/5 dark:ring-white/10">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute z-30 mt-2 w-full max-h-64 overflow-auto rounded-xl bg-white dark:bg-gray-800 shadow-lg ring-1 ring-black/5 dark:ring-white/10"
+        >
           <ul className="py-1">
             {canadaList.length > 0 && (
               <>
@@ -195,7 +199,7 @@ export default function BankPicker({
                   <li key={bank.id}>
                     <button
                       type="button"
-                      onClick={() => pick(bank.id)}
+                      onClick={(e) => pick(bank.id, e)}
                       className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                     >
                       <BankIcon
@@ -228,7 +232,7 @@ export default function BankPicker({
                   <li key={bank.id}>
                     <button
                       type="button"
-                      onClick={() => pick(bank.id)}
+                      onClick={(e) => pick(bank.id, e)}
                       className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                     >
                       <BankIcon
@@ -256,7 +260,7 @@ export default function BankPicker({
                     <div className="flex items-center gap-1 px-1">
                       <button
                         type="button"
-                        onClick={() => pick(name)}
+                        onClick={(e) => pick(name, e)}
                         className="flex-1 flex items-center gap-2.5 px-2 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors min-w-0"
                       >
                         <BankIcon name={name} color="#6B7280" domain={null} />
@@ -283,33 +287,41 @@ export default function BankPicker({
 
           <div className="border-t border-gray-100 dark:border-gray-700 p-2">
             {adding ? (
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
                 <input
                   autoFocus
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing) return;
                     if (e.key === "Enter") {
                       e.preventDefault();
                       void handleAdd();
                     }
                   }}
                   placeholder={t("addBankPlaceholder")}
-                  className="flex-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-transparent px-2.5 py-1.5 text-base sm:text-sm text-gray-900 dark:text-white"
+                  className="min-w-0 flex-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-transparent px-2.5 py-1.5 text-base sm:text-sm text-gray-900 dark:text-white"
                 />
                 <button
                   type="button"
                   disabled={busy || !newName.trim()}
-                  onClick={() => void handleAdd()}
-                  className="rounded-lg bg-blue-500 hover:bg-blue-600 disabled:opacity-50 px-2.5 text-xs font-semibold text-white"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleAdd();
+                  }}
+                  aria-label={tCommon("add")}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-500 hover:bg-blue-600 disabled:opacity-50 text-white"
                 >
-                  {tCommon("add")}
+                  <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             ) : (
               <button
                 type="button"
-                onClick={() => setAdding(true)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAdding(true);
+                }}
                 className="w-full flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30"
               >
                 <Plus className="h-3.5 w-3.5" />

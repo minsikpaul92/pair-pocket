@@ -61,7 +61,7 @@ interface Props {
 export default function OnboardingScreenshotScan({
   step,
   disabled,
-  enablePaste = false,
+  enablePaste = true,
   onParsed,
 }: Props) {
   const t = useTranslations("onboarding");
@@ -208,21 +208,38 @@ export default function OnboardingScreenshotScan({
   const canPick = !busy && !disabled;
   const dragDepth = useRef(0);
 
-  const pasteStateRef = useRef({ active: false, addFiles });
-  pasteStateRef.current = { active: Boolean(enablePaste && !busy && !disabled), addFiles };
+  const pasteStateRef = useRef({
+    active: false,
+    addFiles,
+    onPasted: (count: number) => setStatus(t("aiPasted", { count })),
+  });
+
+  useEffect(() => {
+    pasteStateRef.current = {
+      active: Boolean(enablePaste && !busy && !disabled),
+      addFiles,
+      onPasted: (count: number) => setStatus(t("aiPasted", { count })),
+    };
+  });
 
   useEffect(() => {
     if (!enablePaste) return;
     function onPaste(e: ClipboardEvent) {
       if (e.defaultPrevented || !pasteStateRef.current.active) return;
       const items = Array.from(e.clipboardData?.items ?? []);
-      const images = items
+      let images = items
         .filter((it) => it.kind === "file" && it.type.startsWith("image/"))
         .map((it) => it.getAsFile())
         .filter((f): f is File => f !== null);
+      if (images.length === 0) {
+        images = Array.from(e.clipboardData?.files ?? []).filter((f) =>
+          f.type.startsWith("image/")
+        );
+      }
       if (images.length === 0) return;
       e.preventDefault();
       pasteStateRef.current.addFiles(images);
+      pasteStateRef.current.onPasted(images.length);
     }
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
@@ -275,6 +292,9 @@ export default function OnboardingScreenshotScan({
             {t("aiTitle")}
           </p>
           <p className="text-xs text-gray-600 dark:text-gray-400">{t("aiHelp")}</p>
+          <p className="text-[11px] text-gray-500 dark:text-gray-400">
+            {t("aiPasteHint")}
+          </p>
           <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">
             {t("aiQueueCount", { count: queue.length })}
           </p>

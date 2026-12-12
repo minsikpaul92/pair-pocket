@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
   PiggyBank,
@@ -11,12 +11,12 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import AccountButtonPicker from "@/components/AccountButtonPicker";
 import AccountRegisterModal from "@/components/AccountRegisterModal";
 import CountryToggle from "@/components/CountryToggle";
 import HoldingTickerSearch from "@/components/HoldingTickerSearch";
 import OnboardingField from "@/components/OnboardingField";
 import OnboardingScreenshotScan from "@/components/OnboardingScreenshotScan";
-import Dropdown from "@/components/ui/dropdown";
 import {
   formatAmountInput,
   formatSharesInput,
@@ -27,7 +27,9 @@ import {
 import { currencySymbol, type BankCountry } from "@/lib/banks";
 import { currencyForCountry } from "@/lib/locale-countries";
 
+import InlineButtonGroup, { scrollCardIntoView } from "./InlineButtonGroup";
 import OnboardingFooter from "./OnboardingFooter";
+import StockScanTutorial from "./StockScanTutorial";
 import {
   ONBOARDING_CARD_CLASS,
   ONBOARDING_DASHED_BTN_CLASS,
@@ -69,7 +71,31 @@ export default function StepStocks({
   onContinue,
 }: Props) {
   const t = useTranslations("onboarding");
+  const [showIntro, setShowIntro] = useState(
+    holdings.every((h) => !h.ticker && !h.shares && !h.avg_price)
+  );
   const [showBrokerRegister, setShowBrokerRegister] = useState(false);
+  const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    };
+  }, []);
+
+  function focusAndFlashCard(key: string) {
+    setHighlightedKey(key);
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = setTimeout(() => setHighlightedKey(null), 1200);
+    requestAnimationFrame(() => {
+      const card = cardRefs.current[key];
+      scrollCardIntoView(card);
+      const tickerInput = card?.querySelector("input");
+      tickerInput?.focus({ preventScroll: true });
+    });
+  }
 
   const visibleInvestmentAccounts = investmentAccounts.filter((a) =>
     matchesBrokerCountry(a, brokerCountry)
@@ -95,16 +121,42 @@ export default function StepStocks({
     return t.has(key) ? t(key) : t("brokerHelp");
   }
 
-  const brokerAccountOptions = visibleInvestmentAccounts.map((acc) => ({
-    value: acc.id,
-    label: `${acc.institution ? `[${acc.institution}] ` : ""}${acc.nickname || acc.name} (${acc.currency})`,
-  }));
+  const stockCurrencyOptions: { value: Currency; label: string }[] = Array.from(
+    new Set<Currency>([
+      ...enabledCountries.map((c) => currencyForCountry(c)),
+      "USD",
+    ])
+  ).map((c) => ({ value: c, label: c }));
 
-  const currencyOptions = [
-    { value: "CAD", label: "CAD" },
-    { value: "KRW", label: "KRW" },
-    { value: "USD", label: "USD" },
-  ];
+  if (showIntro) {
+    return (
+      <StockScanTutorial
+        title={t("scanTutorial.stocksTitle")}
+        body={t("scanTutorial.stocksBody")}
+        note={t("scanTutorial.note")}
+        noteInfo={t("scanTutorial.noteInfo")}
+        noteInfoLabel={t("scanTutorial.noteInfoLabel")}
+        step1Badge={t("scanTutorial.stockAccountReady")}
+        steps={[
+          t("scanTutorial.stepBroker"),
+          t("scanTutorial.stepCaptureUpload"),
+          t("scanTutorial.stepFilled"),
+        ]}
+        labels={{
+          account: t("brokerAccountPick"),
+          selectAccountPlaceholder: t("brokerAccountPick"),
+          ticker: t("ticker"),
+          currency: t("currency"),
+          shares: t("shares"),
+          avgPrice: t("avgPrice"),
+        }}
+        backLabel={t("back")}
+        startLabel={t("scanTutorial.start")}
+        onBack={onBack}
+        onStart={() => setShowIntro(false)}
+      />
+    );
+  }
 
   return (
     <section className="flex flex-1 flex-col">
@@ -187,10 +239,11 @@ export default function StepStocks({
 
       <button
         type="button"
-        onClick={() =>
+        onClick={() => {
+          const key = newKey();
           onHoldingsChange((prev) => [
             {
-              key: newKey(),
+              key,
               ticker: "",
               name: "",
               shares: "",
@@ -199,53 +252,68 @@ export default function StepStocks({
               account_id: defaultVisibleBrokerId,
             },
             ...prev,
-          ])
-        }
-        className={ONBOARDING_DASHED_BTN_CLASS}
+          ]);
+          focusAndFlashCard(key);
+        }}
+        className={`pressable ${ONBOARDING_DASHED_BTN_CLASS}`}
       >
         <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
         {t("addHolding")}
       </button>
 
       {visibleHoldings.map((h) => (
-        <div key={h.key} className={`${ONBOARDING_ITEM_CARD_CLASS} space-y-3`}>
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() =>
-                onHoldingsChange((prev) => prev.filter((x) => x.key !== h.key))
+          <div
+            key={h.key}
+            ref={(el) => {
+              cardRefs.current[h.key] = el;
+            }}
+            className={`${ONBOARDING_ITEM_CARD_CLASS} space-y-3 ${
+              highlightedKey === h.key ? "onboarding-card-flash" : ""
+            }`}
+          >
+            <OnboardingField
+              label={t("brokerAccountPick")}
+              action={
+                <button
+                  type="button"
+                  onClick={() =>
+                    onHoldingsChange((prev) =>
+                      prev.filter((x) => x.key !== h.key)
+                    )
+                  }
+                  className="-my-1.5 -mr-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700/60 hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                  aria-label={t("remove")}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
               }
-              className="-mr-2 -mt-2 inline-flex h-11 w-11 items-center justify-center rounded-control text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/60 hover:text-red-500 dark:hover:text-red-400 transition-colors"
-              aria-label={t("remove")}
+              asDiv
             >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-          <OnboardingField label={t("brokerAccountPick")}>
-            <Dropdown
-              value={h.account_id}
-              ariaLabel={t("brokerAccountPick")}
-              placeholder={t("brokerAccountPick")}
-              options={brokerAccountOptions}
-              onChange={(account_id) => {
-                const acc = investmentAccounts.find((a) => a.id === account_id);
-                onHoldingsChange((prev) =>
-                  prev.map((x) => {
-                    if (x.key !== h.key) return x;
-                    if (!acc) return { ...x, account_id };
-                    return {
-                      ...x,
-                      account_id,
-                      currency: (acc.currency as Currency) || x.currency,
-                    };
-                  })
-                );
-              }}
-              className="h-11"
-            />
-          </OnboardingField>
-          <div className="grid grid-cols-2 gap-2.5">
-            <OnboardingField label={t("ticker")} className="col-span-2">
+              <AccountButtonPicker
+                accounts={visibleInvestmentAccounts}
+                value={h.account_id}
+                ariaLabel={t("brokerAccountPick")}
+                onRegister={() => setShowBrokerRegister(true)}
+                emptyText={t("noBrokerAccounts")}
+                onChange={(account_id) => {
+                  const acc = investmentAccounts.find(
+                    (a) => a.id === account_id
+                  );
+                  onHoldingsChange((prev) =>
+                    prev.map((x) => {
+                      if (x.key !== h.key) return x;
+                      if (!acc) return { ...x, account_id };
+                      return {
+                        ...x,
+                        account_id,
+                        currency: (acc.currency as Currency) || x.currency,
+                      };
+                    })
+                  );
+                }}
+              />
+            </OnboardingField>
+            <OnboardingField label={t("ticker")} asDiv>
               <HoldingTickerSearch
                 ticker={h.ticker}
                 name={h.name}
@@ -270,11 +338,12 @@ export default function StepStocks({
                 }
               />
             </OnboardingField>
-            <OnboardingField label={t("currency")}>
-              <Dropdown
+            <OnboardingField label={t("currency")} asDiv>
+              <InlineButtonGroup
                 value={h.currency}
                 ariaLabel={t("currency")}
-                options={currencyOptions}
+                options={stockCurrencyOptions}
+                columns={stockCurrencyOptions.length >= 3 ? 3 : 2}
                 onChange={(value) =>
                   onHoldingsChange((prev) =>
                     prev.map((x) =>
@@ -293,57 +362,57 @@ export default function StepStocks({
                     )
                   )
                 }
-                className="h-11"
               />
             </OnboardingField>
-            <OnboardingField label={t("shares")}>
-              <input
-                value={h.shares}
-                onChange={(e) =>
-                  onHoldingsChange((prev) =>
-                    prev.map((x) =>
-                      x.key === h.key
-                        ? {
-                            ...x,
-                            shares: formatSharesInput(e.target.value),
-                          }
-                        : x
+            <div className="grid grid-cols-2 gap-2.5">
+              <OnboardingField label={t("shares")}>
+                <input
+                  value={h.shares}
+                  onChange={(e) =>
+                    onHoldingsChange((prev) =>
+                      prev.map((x) =>
+                        x.key === h.key
+                          ? {
+                              ...x,
+                              shares: formatSharesInput(e.target.value),
+                            }
+                          : x
+                      )
                     )
-                  )
-                }
-                inputMode="decimal"
-                className={`${ONBOARDING_INPUT_CLASS} tabular-nums`}
-              />
-            </OnboardingField>
-          </div>
-          <OnboardingField label={t("avgPrice")}>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400">
-                {currencySymbol(h.currency)}
-              </span>
-              <input
-                value={h.avg_price}
-                onChange={(e) =>
-                  onHoldingsChange((prev) =>
-                    prev.map((x) =>
-                      x.key === h.key
-                        ? {
-                            ...x,
-                            avg_price: formatAmountInput(
-                              e.target.value,
-                              h.currency
-                            ),
-                          }
-                        : x
-                    )
-                  )
-                }
-                inputMode="decimal"
-                className={`${ONBOARDING_INPUT_CLASS} pl-8 tabular-nums`}
-              />
+                  }
+                  inputMode="decimal"
+                  className={`${ONBOARDING_INPUT_CLASS} tabular-nums`}
+                />
+              </OnboardingField>
+              <OnboardingField label={t("avgPrice")}>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-500 dark:text-gray-400">
+                    {currencySymbol(h.currency)}
+                  </span>
+                  <input
+                    value={h.avg_price}
+                    onChange={(e) =>
+                      onHoldingsChange((prev) =>
+                        prev.map((x) =>
+                          x.key === h.key
+                            ? {
+                                ...x,
+                                avg_price: formatAmountInput(
+                                  e.target.value,
+                                  h.currency
+                                ),
+                              }
+                            : x
+                        )
+                      )
+                    }
+                    inputMode="decimal"
+                    className={`${ONBOARDING_INPUT_CLASS} pl-8 tabular-nums`}
+                  />
+                </div>
+              </OnboardingField>
             </div>
-          </OnboardingField>
-        </div>
+          </div>
       ))}
       </div>
 
@@ -351,7 +420,7 @@ export default function StepStocks({
         <button
           type="button"
           disabled={saving}
-          onClick={onBack}
+          onClick={() => setShowIntro(true)}
           className={`shrink-0 ${ONBOARDING_SECONDARY_BTN_CLASS} px-3.5`}
           aria-label={t("back")}
         >

@@ -331,15 +331,33 @@ export default function AccountRegisterModal({
               <label className="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
                 {tCommon("currency")}
               </label>
-              <select
-                value={selectedCurrency}
-                onChange={(e) => setSelectedCurrency(e.target.value as Currency)}
-                className="input-field bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-xl px-3.5 py-2 text-base sm:text-sm focus:border-blue-500 focus:outline-hidden dark:text-white"
+              <div
+                role="group"
+                aria-label={tCommon("currency")}
+                className="grid grid-cols-3 gap-2"
               >
-                <option value="KRW">KRW (₩)</option>
-                <option value="CAD">CAD (C$)</option>
-                <option value="USD">USD ($)</option>
-              </select>
+                {(
+                  [
+                    { value: "KRW", label: "KRW (₩)" },
+                    { value: "CAD", label: "CAD (C$)" },
+                    { value: "USD", label: "USD ($)" },
+                  ] as const
+                ).map((c) => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    aria-pressed={selectedCurrency === c.value}
+                    onClick={() => setSelectedCurrency(c.value)}
+                    className={`rounded-xl px-2.5 py-2.5 text-sm font-medium transition-colors ${
+                      selectedCurrency === c.value
+                        ? "bg-blue-500 text-white"
+                        : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300"
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

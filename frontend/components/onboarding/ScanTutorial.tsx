@@ -113,7 +113,7 @@ export default function ScanTutorial({
         </div>
 
         <div aria-hidden="true" className="relative">
-          <div className="scan-tut-phase1 pointer-events-none absolute inset-0 flex flex-col justify-center gap-2">
+          <div className="scan-tut-phase1 pointer-events-none absolute inset-0 flex flex-col justify-start gap-6 pt-1">
             <div className="space-y-1.5 rounded-card border border-dashed border-gray-300 p-2.5 dark:border-white/20">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5">
